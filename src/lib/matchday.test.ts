@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import type { Match } from './football'
+import { clockOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from './matchday'
+
+const IST = 'Europe/Istanbul'
+const LONDON = 'Europe/London'
+
+const m = (id: string, date: string, kickoff: string, league = 'Premier League') =>
+  ({ id, date, kickoff_istanbul: kickoff, league }) as unknown as Match
+
+describe('kickoffs', () => {
+  it('reads an Istanbul kickoff as one instant (UTC+3 all year)', () => {
+    expect(new Date(kickoffOf(m('a', '2026-11-28', '20:00'))).toISOString()).toBe('2026-11-28T17:00:00.000Z')
+  })
+
+  it("shows times in the viewer's own zone", () => {
+    const ko = kickoffOf(m('a', '2026-11-28', '20:00'))
+    expect(clockOf(ko, IST)).toBe('20:00')
+    expect(clockOf(ko, LONDON)).toBe('17:00')
+  })
+})
+
+describe('daysOf', () => {
+  const matches = [m('late', '2026-11-29', '01:30'), m('b', '2026-11-28', '22:45'), m('a', '2026-11-28', '16:00')]
+
+  it('groups by the viewer’s date, matches in kickoff order', () => {
+    const days = daysOf(matches, IST)
+    expect(days.map((d) => [d.date, d.weekday, d.day, d.matches.map((x) => x.id)])).toEqual([
+      ['2026-11-28', 'Sat', 28, ['a', 'b']],
+      ['2026-11-29', 'Sun', 29, ['late']],
+    ])
+  })
+
+  it('moves a match past midnight in Istanbul back a day for a viewer in London', () => {
+    const days = daysOf(matches, LONDON)
+    expect(days.map((d) => d.matches.map((x) => x.id))).toEqual([['a', 'b', 'late']])
+  })
+})
+
+describe('openingDay', () => {
+  const days = daysOf([m('a', '2026-11-28', '16:00'), m('b', '2026-11-30', '20:00')], IST)
+  const at = (iso: string) => Date.parse(iso)
+
+  it('opens on today when today has matches', () => {
+    expect(openingDay(days, at('2026-11-28T08:40:00Z'), IST)?.date).toBe('2026-11-28')
+  })
+
+  it('opens on the next match day otherwise, and on the last when all are past', () => {
+    expect(openingDay(days, at('2026-11-29T08:00:00Z'), IST)?.date).toBe('2026-11-30')
+    expect(openingDay(days, at('2026-12-04T08:00:00Z'), IST)?.date).toBe('2026-11-30')
+  })
+})
+
+describe('the timeline', () => {
+  const day = daysOf([m('a', '2026-11-28', '16:00'), m('b', '2026-11-28', '16:00'), m('c', '2026-11-28', '19:00')], IST)[0]
+  const groups = kickoffGroups(day.matches)
+
+  it('puts matches with the same kickoff in one channel', () => {
+    expect(groups.map((g) => g.matches.map((x) => x.id))).toEqual([['a', 'b'], ['c']])
+  })
+
+  it('lays Now before the first channel still to kick off', () => {
+    expect(nowSlot(groups, day, Date.parse('2026-11-28T08:40:00Z'), IST)).toBe(0)
+    expect(nowSlot(groups, day, Date.parse('2026-11-28T14:00:00Z'), IST)).toBe(1)
+    expect(nowSlot(groups, day, Date.parse('2026-11-28T20:00:00Z'), IST)).toBe(2)
+  })
+
+  it('leaves Now off any other day', () => {
+    expect(nowSlot(groups, day, Date.parse('2026-11-29T08:00:00Z'), IST)).toBeNull()
+  })
+})
+
+describe('leaguesOf', () => {
+  it('counts each league, Turkey first, then the fixed order, then the rest by name', () => {
+    const ls = leaguesOf([
+      m('a', '2026-11-28', '16:00', 'Serie A'),
+      m('b', '2026-11-28', '16:00', 'Eredivisie'),
+      m('c', '2026-11-28', '16:00', 'Süper Lig'),
+      m('d', '2026-11-28', '16:00', 'Serie A'),
+    ])
+    expect(ls).toEqual([
+      { league: 'Süper Lig', count: 1 },
+      { league: 'Serie A', count: 2 },
+      { league: 'Eredivisie', count: 1 },
+    ])
+  })
+})

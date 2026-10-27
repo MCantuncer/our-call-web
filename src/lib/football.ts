@@ -71,6 +71,12 @@ export interface RecordRow {
 }
 
 export interface MatchdayData {
+  /** When our lines were last run, ISO 8601. */
+  lines_as_of: string
+  /** Who the odds are from, named on screen (in Turkey: iddaa only). */
+  odds_source: string
+  /** True while the odds are made up for the sample day, not recorded. */
+  odds_are_illustrative?: boolean
   matches: Match[]
   record_said_vs_happened_2021_26: RecordRow[]
 }

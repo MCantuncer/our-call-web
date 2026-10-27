@@ -21,7 +21,7 @@ function NavLinks({ current, className }: { current: Section; className: string 
 }
 
 /** The room: a top bar (sections on wide screens), the page, and a bottom bar on phones. */
-export function Shell({ current, children }: { current: Section; children: ReactNode }) {
+export function Shell({ current, note, children }: { current: Section; note?: string; children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(savedTheme)
   const next: Theme = theme === 'dark' ? 'light' : 'dark'
   const toggle = () => {
@@ -42,6 +42,7 @@ export function Shell({ current, children }: { current: Section; children: React
             <NavLinks current={current} className="sh-tab" />
           </nav>
           <span className="sh-grow" />
+          {note ? <span className="sh-note">{note}</span> : null}
           <button className="sh-icon" type="button" onClick={toggle} aria-label={`Switch to the ${next} theme`}>
             {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
           </button>
