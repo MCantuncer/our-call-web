@@ -1,0 +1,611 @@
+/* The match card: the lantern, our call against what the odds need, and every bet folded by group. */
+.mt {
+  --lw: 96px;
+  --aw: 112px;
+  max-width: 640px;
+  padding-bottom: 12px;
+}
+
+.mt-grid {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) var(--lw) var(--aw);
+  column-gap: 8px;
+  align-items: center;
+}
+
+.mt-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--text-2);
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.mt-pc {
+  font-size: max(12px, 0.64em);
+  margin-left: 1px;
+  font-weight: 600;
+}
+
+/* ---------- hero: the lantern with a team at each upper corner and 1 / 0 / 2 at its sides ---------- */
+.mt-hero {
+  position: relative;
+  margin: 4px auto 0;
+  max-width: 420px;
+  padding-bottom: 30px;
+}
+
+.mt-meta {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.mt-meta b {
+  color: var(--text);
+  font-weight: 650;
+  font-size: 15px;
+}
+
+.lantern {
+  display: block;
+  margin: 6px auto 0;
+}
+
+.lantern-label {
+  text-anchor: middle;
+  fill: var(--text-2);
+  font:
+    600 12px var(--font-num);
+}
+
+.lantern-label-lit {
+  fill: #141210;
+}
+
+:root[data-theme='light'] .lantern-label-lit {
+  fill: #fcfaf6;
+}
+
+.lantern-edge {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 1;
+}
+
+.lantern-edge-call {
+  stroke: var(--pen);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgb(var(--lantern) / 0.5));
+}
+
+.mt-corner {
+  position: absolute;
+  top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 34%;
+}
+
+.mt-corner-home {
+  left: 0;
+  align-items: flex-start;
+}
+
+.mt-corner-away {
+  right: 0;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.mt-team {
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.mt-corner small {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.mt-corner small .num {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mt-side {
+  position: absolute;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mt-side b {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.mt-side-ours {
+  color: var(--text-2);
+}
+
+.mt-side-0 {
+  left: 0;
+  top: 210px;
+}
+
+.mt-side-2 {
+  right: 0;
+  top: 210px;
+}
+
+.mt-side-1 {
+  left: 50%;
+  top: 276px;
+  transform: translateX(-50%);
+}
+
+/* ---------- our call ---------- */
+.mt-call {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+  padding: 18px 18px 8px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--rim);
+  margin-top: 18px;
+}
+
+.mt-call::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(110% 70% at 0% 0%, rgb(var(--lamp) / 0.07), transparent 60%);
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .mt-call::before {
+  background: none;
+}
+
+.mt-call-who {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 600;
+  min-height: 20px;
+}
+
+.mt-call-who h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.mt-call-bet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 8px 0 12px;
+}
+
+.mt-call-bet b {
+  font-weight: 650;
+}
+
+.mt-call-near {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--text-2);
+  font-weight: 600;
+  margin: -4px 0 22px;
+}
+
+.mt-call-near b {
+  color: var(--text);
+}
+
+.mt-call-fig {
+  display: flex;
+  gap: 26px;
+  align-items: flex-end;
+}
+
+.mt-call-fig > div > b {
+  display: block;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.mt-call-fig > div > span {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* The record's correction, written large. */
+.mt-corr {
+  position: relative;
+}
+
+.mt-was {
+  position: relative;
+  color: var(--text-2);
+}
+
+.mt-was .pen-strike {
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  margin-top: -4px;
+}
+
+.mt-hand {
+  position: absolute;
+  left: 64%;
+  top: -24px;
+  font-size: 26px;
+  transform: rotate(-6deg);
+  font-family: var(--font-ui);
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* The call's line, drawn to scale. */
+.call-line {
+  position: relative;
+  margin: 24px 4px 0;
+}
+
+.call-line i {
+  position: absolute;
+  font-style: normal;
+}
+
+.call-line-track {
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--track);
+}
+
+.call-line-track-record {
+  opacity: 0.6;
+}
+
+.call-line-need {
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: var(--text-2);
+}
+
+.call-line-plus {
+  width: 1px;
+  height: 16px;
+  margin-left: -0.5px;
+  background: var(--ghost);
+  opacity: 0.5;
+}
+
+.call-line-label {
+  position: absolute;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.call-line-label b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.call-line-label-need {
+  transform: translateX(-100%);
+  padding-right: 6px;
+}
+
+.call-line-label-plus {
+  padding-left: 5px;
+  color: var(--faint);
+}
+
+.call-line-label-ours {
+  transform: translateX(-50%);
+}
+
+.call-line-thread {
+  height: 1px;
+  background: var(--ghost);
+}
+
+.call-line-thread-record {
+  background: var(--text-2);
+}
+
+.call-line-beam {
+  height: 13px;
+  background: linear-gradient(90deg, rgb(var(--lamp) / 0.05), rgb(var(--lamp) / 0.36));
+  transform-origin: left;
+}
+
+:root[data-theme='light'] .call-line-beam {
+  background: linear-gradient(90deg, rgb(122 80 34 / 0.04), rgb(122 80 34 / 0.3));
+}
+
+.call-line-dot {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 12px 2px rgb(var(--lamp) / 0.4);
+}
+
+.call-line-ring {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-2);
+  background: var(--surface);
+}
+
+.call-line-happened {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+
+/* A band that happened less often than the odds need: the dot speaks in full ink. */
+.call-line-happened-short {
+  background: var(--text);
+}
+
+.mt-record {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+.mt-record b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mt-record svg {
+  color: var(--accent-text);
+  flex: none;
+}
+
+/* ---------- every bet ---------- */
+.mt-every {
+  margin-top: 28px;
+}
+
+.mt-colhead {
+  height: 28px;
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.mt-colhead .need-line {
+  grid-column: 3;
+}
+
+.mt-colhead .need-line::before,
+.mt-colhead .need-line::after {
+  top: 16px;
+}
+
+.mt-src {
+  grid-column: 4;
+  text-align: right;
+  white-space: nowrap;
+  align-self: start;
+}
+
+.mt-src b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mt-group {
+  border-top: 1px solid var(--border);
+}
+
+.mt-group-head {
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 0;
+}
+
+.mt-group-head .need-line {
+  margin: -4px 0;
+}
+
+.mt-group-title {
+  grid-column: 1 / 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.mt-group-title svg {
+  color: var(--text-2);
+  transition: transform 0.2s var(--arrive);
+}
+
+.mt-group-head[aria-expanded='true'] .mt-group-title svg {
+  transform: rotate(180deg);
+}
+
+.mt-group-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.mt-bet-small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mt-bet-small b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.mt-nobet-small {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.mt-fig {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mt-fig-small {
+  font-size: 15px;
+}
+
+.mt-fig-row {
+  justify-content: flex-end;
+  font-size: 16px;
+}
+
+.mt-fig-row > span {
+  min-width: 42px;
+  text-align: right;
+}
+
+.mt-odds {
+  color: var(--text);
+}
+
+.mt-ours {
+  color: var(--text-2);
+}
+
+.mt-bets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mt-bet {
+  min-height: 56px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.mt-bet .need-line {
+  margin: -6px 0;
+}
+
+.mt-bet-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mt-bet-words {
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mt-bet-words b {
+  font-weight: 700;
+}
+
+.mt-bet-call .mt-bet-words {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mt-bet:not(.mt-bet-call) .mt-odds {
+  color: var(--text-2);
+}
+
+.mt-bet-name small {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.mt-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+@media (max-width: 379px) {
+  .mt {
+    --lw: 82px;
+    --aw: 104px;
+  }
+
+  .mt-side {
+    font-size: 14px;
+    gap: 5px;
+  }
+
+  .mt-call {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

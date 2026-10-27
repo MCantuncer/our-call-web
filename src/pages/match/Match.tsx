@@ -1,0 +1,295 @@
+import { CaretDown, CaretLeft, SealCheck } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { BetGlyph } from '../../components/BetGlyph'
+import { BetName } from '../../components/BetName'
+import { CallLine } from '../../components/CallLine'
+import { Crest } from '../../components/Crest'
+import { Lantern } from '../../components/Lantern'
+import { NeedLine } from '../../components/NeedLine'
+import { PenStrike } from '../../components/Pen'
+import { betWords } from '../../lib/betWords'
+import { BET_GROUPS, backs, regionOf, shownGap, type Bet, type BetGroup } from '../../lib/bets'
+import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
+import { useNotation } from '../../lib/notation'
+import { hrefOf } from '../../lib/route'
+import type { MatchView } from '../../lib/sample'
+import '../../components/marks.css'
+import './Match.css'
+
+const pct = (x: number) => Math.round(x * 100)
+
+const GROUP_TITLES: Record<BetGroup, string> = {
+  result: 'Match result',
+  goals: 'Goals',
+  range: 'Goal range',
+  firstHalf: 'First half',
+  secondHalf: 'Second half',
+  htft: 'HT/FT',
+  score: 'Exact score',
+}
+
+/** Exact scores show the likeliest few until asked for all 25. */
+const TOP_SCORES = 6
+
+function Percent({ value }: { value: number }) {
+  return (
+    <>
+      {pct(value)}
+      <span className="mt-pc">%</span>
+    </>
+  )
+}
+
+function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: Bet[]; view: MatchView; open: boolean; onToggle: () => void }) {
+  const [allScores, setAllScores] = useState(false)
+  const { match } = view
+  const grid = match.ours.score_grid_home_rows_away_cols_0to4
+  const best = bets.filter((b) => b.isCall).sort((a, b) => b.gap - a.gap)[0]
+  const nearest = [...bets].sort((a, b) => b.gap - a.gap)[0]
+  const rows = group === 'score' && !allScores ? [...bets].sort((a, b) => b.ours - a.ours).slice(0, TOP_SCORES) : bets
+  const id = `mt-group-${group}`
+
+  return (
+    <div className="mt-group">
+      <button type="button" className="mt-group-head mt-grid" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+        <span className="mt-group-title">
+          {GROUP_TITLES[group]}
+          <CaretDown size={12} weight="bold" aria-hidden="true" />
+        </span>
+        {best ? <NeedLine gap={best.gap} isCall /> : <NeedLine gap={nearest ? shownGap(nearest) : -2.2} isCall={false} />}
+        <span className="mt-group-answer">
+          {best ? (
+            <>
+              <span className="mt-bet-small">
+                <BetGlyph kind={best.kind} grid={grid} size={18} />
+                <span>
+                  <BetName kind={best.kind} match={match} short />
+                </span>
+              </span>
+              <span className="mt-fig mt-fig-small">
+                <span className="mt-odds num">{best.odds.toFixed(2)}</span>
+                <span className="mt-ours num">
+                  <Percent value={best.ours} />
+                </span>
+              </span>
+            </>
+          ) : (
+            <span className="mt-nobet-small">No bet</span>
+          )}
+        </span>
+      </button>
+      {open ? (
+        <ul className="mt-bets" id={id}>
+          {rows.map((b) => (
+            <li key={b.key} className={b.isCall ? 'mt-bet mt-grid mt-bet-call' : 'mt-bet mt-grid'}>
+              <BetGlyph kind={b.kind} grid={grid} size={26} />
+              <span className="mt-bet-name">
+                <span className="mt-bet-words">
+                  <BetName kind={b.kind} match={match} short />
+                </span>
+                <small>
+                  needs <span className="num">{pct(b.need)}%</span>
+                </small>
+              </span>
+              <NeedLine gap={shownGap(b)} isCall={b.isCall} />
+              <span className="mt-fig mt-fig-row">
+                <span className="mt-odds num">{b.odds.toFixed(2)}</span>
+                <span className="mt-ours num">
+                  <Percent value={b.ours} />
+                </span>
+              </span>
+            </li>
+          ))}
+          {group === 'score' && bets.length > TOP_SCORES ? (
+            <li>
+              <button type="button" className="mt-more" onClick={() => setAllScores(!allScores)} aria-expanded={allScores}>
+                {allScores ? `Top ${TOP_SCORES} scores` : `All ${bets.length} scores`}
+                <CaretDown size={12} weight="bold" aria-hidden="true" />
+              </button>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+/** One match: its lantern, our call drawn against what the odds need, its record, and every bet folded by group. */
+export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; linesAsOf: string; source: string; timeZone?: string }) {
+  const { codes } = useNotation()
+  const { match, bets, answer } = view
+  const [open, setOpen] = useState<Set<BetGroup>>(() => new Set<BetGroup>(['result']))
+  const call = answer.call
+  const shown = call ?? answer.nearest
+  const lit = call ? backs(call.kind) : null
+  const grid = match.ours.score_grid_home_rows_away_cols_0to4
+  const kickoff = kickoffOf(match)
+  const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(kickoff)
+  const ft = match.ours.ft
+  const odds = match.odds_illustrative.ft
+  const toggle = (g: BetGroup) =>
+    setOpen((prev) => {
+      const next = new Set(prev)
+      if (next.has(g)) next.delete(g)
+      else next.add(g)
+      return next
+    })
+
+  const corrected = !call && shown?.vetoed && shown.recordHappened !== null ? shown : null
+
+  return (
+    <article className="mt">
+      <a className="mt-back" href={hrefOf('matchday', dateOf(kickoff, timeZone))}>
+        <CaretLeft size={18} aria-hidden="true" />
+        Matchday
+      </a>
+
+      <section className="mt-hero">
+        <h1 className="sr-only">
+          {match.home.name} v {match.away.name}
+        </h1>
+        <p className="mt-meta">
+          <b className="num">{clockOf(kickoff, timeZone)}</b> · {dayLabel} · {match.league}
+        </p>
+        <Lantern grid={grid} region={shown ? regionOf(shown.kind) : null} isCall={Boolean(call)} />
+        <div className="mt-corner mt-corner-home">
+          <Crest club={match.home} lit={lit === 'home'} size={44} />
+          <p className="mt-team">{match.home.short}</p>
+          <small>
+            <span className="num">{match.goals_expected[0].toFixed(2)}</span> xG
+          </small>
+        </div>
+        <div className="mt-corner mt-corner-away">
+          <Crest club={match.away} lit={lit === 'away'} size={44} />
+          <p className="mt-team">{match.away.short}</p>
+          <small>
+            <span className="num">{match.goals_expected[1].toFixed(2)}</span> xG
+          </small>
+        </div>
+        {([0, 1, 2] as const).map((side) => (
+          <p key={side} className={`mt-side mt-side-${side}`}>
+            {/* The visitor's code sits on the outer edge, mirroring the home side. */}
+            {side !== 2 ? <b className="num">{codes[side]}</b> : null}
+            <span className="num">{odds[side].toFixed(2)}</span>
+            <span className="mt-side-ours num">
+              <Percent value={ft[side]} />
+            </span>
+            {side === 2 ? <b className="num">{codes[side]}</b> : null}
+          </p>
+        ))}
+      </section>
+
+      <section className="mt-call" aria-labelledby="mt-call-title">
+        <div className="mt-call-who">
+          <h2 id="mt-call-title">Our call</h2>
+          <span>
+            as of <span className="num">{clockOf(Date.parse(linesAsOf), timeZone)}</span>
+          </span>
+        </div>
+        {call ? (
+          <>
+            <p className="mt-call-bet">
+              <BetGlyph kind={call.kind} grid={grid} size={28} />
+              <span>
+                <BetName kind={call.kind} match={match} />
+              </span>
+            </p>
+            <div className="mt-call-fig">
+              <div>
+                <b className="num">{call.odds.toFixed(2)}</b>
+                <span>{source}</span>
+              </div>
+              <div>
+                <b className="num">
+                  <Percent value={call.ours} />
+                </b>
+                <span>ours</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mt-call-bet">No bet</p>
+            {shown ? (
+              <>
+                <p className="mt-call-near">
+                  <BetGlyph kind={shown.kind} grid={grid} size={24} />
+                  <span>
+                    <BetName kind={shown.kind} match={match} />
+                  </span>
+                </p>
+                <div className="mt-call-fig">
+                  <div>
+                    <b className="num">{shown.odds.toFixed(2)}</b>
+                    <span>{source}</span>
+                  </div>
+                  <div>
+                    {corrected && corrected.recordHappened !== null ? (
+                      <b
+                        className="num mt-corr"
+                        aria-label={`ours ${pct(corrected.ours)}%, corrected by the record to ${pct(corrected.recordHappened)}%`}
+                      >
+                        <span className="mt-was" aria-hidden="true">
+                          <Percent value={corrected.ours} />
+                          <PenStrike width={58} />
+                        </span>
+                        <span className="mt-hand" aria-hidden="true">
+                          <Percent value={corrected.recordHappened} />
+                        </span>
+                      </b>
+                    ) : (
+                      <b className="num">
+                        <Percent value={shown.ours} />
+                      </b>
+                    )}
+                    <span>ours</span>
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </>
+        )}
+        {shown ? <CallLine bet={shown} /> : null}
+        {shown?.record ? (
+          <a
+            className="mt-record"
+            href={hrefOf('record')}
+            aria-label={`${betWords(shown.kind, match, codes)}: said ${shown.record.said.toFixed(1)}%, happened ${shown.record.happened.toFixed(1)}% in ${shown.record.matches.toLocaleString('en-US')} matches like this`}
+          >
+            <SealCheck size={18} aria-hidden="true" />
+            <span>
+              said <b className="num">{shown.record.said.toFixed(1)}%</b>, happened{' '}
+              <b className="num">{shown.record.happened.toFixed(1)}%</b> ·{' '}
+              <span className="num">{shown.record.matches.toLocaleString('en-US')}</span> like this
+            </span>
+          </a>
+        ) : (
+          <p className="mt-record">
+            <SealCheck size={18} aria-hidden="true" />
+            <span>No record for this line yet</span>
+          </p>
+        )}
+      </section>
+
+      <section className="mt-every" aria-labelledby="mt-every-title">
+        <h2 id="mt-every-title">Every bet</h2>
+        <div className="mt-colhead mt-grid" aria-hidden="true">
+          <span className="need-line" />
+          <span className="mt-src">
+            <b>{source}</b> · ours
+          </span>
+        </div>
+        {BET_GROUPS.map((g) => (
+          <Group
+            key={g}
+            group={g}
+            bets={bets.filter((b) => b.kind.group === g)}
+            view={view}
+            open={open.has(g)}
+            onToggle={() => toggle(g)}
+          />
+        ))}
+      </section>
+    </article>
+  )
+}
