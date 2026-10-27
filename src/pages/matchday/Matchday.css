@@ -1,0 +1,366 @@
+/* Matchday: the day's matches on one timeline. Every row shares one grid so the need line runs unbroken down the
+   day: crests | names | the need line | the answer. */
+.md {
+  --lw: 96px;
+  --aw: 112px;
+  /* One column until the desktop panes arrive: a list wider than this only stretches the gaps. */
+  max-width: 640px;
+}
+
+.md-grid {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) var(--lw) var(--aw);
+  column-gap: 8px;
+  align-items: center;
+}
+
+/* ---------- head ---------- */
+.md-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0 2px;
+}
+
+.md-asof {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.md-asof b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- days ---------- */
+.md-days {
+  display: flex;
+  margin-top: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.md-day {
+  flex: 1;
+  min-height: 52px;
+  padding: 6px 0 8px;
+  color: var(--text-2);
+  position: relative;
+  font-weight: 600;
+  font-size: 15px;
+  display: block;
+}
+
+.md-day small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.md-today {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+
+.md-day[aria-selected='true'] {
+  color: var(--text);
+}
+
+.md-day[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 72px;
+  bottom: -1px;
+  height: 2px;
+  background: rgb(var(--lamp) / 0.95);
+  box-shadow: 0 0 12px 1px rgb(var(--lamp) / 0.4);
+}
+
+:root[data-theme='light'] .md-day[aria-selected='true']::after {
+  background: var(--text);
+  box-shadow: none;
+}
+
+/* ---------- leagues: words with an underline, never chips ---------- */
+.md-leagues {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 2px -16px 0;
+  padding: 0 6px;
+}
+
+.md-leagues::-webkit-scrollbar {
+  display: none;
+}
+
+.md-leagues button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 13px;
+  position: relative;
+  white-space: nowrap;
+}
+
+.md-leagues button .num {
+  color: var(--faint);
+  font-weight: 500;
+  margin-left: 2px;
+}
+
+.md-leagues button[aria-pressed='true'] {
+  color: var(--text);
+}
+
+.md-leagues button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  height: 1.5px;
+  background: var(--text);
+}
+
+/* ---------- column head ---------- */
+.md-colhead {
+  margin-top: 10px;
+  height: 30px;
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.md-colhead .need-line::before,
+.md-colhead .need-line::after {
+  top: 18px;
+}
+
+.md-colhead .need-line span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  line-height: 16px;
+}
+
+.md-needs {
+  right: calc(100% - var(--x0) + 4px);
+}
+
+.md-plus3 {
+  left: calc(var(--x0) + 3 * var(--k) + 4px);
+  color: var(--faint);
+}
+
+.md-src {
+  text-align: right;
+  align-self: start;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.md-src b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- the timeline ---------- */
+.md-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.md-line-only {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.md-channel {
+  height: 30px;
+}
+
+.md-ko {
+  grid-column: 1 / 3;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* Now lies across the day in gold. */
+.md-now {
+  height: 30px;
+}
+
+.md-now-label {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--gold-text);
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.md-now-label b {
+  font-weight: 650;
+}
+
+.md-now-rule {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  height: 1px;
+  margin-left: 76px;
+  background: var(--gold);
+  box-shadow: 0 0 6px 0 var(--gold);
+  z-index: 1;
+}
+
+/* ---------- a match ---------- */
+.md-row {
+  position: relative;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  min-height: 74px;
+}
+
+.md-row .need-line {
+  margin: -10px 0;
+}
+
+.md-crests,
+.md-names {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.md-name {
+  height: 24px;
+  line-height: 24px;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-row-nobet .md-name {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.md-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.md-call {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.md-bet {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.md-bet b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+/* Odds and ours at the same size: the price on the shelf next to how sure we are. */
+.md-fig {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.md-odds {
+  color: var(--text);
+}
+
+.md-ours {
+  color: var(--text-2);
+}
+
+.md-pc {
+  font-size: max(12px, 0.64em);
+  margin-left: 1px;
+  font-weight: 600;
+}
+
+.md-nobet {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* The record's correction: ours struck, the record's figure in the house's hand. */
+.md-corr {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-left: 2px;
+}
+
+.md-was {
+  position: relative;
+  color: var(--text-2);
+}
+
+.md-was .pen-strike {
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  margin-top: -5px;
+}
+
+.md-hand {
+  display: inline-block;
+  transform: rotate(-6deg) translateY(-3px);
+  font-weight: 650;
+  color: var(--text);
+}
+
+@media (max-width: 379px) {
+  .md {
+    --lw: 82px;
+    --aw: 104px;
+  }
+
+  .md-name {
+    font-size: 13px;
+  }
+}

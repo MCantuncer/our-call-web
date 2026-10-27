@@ -235,3 +235,37 @@ export function sideOfCode(code: string): Side {
   if (code === '2') return 2
   throw new Error(`Unknown side code: ${code}`)
 }
+
+/**
+ * The bet's slice of the full-time score grid (home goals, visitor goals), for bets that are one: the result,
+ * goals, goal ranges and exact scores. Half bets and HT/FT are not regions of the full-time grid.
+ */
+export function regionOf(kind: BetKind): ((home: number, away: number) => boolean) | null {
+  switch (kind.group) {
+    case 'result':
+      return (h, a) => sign(h, a) === kind.side
+    case 'goals': {
+      const line = Number(kind.line)
+      return kind.over ? (h, a) => h + a > line : (h, a) => h + a < line
+    }
+    case 'range': {
+      const [lo, hi] = kind.range === '6+' ? [6, Infinity] : kind.range.split('-').map(Number)
+      return (h, a) => h + a >= lo && h + a <= hi
+    }
+    case 'score':
+      return (h, a) => h === kind.home && a === kind.away
+    default:
+      return null
+  }
+}
+
+/** The side a bet backs, for the club light at its crest: home, visitor, or neither (draws, goals, scores). */
+export function backs(kind: BetKind): 'home' | 'away' | null {
+  const side =
+    kind.group === 'result' || kind.group === 'firstHalf' || kind.group === 'secondHalf'
+      ? kind.side
+      : kind.group === 'htft'
+        ? sideOfCode(kind.htft.split('/')[1])
+        : null
+  return side === 0 ? 'home' : side === 2 ? 'away' : null
+}
