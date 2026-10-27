@@ -24,7 +24,10 @@ describe('Match', () => {
     expect(call).toHaveTextContent('Under 2.5')
     expect(call).toHaveTextContent('2.12iddaa')
     expect(call).toHaveTextContent('54%ours')
-    expect(within(call).getByRole('link', { name: /said 52\.5%, happened 50\.5% in 3,158 matches/ })).toBeInTheDocument()
+    expect(within(call).getByRole('link', { name: /said 52\.5%, happened 50\.5% in 3,158 matches/ })).toHaveAttribute(
+      'href',
+      '#record/goals/under2.5/50-55',
+    )
   })
 
   it('says No bet with the struck figure when the record corrects us', () => {
