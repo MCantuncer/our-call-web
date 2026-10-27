@@ -77,6 +77,10 @@ export interface MatchdayData {
   odds_source: string
   /** True while the odds are made up for the sample day, not recorded. */
   odds_are_illustrative?: boolean
+  /** The seasons the record covers, e.g. "2021–22 to 2025–26". */
+  record_seasons: string
+  /** How many matches the record covers. */
+  record_matches: number
   matches: Match[]
   record_said_vs_happened_2021_26: RecordRow[]
 }

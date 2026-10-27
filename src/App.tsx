@@ -5,6 +5,7 @@ import { useRoute } from './lib/useRoute'
 import { Match } from './pages/match/Match'
 import { Matchday } from './pages/matchday/Matchday'
 import { PageHead } from './pages/PageHead'
+import { Record } from './pages/record/Record'
 
 const TITLES = { matchday: 'Matchday', record: 'Record', results: 'Results' } as const
 
@@ -22,6 +23,7 @@ export default function App() {
   let page
   if (view) page = <Match view={view} linesAsOf={SAMPLE.lines_as_of} source={SAMPLE.odds_source} />
   else if (route.section === 'matchday') page = <Matchday data={SAMPLE} views={views} now={SAMPLE_NOW} day={route.day} />
+  else if (route.section === 'record') page = <Record data={SAMPLE} place={route.record} />
   else page = <PageHead title={TITLES[route.section]} />
 
   return (
