@@ -1,0 +1,123 @@
+/* Design tokens. Our Call is COURT's sibling and uses its system (Hard Light): one dark room lit by its data.
+   Dark is the default theme; [data-theme='light'] switches. Every colour has a value in both themes.
+   Speakers: cream ink = the house ("Our call"), gold = you (your slip), live and Now, green dot / red cross = what
+   happened, hollow = said or still to come. Club colours only as light at a crest. */
+:root {
+  --bg: #141210; /* the wall */
+  --floor: #0f0d0b; /* what light falls on: one step below the wall */
+  --surface: #1c1916;
+  --surface-2: #191613;
+  --raised: #25211d;
+  --track: #302b26;
+  --border: #2c2722;
+  --wall-edge: #40382f; /* the cut edge of a wall or pane */
+  --text: #ebe5db;
+  --text-2: #bab0a3;
+  --muted: #a39888;
+  --faint: #968b7c;
+  --ghost: #8a8073; /* said, or still to come: hollow marks and thin lines */
+  --pen: #ebe5db; /* the house's pen */
+
+  /* The everyday accent is cream ink, not a colour. */
+  --accent: #e6dfd3;
+  --accent-text: #dcc8a4;
+  --on-accent: #141210;
+  /* Gold marks only you (your slip), live things, Now and focus. Keep it rare: about 0.5% of a screen. */
+  --gold: #f0ad32;
+  --gold-text: #f2b648;
+  --on-gold: #1c1305;
+  --focus: #f2b648;
+  /* Outcomes only, always with a form: a filled dot happened, a cross didn't. Never "a good bet". */
+  --good: #4fd18b;
+  --bad: #ff7d69;
+
+  /* Light: the room's lamp as r g b, used as rgb(var(--lamp) / a). Never an ink, never a flat fill. */
+  --lamp: 255 214 170;
+  --lantern: 255 214 170; /* the match's score lantern: cells glow by our chance */
+  --now-ink: var(--gold);
+  --neutral-club: #cfc6b8; /* a club whose colour would read as gold or green */
+  --halo: 45%; /* club light at its crest, on the side a bet backs */
+
+  /* The slip is paper. */
+  --paper: #ddd3c1;
+  --paper-ink: #1d1915;
+  --paper-2: #574d41;
+  --paper-rule: #cdbfa8;
+  --paper-gold: #8f5200;
+
+  --shadow: 0 1px 0 rgb(255 240 220 / 0.03) inset, 0 8px 24px -10px rgb(0 0 0 / 0.6);
+  --lift: 0 1px 0 rgb(255 240 220 / 0.05) inset, 0 14px 32px -14px rgb(0 0 0 / 0.75), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --rim: rgb(255 240 220 / 0.06);
+  --scrim: rgb(10 8 6 / 0.66);
+
+  /* Three curves: a thing arriving, a thing landing (one small overshoot), the pen. */
+  --arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --land: cubic-bezier(0.2, 1.35, 0.3, 1);
+  --stroke: cubic-bezier(0.6, 0, 0.3, 1);
+
+  /* Corners: a bit round, never pill-shaped. */
+  --radius: 18px;
+  --radius-row: 16px;
+  --radius-tile: 14px;
+  --radius-sm: 12px;
+
+  --font-ui: 'Host Grotesk Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: 'Court Numbers', 'Host Grotesk Variable', system-ui, sans-serif;
+
+  /* Shell sizes */
+  --bar-h: 60px; /* top bar */
+  --dock-h: 60px; /* phone bottom bar */
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f4f1ea;
+  --floor: #e6dfd1;
+  --surface: #fcfaf6;
+  --surface-2: #f0ebe2;
+  --raised: #ede8de;
+  --track: #e2dbce;
+  --border: #e0d9cc;
+  --wall-edge: #b9af9e;
+  --text: #1a1714;
+  --text-2: #4f473e;
+  --muted: #645a50;
+  --faint: #6f6457;
+  --ghost: #857a6c;
+  --pen: #1a1714;
+
+  --accent: #1f1b17;
+  --accent-text: #6b4e1f;
+  --on-accent: #fcfaf6;
+  --gold: #e9a21e;
+  --gold-text: #8f5200;
+  --focus: #8f5200;
+  --good: #0e6e43;
+  --bad: #a93522;
+
+  --lamp: 255 255 255;
+  --lantern: 122 80 34;
+  --now-ink: var(--gold-text); /* the gold that reads at one pixel on a light floor */
+  --neutral-club: #6f6457;
+  --halo: 30%;
+
+  --paper: #fffdf8;
+  --paper-ink: #1a1714;
+  --paper-2: #5a5044;
+  --paper-rule: #e4dccd;
+  --paper-gold: #8f5200;
+
+  --shadow: 0 1px 2px rgb(70 45 20 / 0.05), 0 6px 18px -6px rgb(70 45 20 / 0.1);
+  --lift: 0 1px 2px rgb(70 45 20 / 0.06), 0 12px 28px -12px rgb(70 45 20 / 0.22);
+  --rim: rgb(255 255 255 / 0.9);
+  --scrim: rgb(26 23 20 / 0.45);
+
+  color-scheme: light;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --bar-h: 64px;
+  }
+}
