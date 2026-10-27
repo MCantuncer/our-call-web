@@ -1,0 +1,100 @@
+// UI checks: opens every page at phone and desktop widths, light and dark, and fails on what a person would call
+// broken: text covered by another box, text drawn over text, text cut off, text past the screen's edge, a page
+// wider than the phone, a tap target under 44px, and errors in the console. A failure attaches a screenshot with
+// each problem boxed in red.
+import { test as base, expect, type Page } from '@playwright/test'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { auditPage, type Issue } from './audit'
+
+interface PageSpec {
+  name: string
+  path: string
+}
+const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
+const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
+
+/** Checks the whole page, scrolling it through one screen at a time. */
+async function auditWholePage(page: Page): Promise<Issue[]> {
+  const seen = new Map<string, Issue>()
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  const step = page.viewportSize()!.height * 0.8
+  for (let y = 0; ; y += step) {
+    await page.evaluate((top) => window.scrollTo(0, top), y)
+    await page.waitForTimeout(120)
+    for (const issue of await page.evaluate(auditPage)) {
+      const key = `${issue.kind}|${issue.where}|${issue.text}`
+      if (!seen.has(key)) seen.set(key, issue)
+    }
+    if (y + page.viewportSize()!.height >= height) break
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+  return [...seen.values()]
+}
+
+/** Links and buttons a thumb has to hit: at least 44px each way on touch screens. */
+async function smallTargets(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('a[href], button')]
+      .filter((el) => el.checkVisibility())
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.width < 44 || r.height < 44)
+      .map(({ el, r }) => `tap target ${Math.round(r.width)}×${Math.round(r.height)}: ${el.getAttribute('aria-label') ?? el.textContent?.trim()}`),
+  )
+}
+
+/** Boxes each problem in red on a full-page screenshot. */
+async function marked(page: Page, issues: Issue[]) {
+  await page.evaluate((list) => {
+    const layer = document.createElement('div')
+    layer.id = 'e2e-marks'
+    layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none'
+    list.forEach((it, i) => {
+      const b = document.createElement('div')
+      b.style.cssText = `position:absolute;left:${it.box.x - 2}px;top:${it.box.y - 2}px;width:${it.box.w + 4}px;height:${it.box.h + 4}px;outline:2px solid #ff1f3d;background:rgba(255,31,61,.12)`
+      const n = document.createElement('span')
+      n.textContent = String(i + 1)
+      n.style.cssText = 'position:absolute;left:-2px;top:-16px;font:700 11px/14px system-ui;color:#fff;background:#ff1f3d;padding:0 4px'
+      b.append(n)
+      layer.append(b)
+    })
+    document.documentElement.append(layer)
+  }, issues)
+  const shot = await page.screenshot({ fullPage: true })
+  await page.evaluate(() => document.getElementById('e2e-marks')?.remove())
+  return shot
+}
+
+const describe = (it: Issue, i: number) => {
+  const what = {
+    covered: 'is covered by',
+    'text-overlap': 'overlaps text',
+    clipped: 'is cut off by',
+    'off-screen': 'runs past the screen edge',
+    'too-wide': '',
+  }[it.kind]
+  const by = it.by ? ` ${it.by}${it.byText ? ` ("${it.byText}")` : ''}` : ''
+  return `${i + 1}. [${it.kind}] "${it.text}" (${it.where}) ${what}${by}`
+}
+
+for (const spec of pages) {
+  test(spec.name, async ({ page, theme, isMobile }, info) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(`page error: ${e.message}`))
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 160)}`)
+    })
+    await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
+    await page.goto(spec.path)
+    await page.evaluate(() => document.fonts.ready)
+
+    const project = info.project.name
+    const issues = await auditWholePage(page)
+    if (issues.length) {
+      const path = info.outputPath('marked.png')
+      writeFileSync(path, await marked(page, issues))
+      await info.attach(`${spec.name}-${project}-marked.png`, { path, contentType: 'image/png' })
+    }
+    const report = [...issues.map(describe), ...(isMobile ? await smallTargets(page) : []), ...errors]
+    expect(report, `${spec.name} at ${project}:\n${report.join('\n')}`).toEqual([])
+  })
+}

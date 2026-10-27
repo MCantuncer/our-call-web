@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <style>
+    .ink { stroke: #1a1714; fill: #1a1714; }
+    .lamp { fill: rgb(122 80 34 / .45); }
+    @media (prefers-color-scheme: dark) {
+      .ink { stroke: #ebe5db; fill: #ebe5db; }
+      .lamp { fill: rgb(255 214 170 / .45); }
+    }
+  </style>
+  <line class="ink" x1="7" y1="3" x2="7" y2="21" stroke-width="2" stroke-linecap="round" />
+  <rect class="lamp" x="7" y="10" width="8" height="4" />
+  <circle class="ink" cx="16.5" cy="12" r="3.6" stroke="none" />
+</svg>
