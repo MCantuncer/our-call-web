@@ -33,6 +33,42 @@
   font-weight: 600;
 }
 
+/* ---------- results head ---------- */
+.md-head-results {
+  display: block;
+}
+
+.md-head-results .md-asof {
+  margin-top: 4px;
+}
+
+.md-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 12px 0 2px;
+}
+
+.md-stats b {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.md-stats b small {
+  font-size: 15px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.md-stats span {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 /* ---------- days ---------- */
 .md-days {
   display: flex;
@@ -229,6 +265,19 @@
   z-index: 1;
 }
 
+/* The day's end, quiet: every match played. */
+.md-now-final .md-now-label {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.md-now-final .md-now-rule {
+  margin-left: 128px;
+  background: var(--text-2);
+  box-shadow: none;
+  opacity: 0.6;
+}
+
 /* ---------- a match ---------- */
 .md-row {
   position: relative;
@@ -261,13 +310,32 @@
 }
 
 .md-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
   height: 24px;
   line-height: 24px;
   font-weight: 600;
   font-size: 14px;
   white-space: nowrap;
+  min-width: 0;
+}
+
+.md-name-text {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.md-score {
+  font-size: 16px;
+  font-weight: 650;
+  flex: none;
+}
+
+/* After the whistle the side that lost steps back. */
+.md-name-lost {
+  color: var(--text-2);
+  font-weight: 500;
 }
 
 .md-row-nobet .md-name {
@@ -375,5 +443,10 @@
 
   .md-name {
     font-size: 13px;
+    gap: 4px;
+  }
+
+  .md-score {
+    font-size: 15px;
   }
 }
