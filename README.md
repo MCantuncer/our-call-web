@@ -84,4 +84,4 @@ Every pull request opens each page at phone and desktop widths in both themes an
 
 ## 🚢 Deployment
 
-Vercel, from `main`. `vercel.json` adds the security headers.
+Vercel, from `main` only: `scripts/vercel-ignore-build.sh` skips pull request previews (CI already builds and checks every PR) and `main` pushes that only touch docs, tests or CI. `vercel.json` adds the security headers and long caching for hashed assets and crests.
