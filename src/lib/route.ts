@@ -2,6 +2,7 @@
 //   #matchday              the first screen, on its opening day
 //   #matchday/2026-11-29   the matchday on that day
 //   #match/<id>            one match's card
+//   #results/2026-11-29    the results of that day
 //   #record/<tab>/<option>[/<band>]   the record for one bet, a band lit (e.g. #record/goals/under2.5/70-75)
 //   #record, #results
 export type Section = 'matchday' | 'record' | 'results'
@@ -32,7 +33,7 @@ export function parseRoute(hash: string): Route {
   }
   const name = head.split(/[?&=]/)[0]
   const section = (SECTIONS as readonly string[]).includes(name) ? (name as Section) : 'matchday'
-  if (section === 'matchday' && DATE.test(arg)) return { section, day: arg }
+  if ((section === 'matchday' || section === 'results') && DATE.test(arg)) return { section, day: arg }
   if (section === 'record' && arg) {
     const [option, band] = rest
     return { section, record: { tab: arg, ...(option ? { option } : {}), ...(band ? { band } : {}) } }
@@ -41,7 +42,7 @@ export function parseRoute(hash: string): Route {
 }
 
 export function hrefOf(section: Section, day?: string): string {
-  return section === 'matchday' && day ? `#matchday/${day}` : `#${section}`
+  return (section === 'matchday' || section === 'results') && day ? `#${section}/${day}` : `#${section}`
 }
 
 export function recordHref(tab: string, option?: string, band?: string): string {
