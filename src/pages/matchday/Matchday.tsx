@@ -10,7 +10,7 @@ import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { hrefOf, matchHref } from '../../lib/route'
-import type { MatchView } from '../../lib/sample'
+import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Matchday.css'
 
@@ -139,9 +139,20 @@ export function Matchday({
   const day =
     days.find((d) => d.date === routeDay) ?? (settled ? days.at(-1) : (openingDay(days, now, timeZone) ?? days[0]))
 
-  if (!day) return settled ? <ResultsHead data={data} views={views} timeZone={timeZone} /> : null
-
-  if (!day) return null
+  if (!day) {
+    return (
+      <div className="md">
+        {settled ? (
+          <ResultsHead data={data} views={views} timeZone={timeZone} />
+        ) : (
+          <header className="md-head">
+            <h1>Matchday</h1>
+          </header>
+        )}
+        <p className="md-empty">{settled ? 'No results yet. They arrive after the final whistle.' : 'No matches in the next four days.'}</p>
+      </div>
+    )
+  }
 
   const leagues = leaguesOf(day.matches)
   const shown = league ? day.matches.filter((m) => m.league === league) : day.matches
@@ -298,9 +309,11 @@ function ResultsHead({ data, views, timeZone }: { data: MatchdayData; views: Map
   return (
     <header className="md-head md-head-results">
       <h1>Results</h1>
-      <p className="md-asof">
-        {range} · all <b className="num">{played.length}</b> played
-      </p>
+      {played.length ? (
+        <p className="md-asof">
+          {range} · all <b className="num">{played.length}</b> played
+        </p>
+      ) : null}
       {calls.length ? (
         <div className="md-stats">
           <div>

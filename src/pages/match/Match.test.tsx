@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { SAMPLE, viewsOf } from '../../lib/sample'
+import { SAMPLE } from '../../lib/sample'
+import { viewsOf } from '../../lib/views'
 import { Match } from './Match'
 
 const views = viewsOf(SAMPLE)
