@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE } from './sample'
-import { RECORD_TABS, linesOf, optionsOf, recordPlaceOf, summaryOf } from './record'
+import { RECORD_TABS, axisMaxOf, chanceOf, linesOf, optionsOf, recordPlaceOf, summaryOf, windowOf } from './record'
 
 const rows = SAMPLE.record_said_vs_happened_2021_26
 
@@ -33,9 +33,25 @@ describe('the record', () => {
     expect(seventy).toMatchObject({ said: 71.8, happened: 59.8, matches: 219, gap: -12 })
   })
 
-  it('counts bands within 3 points and names the one furthest off, judged bands only', () => {
-    const summary = summaryOf(linesOf(rows, { group: 'result', side: 0 }))
-    expect(summary).toMatchObject({ judged: 15, within: 11 })
-    expect(summary.furthest).toMatchObject({ band: '65-70%', said: 67.3, happened: 72 })
+  it('counts judged ranges on the mark', () => {
+    expect(summaryOf(linesOf(rows, { group: 'result', side: 0 }))).toEqual({ judged: 15, within: 11 })
+  })
+
+  it('narrows the window for small chances: 3 points, or a quarter of what we said, never under 1', () => {
+    expect([40, 12, 8, 4, 2].map(windowOf)).toEqual([3, 3, 2, 1, 1])
+    const twoTwo = linesOf(rows, { group: 'score', home: 2, away: 2 }).find((l) => l.band === '2.5-5%')
+    expect(twoTwo).toMatchObject({ said: 4, happened: 5.1, within: false }) // 27% more than we said is a miss
+  })
+
+  it("fits the picture's axis to the data, on a round number", () => {
+    expect(axisMaxOf(linesOf(rows, { group: 'result', side: 0 }))).toBe(100)
+    expect(axisMaxOf(linesOf(rows, { group: 'score', home: 0, away: 0 }))).toBe(25)
+  })
+
+  it("reads a match's chance on any bet the record holds", () => {
+    const m = SAMPLE.matches[0]
+    expect(chanceOf({ group: 'result', side: 0 }, m)).toBe(m.ours.ft[0])
+    expect(chanceOf({ group: 'goals', over: false, line: '2.5' }, m)).toBeCloseTo(1 - m.ours.over['2.5'])
+    expect(chanceOf({ group: 'score', home: 1, away: 0 }, m)).toBe(m.ours.score_grid_home_rows_away_cols_0to4[1][0])
   })
 })
