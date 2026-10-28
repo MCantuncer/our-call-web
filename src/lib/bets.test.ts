@@ -2,22 +2,25 @@ import { describe, expect, it } from 'vitest'
 import sample from '../data/sample-matchday.json'
 import {
   BET_GROUPS,
-  CALL_MARGIN,
+  BOLD_FLOOR,
+  BOLD_TIMES,
+  RECORD_MIN_MATCHES,
   betsOf,
+  boldBandOf,
+  boldLookup,
   callOf,
-  NEAREST_MIN_CHANCE,
   landed,
+  lineAt,
   recordLookup,
-  shownGap,
   sideOfCode,
   type Bet,
   type BetKind,
 } from './bets'
-import { GOAL_LINES, GOAL_RANGES, HT_FT, type Match, type MatchdayData, type RecordRow } from './football'
+import { GOAL_LINES, GOAL_RANGES, HT_FT, type BoldRow, type Match, type MatchdayData, type RecordRow } from './football'
 
 const data = sample as unknown as MatchdayData
 
-/** A match where nothing is a call: chances of 10% priced at 5.00 (needs 20%), goal lines priced at 1.05 (needs 95%). */
+/** A match where nothing is a call: every chance of ours is exactly the league's usual rate. */
 function quietMatch(): Match {
   const each = <K extends string>(keys: readonly K[], v: number) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>
   const grid = (v: number) => Array.from({ length: 5 }, () => Array(5).fill(v) as number[])
@@ -48,8 +51,30 @@ function quietMatch(): Match {
       range: each(GOAL_RANGES, 5),
       score: grid(5),
     },
+    usual: {
+      seasons: '2023–24 to 2025–26',
+      matches: 1140,
+      ft: [0.1, 0.1, 0.1],
+      ht: [0.1, 0.1, 0.1],
+      '2h': [0.1, 0.1, 0.1],
+      htft: each(HT_FT, 0.1),
+      over: each(GOAL_LINES, 0.9),
+      range: each(GOAL_RANGES, 0.1),
+    },
   }
 }
+
+/** Bold beliefs that held up (happened at least what we said), except Under 2.5 and the thin draw band. */
+const boldRows: BoldRow[] = [
+  { bet: 'result-0', times: '1.3-1.6', matches: 2447, usual: 43.3, said: 62.2, happened: 64.9 },
+  { bet: 'result-0', times: '1.6-2', matches: 1478, usual: 43.3, said: 76.1, happened: 79.1 },
+  { bet: 'result-2', times: '1.6-2', matches: 1510, usual: 31.6, said: 56.1, happened: 60.7 },
+  { bet: 'result-1', times: '1.3-1.6', matches: 120, usual: 36.3, said: 48.8, happened: 52.5 },
+  { bet: 'goals-u2.5', times: '1.3-1.6', matches: 1400, usual: 44.6, said: 61.6, happened: 56.2 },
+  { bet: 'htft-1/1', times: '1.6-2', matches: 1492, usual: 26.2, said: 46.6, happened: 49.8 },
+]
+const bolds = boldLookup(boldRows)
+
 
 const noRecord = recordLookup([])
 const byKey = (bets: Bet[], key: string) => {
@@ -64,25 +89,6 @@ describe('betsOf', () => {
     expect(bets).toHaveLength(57)
     expect(new Set(bets.map((b) => b.key)).size).toBe(57)
     expect(new Set(bets.map((b) => b.kind.group))).toEqual(new Set(BET_GROUPS))
-  })
-
-  it('reads what the odds need as 1 / odds, and the gap in points', () => {
-    const m = quietMatch()
-    m.ours.ft = [0.62, 0.2, 0.18]
-    m.odds.ft = [2.0, 4.0, 6.0]
-    const home = byKey(betsOf(m, noRecord), 'result-0')
-    expect(home.need).toBeCloseTo(0.5)
-    expect(home.gap).toBeCloseTo(12)
-    expect(home.isCall).toBe(true)
-  })
-
-  it(`calls a bet at exactly +${CALL_MARGIN} points, not a hair under`, () => {
-    const m = quietMatch()
-    m.odds.ft = [2.0, 2.0, 5]
-    m.ours.ft = [0.53, 0.5299, 0.1]
-    const bets = betsOf(m, noRecord)
-    expect(byKey(bets, 'result-0').isCall).toBe(true)
-    expect(byKey(bets, 'result-1').isCall).toBe(false)
   })
 
   it('reads Under as one minus Over', () => {
@@ -124,55 +130,99 @@ describe('the record', () => {
     expect(lookup({ group: 'goals', over: false, line: '1.5' }, 0.72)).toBeNull()
   })
 
-  it('vetoes a call when bets like it happened less often than the odds need', () => {
+})
+
+describe('a call is a bold belief', () => {
+  /** Home ours 62%, usually 43% in the league: 1.44 times, 19 points more. */
+  function homeBelief(): Match {
     const m = quietMatch()
-    m.ours.ft = [0.58, 0.22, 0.2]
-    m.odds.ft = [1.85, 4.5, 5] // needs 54%, ours 58%: +4, but the band happened 51%
-    const home = byKey(betsOf(m, lookup), 'result-0')
-    expect(home.gap).toBeGreaterThan(CALL_MARGIN)
-    expect(home.vetoed).toBe(true)
-    expect(home.isCall).toBe(false)
-    expect(home.recordHappened).toBeCloseTo(0.51)
-    expect(shownGap(home)).toBeCloseTo((0.51 - 1 / 1.85) * 100)
+    m.ours.ft = [0.62, 0.22, 0.16]
+    m.usual!.ft = [0.43, 0.26, 0.31]
+    return m
+  }
+
+  it("measures ours against the league's usual rate: how many times, and how many points more", () => {
+    const home = byKey(betsOf(homeBelief(), noRecord, bolds), 'result-0')
+    expect(home.usual).toBeCloseTo(0.43)
+    expect(home.times).toBeCloseTo(0.62 / 0.43)
+    expect(home.lift).toBeCloseTo(19)
+    expect(home.isBold).toBe(true)
+    expect(home.bold?.times).toBe('1.3-1.6')
+    expect(home.isCall).toBe(true)
   })
 
-  it('does not let a band under 200 matches veto (too early to judge)', () => {
-    const m = quietMatch()
-    m.ours.ft = [0.63, 0.2, 0.17]
-    m.odds.ft = [1.75, 5, 6] // needs 57%, ours 63%; the 60-65% band happened 40% in only 120 matches
-    const home = byKey(betsOf(m, lookup), 'result-0')
-    expect(home.record?.matches).toBe(120)
-    expect(home.recordHappened).toBeNull()
-    expect(home.isCall).toBe(true)
-    expect(shownGap(home)).toBe(home.gap)
+  it('never lets the price make or break a call', () => {
+    for (const price of [1.2, 1.6, 9]) {
+      const m = homeBelief()
+      m.odds.ft = [price, 4, 6]
+      expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(true)
+    }
+  })
+
+  it(`starts at ${BOLD_TIMES} times usual, and needs at least ${BOLD_FLOOR * 100}%`, () => {
+    const m = homeBelief()
+    m.ours.ft = [0.43 * BOLD_TIMES, 0.2, 0.2]
+    expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isBold).toBe(true)
+    m.ours.ft = [0.43 * BOLD_TIMES - 0.001, 0.2, 0.2]
+    expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isBold).toBe(false)
+    const draw = homeBelief()
+    draw.usual!.ft = [0.43, 0.15, 0.42]
+    draw.ours.ft = [0.4, 0.24, 0.36] // 1.6 times usual, but only 24%
+    expect(byKey(betsOf(draw, noRecord, bolds), 'result-1').isBold).toBe(false)
+  })
+
+  it('calls only kinds of bold belief that held up in the record, over enough matches', () => {
+    const under = quietMatch()
+    under.ours.over['2.5'] = 0.3 // Under 2.5: ours 70%, usually 50%
+    under.usual!.over['2.5'] = 0.5
+    const u = byKey(betsOf(under, noRecord, bolds), 'goals-u2.5')
+    expect(u.isBold).toBe(true)
+    expect(u.bold?.happened).toBeLessThan(u.bold?.said ?? 0) // low-scoring beliefs run hot
+    expect(u.isCall).toBe(false)
+    const draw = quietMatch()
+    draw.ours.ft = [0.3, 0.45, 0.25]
+    draw.usual!.ft = [0.4, 0.3, 0.3]
+    const d = byKey(betsOf(draw, noRecord, bolds), 'result-1')
+    expect(d.bold?.matches).toBeLessThan(RECORD_MIN_MATCHES)
+    expect(d.isCall).toBe(false)
+  })
+
+  it('makes no call without usual rates or a bold record', () => {
+    const m = homeBelief()
+    expect(byKey(betsOf(m, noRecord), 'result-0').isCall).toBe(false)
+    delete m.usual
+    const home = byKey(betsOf(m, noRecord, bolds), 'result-0')
+    expect(home.usual).toBeNull()
+    expect(home.isCall).toBe(false)
+    expect(lineAt(home)).toBe(-2.2)
+  })
+
+  it('puts usual at 0 on the line and 1.3 times usual at 3', () => {
+    const home = byKey(betsOf(homeBelief(), noRecord, bolds), 'result-0')
+    expect(lineAt(home)).toBeCloseTo((0.62 / 0.43 - 1) * 10)
+    expect(boldBandOf(1.29)).toBeNull()
+    expect([1.3, 1.59, 1.6, 1.99, 2, 3].map(boldBandOf)).toEqual(['1.3-1.6', '1.3-1.6', '1.6-2', '1.6-2', '2+', '2+'])
   })
 })
 
 describe('callOf', () => {
-  it('says "No bet" when nothing clears the need, with the nearest bet', () => {
-    const { call, nearest } = callOf(betsOf(quietMatch(), noRecord))
+  it('says "No call" when nothing is a bold belief, with our likeliest result', () => {
+    const m = quietMatch()
+    m.ours.ft = [0.1, 0.12, 0.1]
+    const { call, nearest } = callOf(betsOf(m, noRecord, bolds))
     expect(call).toBeNull()
-    expect(nearest).not.toBeNull()
+    expect(nearest?.key).toBe('result-1')
   })
 
-  it('picks the call with the widest gap', () => {
+  it('picks the boldest call: the most points over usual', () => {
     const m = quietMatch()
-    m.ours.ft = [0.6, 0.2, 0.2]
-    m.odds.ft = [2.0, 5, 5] // needs 50%, ours 60%: +10
-    m.ours.range['2-3'] = 0.55
-    m.odds.range['2-3'] = 2.5 // needs 40%, ours 55%: +15
-    expect(callOf(betsOf(m, noRecord)).call?.key).toBe('range-2-3')
-  })
-
-  it('never names a long shot as the nearest: real prices put tiny exact scores a fraction of a point under', () => {
-    const m = quietMatch()
-    m.ours.score_grid_home_rows_away_cols_0to4[0][3] = 0.004
-    m.odds.score[0][3] = 130 // needs 0.8%, ours 0.4%: only -0.4 points, but nobody is near backing it
-    m.ours.ft = [0.71, 0.17, 0.12]
-    m.odds.ft = [1.15, 5.83, 7.48] // home needs 87%, ours 71%: -16
-    const { call, nearest } = callOf(betsOf(m, noRecord))
-    expect(call).toBeNull()
-    expect(nearest?.ours).toBeGreaterThanOrEqual(NEAREST_MIN_CHANCE)
+    m.ours.ft = [0.62, 0.22, 0.16]
+    m.usual!.ft = [0.43, 0.26, 0.31] // +19
+    m.ours.htft['1/1'] = 0.48
+    m.usual!.htft['1/1'] = 0.26 // +22, 1.85 times
+    expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('htft-1/1')
+    m.ours.ft = [0.8, 0.12, 0.08] // +37
+    expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('result-0')
   })
 
   it('returns nothing for a match with no offered bets', () => {
@@ -218,25 +268,21 @@ describe('sideOfCode', () => {
 
 describe('the sample matchday (28-30 Nov 2026)', () => {
   const lookup = recordLookup(data.record_said_vs_happened_2021_26)
-  const calls = data.matches.map((m) => ({ m, ...callOf(betsOf(m, lookup)) }))
+  const sampleBolds = boldLookup(data.bold_record_2021_26)
+  const calls = data.matches.map((m) => ({ m, ...callOf(betsOf(m, lookup, sampleBolds)) }))
 
-  it('makes 16 calls in 34 matches, the same as the approved design', () => {
-    expect(data.matches).toHaveLength(34)
-    expect(calls.filter((c) => c.call).length).toBe(16)
+  it('calls only bold beliefs whose kind held up in the record', () => {
+    expect(calls.some((c) => c.call)).toBe(true)
+    for (const { call } of calls) {
+      if (!call) continue
+      expect(call.times).toBeGreaterThanOrEqual(BOLD_TIMES - 1e-9)
+      expect(call.ours).toBeGreaterThanOrEqual(BOLD_FLOOR)
+      expect(call.bold!.happened).toBeGreaterThanOrEqual(call.bold!.said)
+      expect(call.bold!.matches).toBeGreaterThanOrEqual(RECORD_MIN_MATCHES)
+    }
   })
 
-  it('strikes Espanyol–Getafe Under 2.5: ours 73%, bets like it happened 60%, the odds need 65%', () => {
-    const espanyol = calls.find((c) => c.m.id === 'espanol-getafe')
-    expect(espanyol?.call).toBeNull()
-    const under = espanyol?.nearest
-    expect(under?.key).toBe('goals-u2.5')
-    expect(under?.vetoed).toBe(true)
-    expect(Math.round((under?.ours ?? 0) * 100)).toBe(73)
-    expect(Math.round((under?.recordHappened ?? 0) * 100)).toBe(60)
-    expect(Math.round((under?.need ?? 0) * 100)).toBe(65)
-  })
-
-  it('never calls a bet below the margin', () => {
-    for (const { call } of calls) if (call) expect(call.gap).toBeGreaterThanOrEqual(CALL_MARGIN - 1e-9)
+  it('shows our likeliest result on every match without a call', () => {
+    for (const { call, nearest } of calls) if (!call) expect(nearest?.kind.group).toBe('result')
   })
 })

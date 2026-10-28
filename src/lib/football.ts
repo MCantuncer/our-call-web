@@ -42,6 +42,19 @@ export interface Odds {
   score: number[][]
 }
 
+/** How often each outcome happened in the league's previous three seasons, 0 to 1: what any match there starts from. */
+export interface Usual {
+  /** e.g. "2023–24 to 2025–26". */
+  seasons: string
+  matches: number
+  ft: Trio
+  ht: Trio
+  '2h': Trio
+  htft: Record<HtFt, number>
+  over: Record<GoalLine, number>
+  range: Record<GoalRange, number>
+}
+
 /** Goals as [home, visitor]. */
 export type Score = [number, number]
 
@@ -56,6 +69,8 @@ export interface Match {
   ours: Chances
   /** iddaa's prices for the same bets, from the same run as `ours`. */
   odds: Odds
+  /** The league's usual rates. A match without them gets no call. */
+  usual?: Usual
   result?: { ft: Score; ht: Score }
   /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
   event_id?: number
@@ -75,6 +90,20 @@ export interface RecordRow {
   gap: number
 }
 
+/**
+ * The blind record of our bold beliefs: bets we gave `times` their usual rate ("1.3-1.6", "1.6-2", "2+"), and how
+ * often they happened. Percent, 0 to 100.
+ */
+export interface BoldRow {
+  /** The bet's key on the site, e.g. "result-0", "goals-u2.5", "htft-1/1". */
+  bet: string
+  times: string
+  matches: number
+  usual: number
+  said: number
+  happened: number
+}
+
 export interface MatchdayData {
   /** When the file was written, ISO 8601 (live data only). */
   generated_at?: string
@@ -90,4 +119,6 @@ export interface MatchdayData {
   record_matches: number
   matches: Match[]
   record_said_vs_happened_2021_26: RecordRow[]
+  /** Missing from older files: then no match gets a call. */
+  bold_record_2021_26?: BoldRow[]
 }

@@ -19,23 +19,25 @@ describe('Match', () => {
     expect(screen.getByRole('link', { name: /Matchday/ })).toHaveAttribute('href', '#matchday/2026-11-29')
   })
 
-  it('shows our call with its odds, our chance and its record', () => {
-    show('arsenal-man-city')
+  it("shows our call: our chance, the league's usual rate, the price, and how beliefs this bold did", () => {
+    show('fenerbahce-erzurumspor')
     const call = screen.getByRole('region', { name: 'Our call' })
-    expect(call).toHaveTextContent('Under 2.5')
-    expect(call).toHaveTextContent('2.12iddaa')
-    expect(call).toHaveTextContent('54%ours')
-    expect(within(call).getByRole('link', { name: /said 52\.5%, happened 50\.5% in 3,158 matches/ })).toHaveAttribute(
-      'href',
-      '#record/goals/under2.5/50-55/arsenal-man-city',
-    )
+    expect(call).toHaveTextContent('79%ours')
+    expect(call).toHaveTextContent('46%usual in the Süper Lig')
+    expect(call).toHaveTextContent('1.27iddaa')
+    expect(within(call).getByLabelText(/believed this boldly: said 76\.1%, happened 79\.1% in 1,478 matches/)).toBeInTheDocument()
   })
 
-  it('says No bet with the struck figure when the record corrects us', () => {
-    show('espanol-getafe')
+  it('says No call with our likeliest result and its record', () => {
+    show('arsenal-man-city')
     const call = screen.getByRole('region', { name: 'Our call' })
-    expect(call).toHaveTextContent('No bet')
-    expect(within(call).getByLabelText('ours 73%, corrected by the record to 60%')).toBeInTheDocument()
+    expect(call).toHaveTextContent('No call')
+    expect(call).toHaveTextContent('48%ours')
+    expect(call).toHaveTextContent('43%usual in the Premier League')
+    expect(within(call).getByRole('link', { name: /said .*%, happened .*% in .* matches like this/ })).toHaveAttribute(
+      'href',
+      '#record/result/home/45-50/arsenal-man-city',
+    )
   })
 
   it('folds every bet by group, match result open', () => {
