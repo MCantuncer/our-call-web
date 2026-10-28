@@ -202,7 +202,9 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
           </p>
         ) : (
           <>
-            <p className="mt-call-bet">No call</p>
+            <p className="mt-call-bet">
+              No call{answer.short ? <small> · price too short</small> : null}
+            </p>
             {shown ? (
               <p className="mt-call-near">
                 <BetGlyph kind={shown.kind} grid={grid} size={24} />
@@ -231,7 +233,13 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
             ) : null}
             <div className="mt-fig-quiet">
               <b className="num">{shown.odds.toFixed(2)}</b>
-              <span>{source}</span>
+              {answer.short && shown.iddaa !== null ? (
+                <span aria-label={`${source} without its cut: ${Math.round(shown.iddaa * 100)}%`}>
+                  {source} <span className="num">{Math.round(shown.iddaa * 100)}%</span>
+                </span>
+              ) : (
+                <span>{source}</span>
+              )}
             </div>
           </div>
         ) : null}
