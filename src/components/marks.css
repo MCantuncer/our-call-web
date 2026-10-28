@@ -30,7 +30,7 @@
 
 /* ---------- the need line ----------
    Geometry: --x0 is where the need line stands in its cell, --k is pixels per point. */
-.need-line {
+.usual-line {
   position: relative;
   align-self: stretch;
   min-height: 20px;
@@ -38,8 +38,8 @@
   --k: 5.2px;
 }
 
-.need-line::before,
-.need-line::after {
+.usual-line::before,
+.usual-line::after {
   content: '';
   position: absolute;
   top: 0;
@@ -48,27 +48,27 @@
   margin-left: -0.5px;
 }
 
-/* What the odds need. */
-.need-line::before {
+/* The usual rate. */
+.usual-line::before {
   left: var(--x0);
   background: var(--text-2);
   opacity: 0.8;
 }
 
-/* +3: where a call starts. */
-.need-line::after {
+/* 1.3 times usual: where a bold belief starts. */
+.usual-line::after {
   left: calc(var(--x0) + 3 * var(--k));
   background: var(--ghost);
   opacity: 0.32;
 }
 
-.need-line i {
+.usual-line i {
   position: absolute;
   top: 50%;
   font-style: normal;
 }
 
-.need-line-thread {
+.usual-line-thread {
   height: 1px;
   background: var(--ghost);
   opacity: 0.75;
@@ -76,7 +76,7 @@
   width: calc((var(--b) - var(--a)) * var(--k));
 }
 
-.need-line-beam {
+.usual-line-beam {
   height: 14px;
   margin-top: -7px;
   left: calc(var(--x0) + 3 * var(--k));
@@ -85,12 +85,12 @@
   background: linear-gradient(90deg, rgb(var(--lamp) / 0.05), rgb(var(--lamp) / 0.34));
 }
 
-:root[data-theme='light'] .need-line-beam {
+:root[data-theme='light'] .usual-line-beam {
   background: linear-gradient(90deg, rgb(122 80 34 / 0.04), rgb(122 80 34 / 0.3));
 }
 
-.need-line-dot,
-.need-line-ring {
+.usual-line-dot,
+.usual-line-ring {
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
@@ -99,29 +99,29 @@
 }
 
 /* Ours, when it clears: a filled dot lit by the lamp. */
-.need-line-dot {
+.usual-line-dot {
   background: var(--text);
   box-shadow:
     0 0 0 2px var(--bg),
     0 0 12px 2px rgb(var(--lamp) / 0.4);
 }
 
-:root[data-theme='light'] .need-line-dot {
+:root[data-theme='light'] .usual-line-dot {
   box-shadow: 0 0 0 2px var(--bg);
 }
 
 /* Ours, when it does not: hollow. */
-.need-line-ring {
+.usual-line-ring {
   border: 1.5px solid var(--ghost);
   background: var(--bg);
 }
 
 /* Settled: what happened, in the outcome colours, only ever with a form (a dot or a cross). */
-.need-line-settled .need-line-beam {
+.usual-line-settled .usual-line-beam {
   opacity: 0.35;
 }
 
-.need-line-landed {
+.usual-line-landed {
   width: 11px;
   height: 11px;
   margin: -5.5px 0 0 -5.5px;
@@ -131,7 +131,7 @@
   left: calc(var(--x0) + var(--g) * var(--k));
 }
 
-.need-line-missed {
+.usual-line-missed {
   width: 13px;
   height: 13px;
   margin: -6.5px 0 0 -6.5px;
@@ -139,12 +139,12 @@
   color: var(--bad);
 }
 
-.need-line-missed svg {
+.usual-line-missed svg {
   display: block;
 }
 
 /* The pen's ring around a mark on the line. */
-.need-line .pen-ring {
+.usual-line .pen-ring {
   position: absolute;
   left: calc(var(--x0) + var(--g) * var(--k));
   top: 50%;
@@ -152,7 +152,7 @@
 }
 
 @media (max-width: 379px) {
-  .need-line {
+  .usual-line {
     --x0: 12px;
     --k: 4.4px;
   }

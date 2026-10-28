@@ -177,12 +177,12 @@
   font-weight: 600;
 }
 
-.md-colhead .need-line::before,
-.md-colhead .need-line::after {
+.md-colhead .usual-line::before,
+.md-colhead .usual-line::after {
   top: 18px;
 }
 
-.md-colhead .need-line span {
+.md-colhead .usual-line span {
   position: absolute;
   top: 0;
   white-space: nowrap;
@@ -297,7 +297,7 @@
   background: linear-gradient(90deg, transparent, rgb(var(--lamp) / 0.035), transparent);
 }
 
-.md-row .need-line {
+.md-row .usual-line {
   margin: -10px 0;
 }
 

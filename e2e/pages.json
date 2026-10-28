@@ -1,8 +1,8 @@
 [
   {"name": "matchday", "path": "/#matchday"},
   {"name": "matchday-monday", "path": "/#matchday/2026-11-30"},
-  {"name": "match-call", "path": "/#match/arsenal-man-city"},
-  {"name": "match-corrected", "path": "/#match/espanol-getafe"},
+  {"name": "match-call", "path": "/#match/fenerbahce-erzurumspor"},
+  {"name": "match-no-call", "path": "/#match/arsenal-man-city"},
   {"name": "record", "path": "/#record"},
   {"name": "record-under", "path": "/#record/goals/under2.5/70-75"},
   {"name": "results", "path": "/#results"},
