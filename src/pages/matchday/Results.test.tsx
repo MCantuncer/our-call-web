@@ -13,9 +13,9 @@ describe('Results', () => {
     show()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Results')
     expect(screen.getByText(/^Sat 28 – Mon 30 Nov/)).toHaveTextContent('Sat 28 – Mon 30 Nov · all 34 played')
-    expect(screen.getByText('happened').previousSibling).toHaveTextContent('14 / 21')
-    expect(screen.getByText('we said').previousSibling).toHaveTextContent('11.4')
-    expect(screen.getByText(/back from/).previousSibling).toHaveTextContent('22.05')
+    expect(screen.getByText('happened').previousSibling).toHaveTextContent('11 / 21')
+    expect(screen.getByText('we said').previousSibling).toHaveTextContent('8.1')
+    expect(screen.getByText(/back from/).previousSibling).toHaveTextContent('26.28')
   })
 
   it('opens on the latest day, without Now', () => {
@@ -28,14 +28,14 @@ describe('Results', () => {
   it('shows each score and whether each call happened', () => {
     show('2026-11-28')
     expect(screen.getByRole('link', { name: 'Betis 0, Rayo 1' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/: ours 61%, usually 43%, 1\.46, happened$/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/: ours 74%, usually 46%, 1\.16, did not happen$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/: ours 41%, usually 26%, 2\.43, happened$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/: ours 51%, usually 26%, 1\.68, did not happen$/)).toBeInTheDocument()
   })
 
   it('rings one call with the pen: the best-priced one that happened', () => {
     const { container } = show('2026-11-28')
     const rings = container.querySelectorAll('.pen-ring')
     expect(rings).toHaveLength(1)
-    expect(rings[0].closest('li')).toHaveTextContent('Gaziantep')
+    expect(rings[0].closest('li')).toHaveTextContent('Málaga')
   })
 })

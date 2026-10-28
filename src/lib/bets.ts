@@ -84,7 +84,7 @@ export interface Bet {
 }
 
 export interface MatchCall {
-  /** The boldest call (the biggest lift over usual), or null for "No call". */
+  /** The boldest call (the most times its usual rate), or null for "No call". */
   call: Bet | null
   /** With "No call": our likeliest result, so the card still says what we expect. */
   nearest: Bet | null
@@ -254,12 +254,18 @@ export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = (
   return bets
 }
 
+/**
+ * Orders bets boldest first: the most times their usual rate, then the most points over it. Points alone would
+ * always pick the plain win, the bet everyone (iddaa too) already leans to.
+ */
+export const boldestFirst = (a: Bet, b: Bet) => (b.times ?? 0) - (a.times ?? 0) || (b.lift ?? 0) - (a.lift ?? 0)
+
 /** The match's answer: its boldest call, or "No call" with our likeliest result. */
 export function callOf(bets: readonly Bet[]): MatchCall {
   let call: Bet | null = null
   let likeliest: Bet | null = null
   for (const bet of bets) {
-    if (bet.isCall && (!call || (bet.lift ?? 0) > (call.lift ?? 0))) call = bet
+    if (bet.isCall && (!call || boldestFirst(bet, call) < 0)) call = bet
     if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
   return { call, nearest: call ?? likeliest }
