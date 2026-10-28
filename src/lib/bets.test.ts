@@ -5,6 +5,7 @@ import {
   CALL_MARGIN,
   betsOf,
   callOf,
+  NEAREST_MIN_CHANCE,
   landed,
   recordLookup,
   shownGap,
@@ -37,7 +38,7 @@ function quietMatch(): Match {
       range: each(GOAL_RANGES, 0.1),
       score_grid_home_rows_away_cols_0to4: grid(0.1),
     },
-    odds_illustrative: {
+    odds: {
       ft: [5, 5, 5],
       ht: [5, 5, 5],
       '2h': [5, 5, 5],
@@ -68,7 +69,7 @@ describe('betsOf', () => {
   it('reads what the odds need as 1 / odds, and the gap in points', () => {
     const m = quietMatch()
     m.ours.ft = [0.62, 0.2, 0.18]
-    m.odds_illustrative.ft = [2.0, 4.0, 6.0]
+    m.odds.ft = [2.0, 4.0, 6.0]
     const home = byKey(betsOf(m, noRecord), 'result-0')
     expect(home.need).toBeCloseTo(0.5)
     expect(home.gap).toBeCloseTo(12)
@@ -77,7 +78,7 @@ describe('betsOf', () => {
 
   it(`calls a bet at exactly +${CALL_MARGIN} points, not a hair under`, () => {
     const m = quietMatch()
-    m.odds_illustrative.ft = [2.0, 2.0, 5]
+    m.odds.ft = [2.0, 2.0, 5]
     m.ours.ft = [0.53, 0.5299, 0.1]
     const bets = betsOf(m, noRecord)
     expect(byKey(bets, 'result-0').isCall).toBe(true)
@@ -92,8 +93,8 @@ describe('betsOf', () => {
 
   it('skips a bet that is not offered (odds 1.00) or has no price', () => {
     const m = quietMatch()
-    m.odds_illustrative.ft = [1.0, 5, 5]
-    m.odds_illustrative.score[4][4] = Number.NaN
+    m.odds.ft = [1.0, 5, 5]
+    m.odds.score[4][4] = Number.NaN
     const keys = betsOf(m, noRecord).map((b) => b.key)
     expect(keys).not.toContain('result-0')
     expect(keys).not.toContain('score-4-4')
@@ -126,7 +127,7 @@ describe('the record', () => {
   it('vetoes a call when bets like it happened less often than the odds need', () => {
     const m = quietMatch()
     m.ours.ft = [0.58, 0.22, 0.2]
-    m.odds_illustrative.ft = [1.85, 4.5, 5] // needs 54%, ours 58%: +4, but the band happened 51%
+    m.odds.ft = [1.85, 4.5, 5] // needs 54%, ours 58%: +4, but the band happened 51%
     const home = byKey(betsOf(m, lookup), 'result-0')
     expect(home.gap).toBeGreaterThan(CALL_MARGIN)
     expect(home.vetoed).toBe(true)
@@ -138,7 +139,7 @@ describe('the record', () => {
   it('does not let a band under 200 matches veto (too early to judge)', () => {
     const m = quietMatch()
     m.ours.ft = [0.63, 0.2, 0.17]
-    m.odds_illustrative.ft = [1.75, 5, 6] // needs 57%, ours 63%; the 60-65% band happened 40% in only 120 matches
+    m.odds.ft = [1.75, 5, 6] // needs 57%, ours 63%; the 60-65% band happened 40% in only 120 matches
     const home = byKey(betsOf(m, lookup), 'result-0')
     expect(home.record?.matches).toBe(120)
     expect(home.recordHappened).toBeNull()
@@ -157,10 +158,21 @@ describe('callOf', () => {
   it('picks the call with the widest gap', () => {
     const m = quietMatch()
     m.ours.ft = [0.6, 0.2, 0.2]
-    m.odds_illustrative.ft = [2.0, 5, 5] // needs 50%, ours 60%: +10
+    m.odds.ft = [2.0, 5, 5] // needs 50%, ours 60%: +10
     m.ours.range['2-3'] = 0.55
-    m.odds_illustrative.range['2-3'] = 2.5 // needs 40%, ours 55%: +15
+    m.odds.range['2-3'] = 2.5 // needs 40%, ours 55%: +15
     expect(callOf(betsOf(m, noRecord)).call?.key).toBe('range-2-3')
+  })
+
+  it('never names a long shot as the nearest: real prices put tiny exact scores a fraction of a point under', () => {
+    const m = quietMatch()
+    m.ours.score_grid_home_rows_away_cols_0to4[0][3] = 0.004
+    m.odds.score[0][3] = 130 // needs 0.8%, ours 0.4%: only -0.4 points, but nobody is near backing it
+    m.ours.ft = [0.71, 0.17, 0.12]
+    m.odds.ft = [1.15, 5.83, 7.48] // home needs 87%, ours 71%: -16
+    const { call, nearest } = callOf(betsOf(m, noRecord))
+    expect(call).toBeNull()
+    expect(nearest?.ours).toBeGreaterThanOrEqual(NEAREST_MIN_CHANCE)
   })
 
   it('returns nothing for a match with no offered bets', () => {

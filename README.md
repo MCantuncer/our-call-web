@@ -40,6 +40,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
 | Results | Scores, a green dot or coral cross for each call, what happened against what we said | ✅ |
+| Live data | The week's real matches, iddaa's prices and our chances from the odds job, twice a day; a plain "Lines unavailable" when they can't load | ✅ |
 
 ## 🎨 Design
 
@@ -51,11 +52,21 @@ The look follows COURT's **Hard Light** design system: a dark room lit by its da
 src/
   styles/      tokens.css (both themes), base.css, num-font.css (Court Numbers)
   lib/         theme, hash routes, football types, bets.ts (every bet, what the odds need, the call rule, the record veto)
-  data/        sample match day, 28-30 Nov 2026 (real chances and results, illustrative odds) until the API serves football
+  data/        sample match day, 28-30 Nov 2026 (real chances and results, illustrative odds) for development
+api/           matchday.ts: the Vercel function that serves the odds job's file
   components/  Shell (top bar + phone dock), Mark, Crest, NeedLine, BetGlyph, BetName, Lantern, CallLine, Pen (marks.css)
   pages/       one folder of styles per page, class names prefixed by page
 e2e/           Playwright UI checks (audit.ts finds covered, overlapping, cut-off and off-screen text)
+  fixtures/    a real snapshot of the live file (4 Dec 2026, 48 matches)
 ```
+
+### 📡 Where the data comes from
+
+| Step | What happens |
+| --- | --- |
+| Odds job (our-call-api) | Twice a day (13:23 and 17:40 Istanbul) it saves iddaa's prices with our chances and writes `site/matchday.json` on the `odds-log` branch |
+| `api/matchday.ts` | Reads that file with a read-only token (`OUR_CALL_DATA_TOKEN` in Vercel), cached 5 minutes |
+| The pages | Load `/api/matchday` once; on failure they say **Lines unavailable** and offer Try again, never older numbers |
 
 Plain CSS with page-prefixed class names, no CSS framework. A strict Content Security Policy is added at build time.
 
@@ -66,7 +77,9 @@ npm ci
 npm run dev        # http://localhost:5173
 ```
 
-The dev server sends `/api` to the backend on port 8000.
+Development runs on the built-in sample day. `VITE_DATA=live npm run dev` reads `/api/matchday` instead (the dev
+server sends `/api` to port 8000). The UI checks run the production build with `/api/matchday` answered from
+`e2e/fixtures/` and a fixed clock.
 
 ## 📜 Scripts
 

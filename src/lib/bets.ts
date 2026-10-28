@@ -172,7 +172,7 @@ const SIDES: readonly Side[] = [0, 1, 2]
 /** Every bet on the match that is offered, judged against the record. */
 export function betsOf(match: Match, lookup: RecordLookup): Bet[] {
   const o = match.ours
-  const d = match.odds_illustrative
+  const d = match.odds
   const bets: Bet[] = []
   const add = (key: string, kind: BetKind, ours: number | undefined, odds: number | undefined) => {
     if (ours === undefined || odds === undefined || !Number.isFinite(ours) || !offered(odds)) return
@@ -197,15 +197,24 @@ export function betsOf(match: Match, lookup: RecordLookup): Bet[] {
   return bets
 }
 
+/**
+ * Below this chance a bet is never shown as the one that came nearest: a 130.00 exact score sits less than a point
+ * under its need simply because both numbers are tiny, which says nothing to someone deciding.
+ */
+export const NEAREST_MIN_CHANCE = 0.1
+
 /** The match's answer: its best call, or "No bet" with the bet that came nearest. */
 export function callOf(bets: readonly Bet[]): MatchCall {
   let call: Bet | null = null
   let nearest: Bet | null = null
+  let longShot: Bet | null = null
   for (const bet of bets) {
     if (bet.isCall && (!call || bet.gap > call.gap)) call = bet
-    if (!nearest || bet.gap > nearest.gap) nearest = bet
+    if (bet.ours >= NEAREST_MIN_CHANCE) {
+      if (!nearest || bet.gap > nearest.gap) nearest = bet
+    } else if (!longShot || bet.gap > longShot.gap) longShot = bet
   }
-  return { call, nearest: call ?? nearest }
+  return { call, nearest: call ?? nearest ?? longShot }
 }
 
 /** Where the dot sits, in points past the need: ours, or the record's figure when the record vetoes us. */
