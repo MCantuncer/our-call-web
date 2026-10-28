@@ -37,6 +37,13 @@ describe('parseRoute', () => {
     expect(parseRoute('#record')).toEqual({ section: 'record' })
   })
 
+  it('carries the match that sent you to the record', () => {
+    const href = recordHref('result', 'home', '45-50', 'arsenal-man-city')
+    expect(href).toBe('#record/result/home/45-50/arsenal-man-city')
+    expect(parseRoute(href)).toEqual({ section: 'record', record: { tab: 'result', option: 'home', band: '45-50', match: 'arsenal-man-city' } })
+    expect(recordHref('result', 'home', undefined, 'arsenal-man-city')).toBe('#record/result/home')
+  })
+
   it('opens a match card', () => {
     expect(parseRoute(matchHref('arsenal-man-city'))).toEqual({ section: 'matchday', match: 'arsenal-man-city' })
     expect(parseRoute('#match/')).toEqual({ section: 'matchday' })

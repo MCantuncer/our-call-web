@@ -1,5 +1,5 @@
 import { RECORD_MIN_MATCHES, flipRow, recordKeyOf, type BetKind, type RecordBand, type Side } from './bets'
-import { GRID_SIZE, HT_FT, type RecordRow } from './football'
+import { GRID_SIZE, HT_FT, type Match, type RecordRow } from './football'
 
 /** The record page's tabs: one per kind of bet. */
 export type RecordTab = 'result' | 'firstHalf' | 'secondHalf' | 'htft' | 'goals' | 'score'
@@ -74,11 +74,22 @@ function sameKind(a: BetKind, b: BetKind): boolean {
   }
 }
 
+/** Points either way that count as on the mark. */
+export const ON_THE_MARK = 3
+
+/**
+ * How far off still counts as on the mark: 3 points, or a quarter of what we said when that is less (never under 1
+ * point), so a 4% exact score that happened 5.1% is a miss, not a hit.
+ */
+export const windowOf = (said: number) => Math.min(ON_THE_MARK, Math.max(1, said / 4))
+
 export interface RecordLine extends RecordBand {
   /** Happened minus said, in points. */
   gap: number
   /** Fewer than RECORD_MIN_MATCHES: too early to judge by. */
   tooEarly: boolean
+  /** Judged, and happened within the window of what we said. */
+  within: boolean
 }
 
 /** The record's bands for one bet, lowest said first, turned to this bet's side. */
@@ -88,28 +99,54 @@ export function linesOf(rows: readonly RecordRow[], kind: BetKind): RecordLine[]
   const lines = rows
     .filter((r) => r.bet === where.bet && r.outcome === where.outcome)
     .map((r) => (where.flip ? flipRow(r) : { band: r.band, matches: r.matches, said: r.said, happened: r.happened }))
-    .map((b) => ({ ...b, gap: Math.round((b.happened - b.said) * 10) / 10, tooEarly: b.matches < RECORD_MIN_MATCHES }))
+    .map((b) => {
+      const gap = Math.round((b.happened - b.said) * 10) / 10
+      const tooEarly = b.matches < RECORD_MIN_MATCHES
+      return { ...b, gap, tooEarly, within: !tooEarly && Math.abs(gap) <= windowOf(b.said) + 1e-9 }
+    })
   return lines.sort((a, b) => a.said - b.said)
 }
-
-/** Points either way that count as on the mark. */
-export const ON_THE_MARK = 3
 
 export interface RecordSummary {
   /** Bands with enough matches to judge by. */
   judged: number
-  /** Of those, how many happened within ON_THE_MARK points of what we said. */
+  /** Of those, how many happened on the mark. */
   within: number
-  /** The judged band furthest off, either way. */
-  furthest: RecordLine | null
 }
 
 export function summaryOf(lines: readonly RecordLine[]): RecordSummary {
   const judged = lines.filter((l) => !l.tooEarly)
-  const within = judged.filter((l) => Math.abs(l.happened - l.said) <= ON_THE_MARK).length
-  const furthest = judged.reduce<RecordLine | null>(
-    (worst, l) => (!worst || Math.abs(l.happened - l.said) > Math.abs(worst.happened - worst.said) ? l : worst),
-    null,
-  )
-  return { judged: judged.length, within, furthest }
+  return { judged: judged.length, within: judged.filter((l) => l.within).length }
+}
+
+const NICE = [1, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100]
+
+/** The chart's top, in percent: just past every said value and every judged happened value, on a round number. */
+export function axisMaxOf(lines: readonly RecordLine[]): number {
+  const top = Math.max(0, ...lines.map((l) => l.said), ...lines.filter((l) => !l.tooEarly).map((l) => l.happened))
+  return NICE.find((v) => v >= top * 1.06) ?? 100
+}
+
+/** Tick spacing for an axis top. */
+export const AXIS_STEP: Record<number, number> = { 1: 0.25, 2.5: 0.5, 5: 1, 10: 2.5, 15: 5, 20: 5, 25: 5, 30: 10, 40: 10, 50: 10, 60: 20, 80: 20, 100: 25 }
+
+/** Our chance on a bet for one match (0 to 1), read straight from its chances; null for goal lines the record lacks. */
+export function chanceOf(kind: BetKind, match: Match): number | null {
+  const o = match.ours
+  switch (kind.group) {
+    case 'result':
+      return o.ft[kind.side]
+    case 'firstHalf':
+      return o.ht[kind.side]
+    case 'secondHalf':
+      return o['2h'][kind.side]
+    case 'htft':
+      return o.htft[kind.htft]
+    case 'goals':
+      return kind.over ? o.over[kind.line] : 1 - o.over[kind.line]
+    case 'range':
+      return o.range[kind.range]
+    case 'score':
+      return o.score_grid_home_rows_away_cols_0to4[kind.home]?.[kind.away] ?? null
+  }
 }
