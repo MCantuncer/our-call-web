@@ -75,7 +75,12 @@ function Row({ view, penOk, settled }: { view: MatchView; penOk: boolean; settle
       </span>
     )
   } else {
-    answerCell = <span className="md-nobet">No call</span>
+    answerCell = (
+      <span className="md-nobet">
+        No call
+        {answer.short ? <small>price too short</small> : null}
+      </span>
+    )
   }
 
   return (

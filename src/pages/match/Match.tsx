@@ -7,7 +7,7 @@ import { Crest } from '../../components/Crest'
 import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
 import { betWords } from '../../lib/betWords'
-import { BET_GROUPS, backs, lineAt, regionOf, type Bet, type BetGroup } from '../../lib/bets'
+import { BET_GROUPS, backs, boldestFirst, lineAt, regionOf, type Bet, type BetGroup } from '../../lib/bets'
 import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { recordPlaceOf } from '../../lib/record'
@@ -51,7 +51,7 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
   const [allScores, setAllScores] = useState(false)
   const { match } = view
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
-  const best = bets.filter((b) => b.isCall).sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0))[0]
+  const best = bets.filter((b) => b.isCall).sort(boldestFirst)[0]
   const nearest = [...bets].filter((b) => b.times !== null).sort((a, b) => lineAt(b) - lineAt(a))[0]
   const rows = group === 'score' && !allScores ? [...bets].sort((a, b) => b.ours - a.ours).slice(0, TOP_SCORES) : bets
   const id = `mt-group-${group}`
@@ -202,7 +202,9 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
           </p>
         ) : (
           <>
-            <p className="mt-call-bet">No call</p>
+            <p className="mt-call-bet">
+              No call{answer.short ? <small> · price too short</small> : null}
+            </p>
             {shown ? (
               <p className="mt-call-near">
                 <BetGlyph kind={shown.kind} grid={grid} size={24} />
@@ -231,7 +233,13 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
             ) : null}
             <div className="mt-fig-quiet">
               <b className="num">{shown.odds.toFixed(2)}</b>
-              <span>{source}</span>
+              {answer.short && shown.iddaa !== null ? (
+                <span aria-label={`${source} without its cut: ${Math.round(shown.iddaa * 100)}%`}>
+                  {source} <span className="num">{Math.round(shown.iddaa * 100)}%</span>
+                </span>
+              ) : (
+                <span>{source}</span>
+              )}
             </div>
           </div>
         ) : null}

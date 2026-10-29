@@ -65,8 +65,10 @@ export interface Bet {
   kind: BetKind
   /** Our chance, 0 to 1. */
   ours: number
-  /** iddaa's price: information only, never part of the call. */
+  /** iddaa's price. */
   odds: number
+  /** iddaa's own chance for the bet with its cut removed (0 to 1), when it prices every side of the market. */
+  iddaa: number | null
   /** How often this happens in the league (0 to 1), when we know it. */
   usual: number | null
   /** Ours over usual. */
@@ -80,14 +82,20 @@ export interface Bet {
   /** The blind record of bold beliefs like this one, when it is bold. */
   bold: BoldBand | null
   /** Bold, and bold beliefs like it happened at least as often as we said, over enough matches. */
+  held: boolean
+  /** iddaa believes it more than we do: its chance without its cut is above ours. Never a call. */
+  outBelieved: boolean
+  /** Held, and iddaa doesn't believe it more than we do. */
   isCall: boolean
 }
 
 export interface MatchCall {
-  /** The boldest call (the biggest lift over usual), or null for "No call". */
+  /** The boldest call (the most times its usual rate), or null for "No call". */
   call: Bet | null
-  /** With "No call": our likeliest result, so the card still says what we expect. */
+  /** With "No call": the bold belief iddaa's price was too short for, else our likeliest result. */
   nearest: Bet | null
+  /** No call only because iddaa believes our boldest belief more than we do: the price is too short. */
+  short: boolean
 }
 
 // Small slack so a gap of exactly 3 points is not lost to floating point.
@@ -214,14 +222,65 @@ export function usualOf(kind: BetKind, match: Match): number | null {
   }
 }
 
-function judge(key: string, kind: BetKind, ours: number, odds: number, usual: number | null, lookup: RecordLookup, bolds: BoldLookup): Bet {
+/** Sums 1 / price over a market's sides; null when a side is not offered, so the cut can't be taken out. */
+function bookOf(prices: readonly number[]): number | null {
+  if (!prices.length || !prices.every(offered)) return null
+  return prices.reduce((sum, p) => sum + 1 / p, 0)
+}
+
+/** iddaa's chance for a bet without its cut: 1 / price over the market's 1 / price sum. Null for exact scores. */
+export function iddaaOf(kind: BetKind, odds: number, match: Match): number | null {
+  const d = match.odds
+  let book: number | null
+  switch (kind.group) {
+    case 'result':
+      book = bookOf(d.ft)
+      break
+    case 'firstHalf':
+      book = bookOf(d.ht)
+      break
+    case 'secondHalf':
+      book = bookOf(d['2h'])
+      break
+    case 'htft':
+      book = bookOf(HT_FT.map((h) => d.htft[h]))
+      break
+    case 'goals':
+      book = bookOf([d.over[kind.line], d.under[kind.line]])
+      break
+    case 'range':
+      book = bookOf(GOAL_RANGES.map((r) => d.range[r]))
+      break
+    case 'score':
+      book = null
+  }
+  return book && offered(odds) ? 1 / odds / book : null
+}
+
+function judge(key: string, kind: BetKind, ours: number, odds: number, usual: number | null, iddaa: number | null, lookup: RecordLookup, bolds: BoldLookup): Bet {
   const ok = usual !== null && Number.isFinite(usual) && usual > 0
   const times = ok ? ours / usual : null
   const lift = ok ? (ours - usual) * 100 : null
   const isBold = times !== null && times >= BOLD_TIMES - EPS && ours >= BOLD_FLOOR - EPS
   const bold = isBold && times !== null ? bolds(key, times) : null
-  const held = bold !== null && bold.matches >= RECORD_MIN_MATCHES && bold.happened >= bold.said
-  return { key, kind, ours, odds, usual: ok ? usual : null, times, lift, record: lookup(kind, ours), isBold, bold, isCall: isBold && held }
+  const held = isBold && bold !== null && bold.matches >= RECORD_MIN_MATCHES && bold.happened >= bold.said
+  const outBelieved = iddaa === null || iddaa > ours + EPS
+  return {
+    key,
+    kind,
+    ours,
+    odds,
+    iddaa,
+    usual: ok ? usual : null,
+    times,
+    lift,
+    record: lookup(kind, ours),
+    isBold,
+    bold,
+    held,
+    outBelieved,
+    isCall: held && !outBelieved,
+  }
 }
 
 const SIDES: readonly Side[] = [0, 1, 2]
@@ -233,7 +292,7 @@ export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = (
   const bets: Bet[] = []
   const add = (key: string, kind: BetKind, ours: number | undefined, odds: number | undefined) => {
     if (ours === undefined || odds === undefined || !Number.isFinite(ours) || !offered(odds)) return
-    bets.push(judge(key, kind, ours, odds, usualOf(kind, match), lookup, bolds))
+    bets.push(judge(key, kind, ours, odds, usualOf(kind, match), iddaaOf(kind, odds, match), lookup, bolds))
   }
 
   for (const side of SIDES) add(`result-${side}`, { group: 'result', side }, o.ft[side], d.ft[side])
@@ -254,15 +313,23 @@ export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = (
   return bets
 }
 
+/**
+ * Orders bets boldest first: the most times their usual rate, then the most points over it. Points alone would
+ * always pick the plain win, the bet everyone (iddaa too) already leans to.
+ */
+export const boldestFirst = (a: Bet, b: Bet) => (b.times ?? 0) - (a.times ?? 0) || (b.lift ?? 0) - (a.lift ?? 0)
+
 /** The match's answer: its boldest call, or "No call" with our likeliest result. */
 export function callOf(bets: readonly Bet[]): MatchCall {
   let call: Bet | null = null
+  let short: Bet | null = null
   let likeliest: Bet | null = null
   for (const bet of bets) {
-    if (bet.isCall && (!call || (bet.lift ?? 0) > (call.lift ?? 0))) call = bet
+    if (bet.isCall && (!call || boldestFirst(bet, call) < 0)) call = bet
+    if (bet.held && bet.outBelieved && (!short || boldestFirst(bet, short) < 0)) short = bet
     if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
-  return { call, nearest: call ?? likeliest }
+  return { call, nearest: call ?? short ?? likeliest, short: !call && short !== null }
 }
 
 /** Where a bet sits on the line, in steps of a tenth of the usual rate: 0 is usual, 3 is a bold 1.3 times. */
