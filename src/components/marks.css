@@ -139,6 +139,96 @@
   color: var(--bad);
 }
 
+/* "Why not": the lofted ball, played from the Solid (or where the Solid would be) and landing further past usual. */
+.usual-line {
+  --lift: 14px;
+}
+
+.usual-line-arc {
+  position: absolute;
+  top: calc(50% - var(--lift));
+  height: var(--lift);
+  left: calc(var(--x0) + var(--from) * var(--k));
+  width: max(8px, calc(var(--span) * var(--k)));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.usual-line-arc-back {
+  left: auto;
+  right: calc(100% - var(--x0) - var(--from) * var(--k));
+  transform: scaleX(-1);
+}
+
+.usual-line-arc path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.8;
+  stroke-dasharray: 1;
+}
+
+.usual-line .usual-line-air {
+  width: 9px;
+  height: 9px;
+  margin: calc(-4.5px - var(--lift)) 0 0 -4.5px;
+  border-radius: 50%;
+  left: calc(var(--x0) + var(--t) * var(--k));
+  background: var(--text);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 14px 3px rgb(var(--lamp) / 0.45);
+}
+
+:root[data-theme='light'] .usual-line .usual-line-air {
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.usual-line .usual-line-air-landed {
+  background: var(--good);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.usual-line .usual-line-air-missed {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--bad);
+}
+
+/* The Solid, hidden while only "why not" calls show: a small dot keeps its place. */
+.usual-line-ghost {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  left: calc(var(--x0) + var(--g) * var(--k));
+  background: var(--ghost);
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .usual-line-arc path {
+    animation: usual-line-draw 0.52s var(--stroke, ease-out) 0.12s both;
+  }
+
+  .usual-line .usual-line-air {
+    animation: usual-line-pop 0.24s var(--land, ease-out) 0.56s both;
+  }
+}
+
+@keyframes usual-line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes usual-line-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
 .usual-line-missed svg {
   display: block;
 }
@@ -170,18 +260,26 @@
   stroke-linecap: round;
 }
 
-.bet-glyph-path {
+/* HT/FT: the match's walk down the lantern. */
+.htft-path {
+  fill: none;
   stroke: var(--text);
-  stroke-width: 1.6;
+  stroke-width: 1.7;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.bet-glyph-on {
-  fill: var(--text);
+/* Level at half time: a hollow cell. */
+.htft-level {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
 }
 
-.bet-glyph-off {
-  fill: var(--ghost);
+.kind-glyph {
+  flex: none;
+  display: block;
 }
 
 /* ---------- the pen ---------- */

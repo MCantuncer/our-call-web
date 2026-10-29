@@ -70,4 +70,22 @@ describe('Match', () => {
     fireEvent.click(screen.getByRole('button', { name: 'All 25 scores' }))
     expect(list()?.querySelectorAll('.mt-bet')).toHaveLength(25)
   })
+
+  it('puts a "why not" beside the Solid it backs, over one ruler, each with its record', () => {
+    const view = views.get('fenerbahce-erzurumspor')!
+    const why = view.bets.find((b) => b.key === 'htft-1/1')!
+    const lent = {
+      ...view,
+      answer: {
+        ...view.answer,
+        whyNot: { ...why, whyNot: { times: '1.6-2', matches: 1419, usual: 10.7, said: 18.6, happened: 19.4, olderMatches: 2419, olderSaid: 18, olderHappened: 19.1 } },
+      },
+    }
+    render(<Match view={lent} linesAsOf={SAMPLE.lines_as_of} source="iddaa" timeZone="Europe/Istanbul" />)
+    const call = screen.getByRole('region', { name: 'Our call' })
+    expect(within(call).getByLabelText(/^Solid: .*, ours 56%, iddaa 1\.58, usually 27%$/)).toBeInTheDocument()
+    expect(within(call).getByLabelText(/^Why not: /)).toBeInTheDocument()
+    expect(within(call).getByLabelText(/^Why not calls like this: said 18\.6%, happened 19\.4% in 1,419 matches$/)).toBeInTheDocument()
+    expect(call.querySelector('.usual-line-arc')).not.toBeNull()
+  })
 })

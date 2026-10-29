@@ -28,8 +28,8 @@ describe('Results', () => {
   it('shows each score and whether each call happened', () => {
     show('2026-11-28')
     expect(screen.getByRole('link', { name: 'Betis 0, Rayo 1' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/: ours 41%, usually 26%, 2\.43, happened$/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/: ours 51%, usually 26%, 1\.68, did not happen$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Solid: .*, ours 41%, usually 26%, 2\.43, happened$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Solid: .*, ours 51%, usually 26%, 1\.68, did not happen$/)).toBeInTheDocument()
   })
 
   it('rings one call with the pen: the best-priced one that happened', () => {
