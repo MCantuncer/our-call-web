@@ -1,5 +1,5 @@
 import { CalendarDots, Flag, Moon, SealCheck, Sun, type Icon } from '@phosphor-icons/react'
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { hrefOf, type Section } from '../lib/route'
 import { applyTheme, savedTheme, type Theme } from '../lib/theme'
 import { Mark } from './Mark'
@@ -20,8 +20,36 @@ function NavLinks({ current, className }: { current: Section; className: string 
   ))
 }
 
+/**
+ * Points the room's light at your section: the centre of the lit tab (wide screens) and of the lit dock item (phones),
+ * as --lamp-x and --dock-x on the room. Until measured the light falls from the middle.
+ */
+function useLampOn(current: Section) {
+  const room = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = room.current
+    if (!el) return
+    const place = () => {
+      const left = el.getBoundingClientRect().left
+      const centre = (selector: string) => {
+        const r = el.querySelector(selector)?.getBoundingClientRect()
+        return r && r.width ? `${Math.round(r.left - left + r.width / 2)}px` : null
+      }
+      const tab = centre('.sh-tab[aria-current="page"]')
+      const dock = centre('.sh-dock-item[aria-current="page"]')
+      if (tab) el.style.setProperty('--lamp-x', tab)
+      if (dock) el.style.setProperty('--dock-x', dock)
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [current])
+  return room
+}
+
 /** The room: a top bar (sections on wide screens), the page, and a bottom bar on phones. */
 export function Shell({ current, note, children }: { current: Section; note?: string; children: ReactNode }) {
+  const room = useLampOn(current)
   const [theme, setTheme] = useState<Theme>(savedTheme)
   const next: Theme = theme === 'dark' ? 'light' : 'dark'
   const toggle = () => {
@@ -30,8 +58,9 @@ export function Shell({ current, note, children }: { current: Section; note?: st
   }
 
   return (
-    <div className="sh">
+    <div className="sh" ref={room}>
       <div className="sh-lamp" aria-hidden="true" />
+      <div className="sh-lamp-dock" aria-hidden="true" />
       <header className="sh-top">
         <div className="sh-in sh-bar">
           <a className="sh-brand" href={hrefOf('matchday')}>
