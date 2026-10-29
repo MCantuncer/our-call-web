@@ -387,16 +387,39 @@ export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = (
  */
 export const boldestFirst = (a: Bet, b: Bet) => (b.times ?? 0) - (a.times ?? 0) || (b.lift ?? 0) - (a.lift ?? 0)
 
-/** The match's answer: its boldest call, or "No call" with our likeliest result. */
+/** Every half-time and full-time score up to five goals a side in each half. */
+const STATES: { ht: Score; ft: Score }[] = []
+for (let a = 0; a <= 5; a++)
+  for (let b = 0; b <= 5; b++)
+    for (let c = 0; c <= 5; c++) for (let d = 0; d <= 5; d++) STATES.push({ ht: [a, b], ft: [a + c, b + d] })
+
+const backing = new Map<string, boolean>()
+/** Whenever `narrow` lands, `wide` lands too: a 0/2 half-time/full-time backs the visitor's win. */
+export function backsUp(narrow: Bet, wide: Bet): boolean {
+  const key = `${narrow.key}>${wide.key}`
+  let ok = backing.get(key)
+  if (ok === undefined) {
+    ok = STATES.every((s) => !landed(narrow.kind, s) || landed(wide.kind, s))
+    backing.set(key, ok)
+  }
+  return ok
+}
+
+/**
+ * The match's answer. The "why not" comes first, and the call is then the boldest one it backs, so the two tell one
+ * story (Spurs v Arsenal: the visitor to win, and why not 0/2). Without a "why not", the boldest call; else
+ * "No call" with our likeliest result.
+ */
 export function callOf(bets: readonly Bet[]): MatchCall {
+  let whyNot: Bet | null = null
+  for (const bet of bets) if (bet.isWhyNot && (!whyNot || boldestFirst(bet, whyNot) < 0)) whyNot = bet
+  const fits = (bet: Bet) => !whyNot || backsUp(whyNot, bet)
   let call: Bet | null = null
   let short: Bet | null = null
   let likeliest: Bet | null = null
-  let whyNot: Bet | null = null
   for (const bet of bets) {
-    if (bet.isCall && (!call || boldestFirst(bet, call) < 0)) call = bet
-    if (bet.isWhyNot && (!whyNot || boldestFirst(bet, whyNot) < 0)) whyNot = bet
-    if (bet.held && bet.outBelieved && (!short || boldestFirst(bet, short) < 0)) short = bet
+    if (bet.isCall && fits(bet) && (!call || boldestFirst(bet, call) < 0)) call = bet
+    if (bet.held && bet.outBelieved && fits(bet) && (!short || boldestFirst(bet, short) < 0)) short = bet
     if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
   return { call, nearest: call ?? short ?? likeliest, short: !call && short !== null, whyNot }

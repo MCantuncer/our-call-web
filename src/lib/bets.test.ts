@@ -5,6 +5,7 @@ import {
   BOLD_FLOOR,
   BOLD_TIMES,
   RECORD_MIN_MATCHES,
+  backsUp,
   betsOf,
   boldBandOf,
   boldLookup,
@@ -282,6 +283,30 @@ describe('why not', () => {
     common.usual!.htft['0/2'] = 0.31
     common.ours.htft['0/2'] = 0.2
     expect(callOf(betsOf(common, noRecord, bolds, whyNots)).whyNot).toBeNull()
+  })
+
+  it('comes first, and the call is the boldest one it backs, so the two never contradict', () => {
+    const m = awayLate()
+    m.usual!.ft[2] = 0.32
+    m.ours.ft[2] = 0.55 // the visitor to win, 1.7 times usual
+    m.odds.ft = [3, 3.5, 2.6]
+    m.ours.htft['2/2'] = 0.3 // visitor ahead at half time and at the end, 3 times usual: bolder
+    m.odds.htft = { ...m.odds.htft, '2/2': 3.5 }
+    const withTwoTwo = boldLookup([...boldRows, { bet: 'htft-2/2', times: '2+', matches: 900, usual: 12, said: 30, happened: 31 }])
+    const answer = callOf(betsOf(m, noRecord, withTwoTwo, whyNots))
+    expect(answer.whyNot?.key).toBe('htft-0/2')
+    expect(answer.call?.key).toBe('result-2') // 2/2 can't land with 0/2; the visitor's win always does
+    expect(callOf(betsOf(m, noRecord, withTwoTwo)).call?.key).toBe('htft-2/2') // no "why not": the boldest as before
+  })
+
+  it('backs up a wider bet only when every way it lands lands the wider one too', () => {
+    const bets = betsOf(awayLate(), noRecord)
+    const zeroTwo = byKey(bets, 'htft-0/2')
+    expect(backsUp(zeroTwo, byKey(bets, 'result-2'))).toBe(true)
+    expect(backsUp(zeroTwo, byKey(bets, 'firstHalf-1'))).toBe(true)
+    expect(backsUp(zeroTwo, byKey(bets, 'htft-2/2'))).toBe(false)
+    expect(backsUp(zeroTwo, byKey(bets, 'goals-o1.5'))).toBe(false) // 0-0 at the break, 0-1 at the end
+    expect(backsUp(byKey(bets, 'score-2-0'), byKey(bets, 'goals-o1.5'))).toBe(true)
   })
 
   it('obeys the short price like any call', () => {
