@@ -53,6 +53,8 @@ export interface Usual {
   htft: Record<HtFt, number>
   over: Record<GoalLine, number>
   range: Record<GoalRange, number>
+  /** Exact scores, home goals by row and visitor goals by column, 0 to 4 (missing from older files). */
+  score?: number[][]
 }
 
 /** Goals as [home, visitor]. */
@@ -104,6 +106,16 @@ export interface BoldRow {
   happened: number
 }
 
+/**
+ * How "why not" beliefs did: usually-rare bets we gave 12-25% and at least 1.3 times their usual rate, in the
+ * blind seasons (2021-26) and the older seasons (2014-21). Percent, 0 to 100.
+ */
+export interface WhyNotRow extends BoldRow {
+  older_matches: number
+  older_said: number | null
+  older_happened: number | null
+}
+
 export interface MatchdayData {
   /** When the file was written, ISO 8601 (live data only). */
   generated_at?: string
@@ -121,4 +133,6 @@ export interface MatchdayData {
   record_said_vs_happened_2021_26: RecordRow[]
   /** Missing from older files: then no match gets a call. */
   bold_record_2021_26?: BoldRow[]
+  /** Missing from older files: then no match gets a "why not". */
+  why_not_record_2014_26?: WhyNotRow[]
 }
