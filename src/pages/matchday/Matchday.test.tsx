@@ -42,6 +42,22 @@ describe('Matchday', () => {
     expect(rows).toHaveLength(2)
   })
 
+  it('shows only matches with a call when "Calls only" is on, and remembers it', () => {
+    window.localStorage.clear()
+    const { unmount } = show()
+    const rows = () => screen.getAllByRole('listitem').filter((li) => li.classList.contains('md-row'))
+    expect(rows()).toHaveLength(12)
+    fireEvent.click(screen.getByRole('button', { name: 'Calls only' }))
+    expect(screen.getByRole('button', { name: 'Calls only' })).toHaveAttribute('aria-pressed', 'true')
+    expect(rows()).toHaveLength(10)
+    expect(screen.queryByText('No call')).toBeNull()
+    expect(screen.getByRole('button', { name: /^All/ })).toHaveTextContent('All 10')
+    unmount()
+    show()
+    expect(screen.getByRole('button', { name: 'Calls only' })).toHaveAttribute('aria-pressed', 'true')
+    window.localStorage.clear()
+  })
+
   it('heads the line with the usual rate and where a bold belief starts', () => {
     const { container } = show('2026-11-30')
     expect(screen.getByRole('tab', { name: /Mon 30/ })).toHaveAttribute('aria-selected', 'true')
