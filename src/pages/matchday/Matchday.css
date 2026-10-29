@@ -468,3 +468,46 @@
   font-weight: 500;
   padding: 32px 0;
 }
+
+/* ---------- "Calls only" ---------- */
+/* A square switch in the filter row: hollow when off, gold when on (gold = you choosing). */
+.md-leagues .md-calls-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.md-calls-only i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--faint);
+  border-radius: 2px;
+}
+
+.md-calls-only[aria-pressed='true'] i {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+.md-leagues .md-calls-only[aria-pressed='true']::after {
+  left: 27px;
+  background: var(--gold);
+}
+
+.md-filter-rule {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line, currentColor);
+  opacity: 0.35;
+}
+
+.md-empty-all {
+  min-height: 44px;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
