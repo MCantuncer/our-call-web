@@ -14,8 +14,10 @@ import { useNotation } from '../../lib/notation'
 import { recordPlaceOf } from '../../lib/record'
 import { hrefOf, recordHref } from '../../lib/route'
 import type { MatchView } from '../../lib/views'
+import { storyOf } from '../../lib/why'
 import '../../components/marks.css'
 import './Match.css'
+import { WhyWeSayIt } from './WhyWeSayIt'
 
 const pct = (x: number) => Math.round(x * 100)
 
@@ -208,18 +210,23 @@ function Pair({ answer, view, source }: { answer: MatchCall; view: MatchView; so
   const call = answer.call
   const solid = call ?? (answer.short ? answer.nearest : null)
   const ground = solid ? lineAt(solid) : 3
+  const story = storyOf(view.match, answer)
   return (
     <>
       <div className="mt-pair">
         <Kind kind="solid" bet={solid} short={!call && answer.short} view={view} source={source} />
         <Kind kind="why" bet={why} short={false} view={view} source={source} />
       </div>
-      <div className="mt-ruler-wrap" aria-hidden="true">
-        <span className="mt-tick mt-tick-usual">usual</span>
-        <span className="mt-tick mt-tick-bold num">×1.3</span>
-        <span className="mt-tick mt-tick-x2 num">×2</span>
-        <UsualLine at={ground} isCall={Boolean(call)} mark={Boolean(solid)} air={{ at: lineAt(why), from: ground }} />
-      </div>
+      {story ? (
+        <WhyWeSayIt story={story} answer={answer} match={view.match} />
+      ) : (
+        <div className="mt-ruler-wrap" aria-hidden="true">
+          <span className="mt-tick mt-tick-usual">usual</span>
+          <span className="mt-tick mt-tick-bold num">×1.3</span>
+          <span className="mt-tick mt-tick-x2 num">×2</span>
+          <UsualLine at={ground} isCall={Boolean(call)} mark={Boolean(solid)} air={{ at: lineAt(why), from: ground }} />
+        </div>
+      )}
       <ul className="mt-records">
         {call?.bold ? (
           <li aria-label={`Solid calls this bold: said ${call.bold.said.toFixed(1)}%, happened ${call.bold.happened.toFixed(1)}% in ${call.bold.matches.toLocaleString('en-US')} matches`}>
@@ -251,6 +258,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
   const [open, setOpen] = useState<Set<BetGroup>>(() => new Set<BetGroup>(['result']))
   const call = answer.call
   const shown = call ?? answer.nearest
+  const story = answer.whyNot ? null : storyOf(match, answer)
   const lit = call ? backs(call.kind) : answer.whyNot ? backs(answer.whyNot.kind) : null
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
   const kickoff = kickoffOf(match)
@@ -368,7 +376,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
                 </div>
               </div>
             ) : null}
-            {shown ? <CallLine bet={shown} /> : null}
+            {story ? <WhyWeSayIt story={story} answer={answer} match={match} /> : shown ? <CallLine bet={shown} /> : null}
             {call?.bold ? (
               <p
                 className="mt-record"

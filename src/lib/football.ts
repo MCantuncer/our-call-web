@@ -83,6 +83,21 @@ export interface Usual {
 /** Goals as [home, visitor]. */
 export type Score = [number, number]
 
+/**
+ * What our chances rest on, so the card can say why in plain words. Ranks are 1 = best of `clubs`, from the same
+ * ratings the chances come from. `steps` holds every bet's chance for two average clubs of this league, then with only
+ * the home side's goals ours (home attack v away defence), then only the away side's.
+ */
+export interface Why {
+  /** The league's share of goals before the break, home and visitor. */
+  first_half_share: [number, number]
+  attack_rank?: [number, number]
+  defence_rank?: [number, number]
+  clubs?: number
+  goals_if_average?: [number, number]
+  steps?: { average: Chances; home_goals: Chances; away_goals: Chances }
+}
+
 export interface Match {
   id: string
   league: string
@@ -97,6 +112,7 @@ export interface Match {
   /** The league's usual rates. A match without them gets no call. */
   usual?: Usual
   result?: { ft: Score; ht: Score }
+  why?: Why
   /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
   event_id?: number
   kickoff_utc?: string
