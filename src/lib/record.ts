@@ -52,6 +52,7 @@ export function optionsOf(tab: RecordTab): RecordOption[] {
 /** The tab and option a bet's record lives under, or null when the record does not cover it (goal lines but 2.5). */
 export function recordPlaceOf(kind: BetKind): { tab: RecordTab; option: string } | null {
   if (!recordKeyOf(kind)) return null
+  if (kind.group === 'btts' || kind.group === 'teamGoals' || kind.group === 'handicap') return null
   const tab: RecordTab = kind.group === 'range' ? 'goals' : kind.group
   const option = optionsOf(tab).find((o) => sameKind(o.kind, kind))
   return option ? { tab, option: option.id } : null
@@ -71,6 +72,8 @@ function sameKind(a: BetKind, b: BetKind): boolean {
       return b.group === 'htft' && b.htft === a.htft
     case 'score':
       return b.group === 'score' && b.home === a.home && b.away === a.away
+    default:
+      return false
   }
 }
 
@@ -148,5 +151,7 @@ export function chanceOf(kind: BetKind, match: Match): number | null {
       return o.range[kind.range]
     case 'score':
       return o.score_grid_home_rows_away_cols_0to4[kind.home]?.[kind.away] ?? null
+    default:
+      return null
   }
 }

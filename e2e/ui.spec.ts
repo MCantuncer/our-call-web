@@ -21,7 +21,7 @@ const FILES = {
   // Lines of 4-7 Dec 2026, the first with "why not" calls beside the Solid ones.
   whynot: new URL('./fixtures/whynot-matchday.json', import.meta.url),
 }
-const NOW = { sample: '2026-11-28T08:40:00Z', live: '2026-12-04T13:28:00Z', whynot: '2026-12-04T22:52:00Z' }
+const NOW = { sample: '2026-11-28T08:40:00Z', live: '2026-12-04T13:28:00Z', whynot: '2026-12-04T22:56:00Z' }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
 
