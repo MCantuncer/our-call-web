@@ -1,5 +1,6 @@
 import type { BetKind } from '../lib/bets'
 import type { Match } from '../lib/football'
+import { handicapScore } from '../lib/betWords'
 import { useNotation } from '../lib/notation'
 
 /**
@@ -57,6 +58,26 @@ export function BetName({ kind, match, short = false }: { kind: BetKind; match: 
             {kind.home}–{kind.away}
           </b>
           {short ? null : ' score'}
+        </>
+      )
+    case 'btts':
+      return (
+        <>
+          {short ? null : 'Both score '}
+          <b>{kind.yes ? 'Yes' : 'No'}</b>
+        </>
+      )
+    case 'teamGoals':
+      return (
+        <>
+          {kind.team === 'home' ? match.home.short : match.away.short} {kind.over ? 'over' : 'under'} <b className="num">{kind.line}</b>
+        </>
+      )
+    case 'handicap':
+      return (
+        <>
+          <span className="num">({handicapScore(kind.line)})</span> <b className="num">{codes[kind.side]}</b>{' '}
+          {kind.side === 1 ? 'Level' : team(kind.side)}
         </>
       )
   }

@@ -66,6 +66,25 @@ function quietMatch(): Match {
   }
 }
 
+/** A quiet match with the side bets the newer files carry. */
+function sideMatch(): Match {
+  const m = quietMatch()
+  const lines = (a: number, b: number, c: number) => ({ '0.5': a, '1.5': b, '2.5': c })
+  m.ours.btts = 0.58
+  m.ours.home_goals = lines(0.8, 0.45, 0.2)
+  m.ours.away_goals = lines(0.65, 0.3, 0.1)
+  m.ours.handicap = { '-2': [0.1, 0.15, 0.75], '-1': [0.3, 0.2, 0.5], '+1': [0.7, 0.15, 0.15], '+2': [0.85, 0.1, 0.05] }
+  m.odds.btts = [1.7, 2.1]
+  m.odds.home_goals = { over: lines(1.2, 2.1, 4.5), under: lines(4.2, 1.7, 1.2) }
+  m.odds.away_goals = { over: lines(1.5, 3.1, 8), under: lines(2.5, 1.35, 1.05) }
+  m.odds.handicap = { '-2': [8, 5, 1.3], '-1': [3.3, 4, 1.9], '+1': [1.4, 5, 6], '+2': [1.1, 8, 15] }
+  m.usual!.btts = 0.5
+  m.usual!.home_goals = lines(0.75, 0.4, 0.17)
+  m.usual!.away_goals = lines(0.65, 0.3, 0.1)
+  m.usual!.handicap = { '-2': [0.12, 0.13, 0.75], '-1': [0.26, 0.2, 0.54], '+1': [0.7, 0.16, 0.14], '+2': [0.86, 0.08, 0.06] }
+  return m
+}
+
 /** Bold beliefs that held up (happened at least what we said), except Under 2.5 and the thin draw band. */
 const boldRows: BoldRow[] = [
   { bet: 'result-0', times: '1.3-1.6', matches: 2447, usual: 43.3, said: 62.2, happened: 64.9 },
@@ -90,7 +109,16 @@ describe('betsOf', () => {
     const bets = betsOf(quietMatch(), noRecord)
     expect(bets).toHaveLength(57)
     expect(new Set(bets.map((b) => b.key)).size).toBe(57)
+    expect(new Set(bets.map((b) => b.kind.group))).toEqual(new Set(BET_GROUPS.filter((g) => !['btts', 'teamGoals', 'handicap'].includes(g))))
+  })
+
+  it('adds both teams score, each side\'s goals and the handicaps when the file has them: 2 + 12 + 12 more', () => {
+    const bets = betsOf(sideMatch(), noRecord)
+    expect(bets).toHaveLength(83)
     expect(new Set(bets.map((b) => b.kind.group))).toEqual(new Set(BET_GROUPS))
+    expect(byKey(bets, 'btts-no').ours).toBeCloseTo(0.42)
+    expect(byKey(bets, 'awayGoals-u1.5').ours).toBeCloseTo(0.7)
+    expect(byKey(bets, 'handicap-1-2').ours).toBe(0.5) // the home side starts a goal down: visitor's side of it
   })
 
   it('reads Under as one minus Over', () => {
@@ -313,6 +341,42 @@ describe('why not', () => {
     const m = awayLate()
     m.odds.htft = { ...m.odds.htft, '0/2': 2 } // iddaa: 1/2 over 1.8 = 28%, above our 18%
     expect(callOf(betsOf(m, noRecord, bolds, whyNots)).whyNot).toBeNull()
+  })
+})
+
+describe('both teams score, team goals and handicaps', () => {
+  it('reads the usual rate and iddaa\'s chance from each family', () => {
+    const bets = betsOf(sideMatch(), noRecord)
+    const no = byKey(bets, 'btts-no')
+    expect(no.usual).toBeCloseTo(0.5)
+    expect(no.iddaa).toBeCloseTo(1 / 2.1 / (1 / 1.7 + 1 / 2.1))
+    expect(byKey(bets, 'homeGoals-u1.5').usual).toBeCloseTo(0.6)
+    const hcp = byKey(bets, 'handicap+1-0') // the home side starts a goal up: level means the visitor won by one
+    expect(hcp.usual).toBeCloseTo(0.16)
+    expect(hcp.iddaa).toBeCloseTo(1 / 5 / (1 / 1.4 + 1 / 5 + 1 / 6))
+  })
+
+  it('can be a Solid call but never a "why not"', () => {
+    const m = sideMatch()
+    m.ours.home_goals!['2.5'] = 0.36 // 2.1 times usual
+    m.ours.handicap!['+2'] = [0.75, 0.16, 0.09] // draw 0.16 against 0.08 usual: rare and twice usual
+    const bolds = boldLookup([{ bet: 'homeGoals-o2.5', times: '2+', matches: 1200, usual: 17, said: 36, happened: 38 }])
+    const whyNots = whyNotLookup([
+      { bet: 'handicap+2-0', times: '2+', matches: 900, usual: 8, said: 16, happened: 17, older_matches: 1500, older_said: 16, older_happened: 17 },
+    ])
+    const answer = callOf(betsOf(m, noRecord, bolds, whyNots))
+    expect(answer.call?.key).toBe('homeGoals-o2.5')
+    expect(answer.whyNot).toBeNull()
+  })
+
+  it('settles on the full-time score', () => {
+    const ft = { ft: [2, 1] as [number, number], ht: [0, 0] as [number, number] }
+    expect(landed({ group: 'btts', yes: true }, ft)).toBe(true)
+    expect(landed({ group: 'teamGoals', team: 'home', over: true, line: '1.5' }, ft)).toBe(true)
+    expect(landed({ group: 'teamGoals', team: 'away', over: false, line: '0.5' }, ft)).toBe(false)
+    expect(landed({ group: 'handicap', line: '-1', side: 1 }, ft)).toBe(true) // 2-1 with the home side a goal down
+    expect(landed({ group: 'handicap', line: '+1', side: 0 }, ft)).toBe(true)
+    expect(landed({ group: 'handicap', line: '-2', side: 2 }, ft)).toBe(true)
   })
 })
 

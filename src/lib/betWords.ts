@@ -1,5 +1,11 @@
 import type { BetKind } from './bets'
-import type { Match } from './football'
+import type { HandicapLine, Match } from './football'
+
+/** A handicap as iddaa writes it, the start each side gets: -1 is (0:1), +2 is (2:0). */
+export const handicapScore = (line: HandicapLine) => {
+  const n = Math.abs(Number(line))
+  return line.startsWith('-') ? `0:${n}` : `${n}:0`
+}
 
 /** The bet's name as plain words, for labels read aloud. */
 export function betWords(kind: BetKind, match: Match, codes: readonly [string, string, string]): string {
@@ -22,5 +28,11 @@ export function betWords(kind: BetKind, match: Match, codes: readonly [string, s
     }
     case 'score':
       return `${kind.home}–${kind.away} score`
+    case 'btts':
+      return `Both teams score: ${kind.yes ? 'yes' : 'no'}`
+    case 'teamGoals':
+      return `${kind.team === 'home' ? match.home.short : match.away.short} ${kind.over ? 'over' : 'under'} ${kind.line} goals`
+    case 'handicap':
+      return `Handicap ${handicapScore(kind.line)}, ${codes[kind.side]} ${kind.side === 1 ? 'level' : team(kind.side)}`
   }
 }
