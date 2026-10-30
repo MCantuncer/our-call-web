@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import type { MatchdayData } from '../../lib/football'
 import { SAMPLE } from '../../lib/sample'
 import { viewsOf } from '../../lib/views'
 import { Match } from './Match'
@@ -87,5 +89,28 @@ describe('Match', () => {
     expect(within(call).getByLabelText(/^Why not: /)).toBeInTheDocument()
     expect(within(call).getByLabelText(/^Why not calls like this: said 18\.6%, happened 19\.4% in 1,419 matches$/)).toBeInTheDocument()
     expect(call.querySelector('.usual-line-arc')).not.toBeNull()
+  })
+})
+
+describe('Why we say it', () => {
+  const data = JSON.parse(readFileSync('e2e/fixtures/whynot-matchday.json', 'utf8')) as MatchdayData
+  const live = viewsOf(data)
+  const card = (id: string) => {
+    render(<Match view={live.get(id)!} linesAsOf={data.lines_as_of} source="iddaa" timeZone="Europe/Istanbul" />)
+    return screen.getByRole('region', { name: 'Why we say it' })
+  }
+
+  it('reads as plain steps: two average sides, each matchup, the goals, our chance', () => {
+    const why = card('villarreal-real-sociedad')
+    const steps = within(why).getAllByRole('listitem')
+    expect(steps[0]).toHaveTextContent(/^If both were average La Liga sides: \d+% for /)
+    expect(steps[1]).toHaveTextContent(/Pushes up \d+ points: Villarreal attack, 3rd of 20, against Real Sociedad defence, 18th of 20\./)
+    expect(steps[3]).toHaveTextContent('So we expect Villarreal 2.33 goals, Real Sociedad 1.18.')
+    expect(why).toHaveTextContent('ranks of 20')
+  })
+
+  it('lofts the why not off the Solid and says it is the sharper version', () => {
+    const why = card('spurs-arsenal')
+    expect(why).toHaveTextContent(/Sharper\. If .+ lands, .+ lands too\./)
   })
 })
