@@ -1,6 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { BetName } from '../../components/BetName'
-import { KindGlyph } from '../../components/KindGlyph'
 import { betWords } from '../../lib/betWords'
 import { lineAt, type Bet, type MatchCall } from '../../lib/bets'
 import type { Match } from '../../lib/football'
@@ -220,14 +219,6 @@ export function WhyWeSayIt({ story, answer, match }: { story: Story; answer: Mat
           </li>
         </ol>
       </div>
-      {whyNot && solid ? (
-        <p className="why-sharp">
-          <KindGlyph kind="why" />
-          <span>
-            <em>Sharper.</em> If <BetName kind={whyNot.kind} match={match} /> lands, <BetName kind={solid.kind} match={match} /> lands too.
-          </span>
-        </p>
-      ) : null}
     </section>
   )
 }

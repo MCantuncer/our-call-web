@@ -109,8 +109,9 @@ describe('Why we say it', () => {
     expect(why).toHaveTextContent('ranks of 20')
   })
 
-  it('lofts the why not off the Solid and says it is the sharper version', () => {
+  it('lofts the why not off the Solid without a sentence about it', () => {
     const why = card('spurs-arsenal')
-    expect(why).toHaveTextContent(/Sharper\. If .+ lands, .+ lands too\./)
+    expect(why).toHaveTextContent(/Why not, played off it/)
+    expect(why).not.toHaveTextContent(/Sharper/)
   })
 })
