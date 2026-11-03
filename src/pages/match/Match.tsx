@@ -16,6 +16,7 @@ import { hrefOf, recordHref } from '../../lib/route'
 import type { MatchView } from '../../lib/views'
 import { storyOf } from '../../lib/why'
 import '../../components/marks.css'
+import { Lately } from './Lately'
 import './Match.css'
 import { WhyWeSayIt } from './WhyWeSayIt'
 
@@ -411,6 +412,8 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
           </>
         )}
       </section>
+
+      {match.form ? <Lately match={match} /> : null}
 
       <section className="mt-every" aria-labelledby="mt-every-title">
         <h2 id="mt-every-title">Every bet</h2>
