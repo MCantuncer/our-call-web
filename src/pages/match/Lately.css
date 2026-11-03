@@ -1,8 +1,8 @@
 /* Lately: its own section under the Our call card, on the page itself (no surface, no band).
    Three lists behind one switch (the home club, head to head, the visitor), five matches each, newest at the top.
-   Each match reads as it was played, home on the left, the winner in ink; down the left runs a thread dyed by the
-   side's result: taut for a win, a loop for a draw, a snap for a defeat, knotted off at the newest. Meetings: the same
-   thread, undyed. Context, not a reason: no --lamp, --accent-text, --gold, glow, beam, ball or landing. Result
+   Each match reads as it was played, home on the left, the winner in ink; down the left runs a fine line dyed by the
+   side's result: a brush stroke for a win, a ring for a draw, a cut for a defeat, a dot at the newest. Meetings: the
+   same line, undyed. Context, not a reason: no --lamp, --accent-text, --gold, glow, beam, ball or landing. Result
    colours dye the thread only, never text. */
 .lt {
   position: relative;
@@ -147,50 +147,40 @@
   line-height: 18px;
 }
 
-/* the thread: one piece per line, clipped at its ends so the dye changes hard between matches */
+/* the thread: a fine inked line, one piece per match, hard colour changes between matches */
 .lt-th {
   display: block;
-  overflow: hidden;
+  overflow: visible;
 }
 
-.lt-th path,
-.lt-th circle {
+.lt-th .lt-ln {
   fill: none;
   stroke: var(--c);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.lt-th .lt-ln,
-.lt-th .lt-lp {
-  stroke-width: 2.5;
-}
-
-.lt-th .lt-tt {
-  stroke-width: 5;
+  stroke-width: 1.5;
   stroke-linecap: butt;
 }
 
-.lt-th .lt-fr {
-  stroke-width: 1.1;
-}
-
-.lt-th .lt-kn {
+.lt-th .lt-br,
+.lt-th .lt-dot {
   fill: var(--c);
-  stroke: none;
 }
 
-.lt-th .lt-tl {
-  stroke-width: 1.4;
-}
-
-.lt-mt .lt-th .lt-ln,
-.lt-mt .lt-th .lt-lp {
+.lt-th .lt-o {
+  fill: none;
+  stroke: var(--c);
   stroke-width: 1.5;
 }
 
-.lt-mt .lt-th .lt-tl {
-  stroke-width: 1.2;
+.lt-th .lt-cut {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.lt-mt .lt-th .lt-ln,
+.lt-mt .lt-th .lt-o {
+  stroke-width: 1.25;
 }
 
 .lt-dt {
