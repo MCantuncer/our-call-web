@@ -30,6 +30,10 @@
   /* Outcomes only, always with a form: a filled dot happened, a cross didn't. Never "a good bet". */
   --good: #4fd18b;
   --bad: #ff7d69;
+  /* Past results on the Lately thread only (win, draw, loss): the dye of the thread, never on text. */
+  --res-w: #4eb2bf;
+  --res-d: #cbbd9c;
+  --res-l: #f0805a;
 
   /* Light: the room's lamp as r g b, used as rgb(var(--lamp) / a). Never an ink, never a flat fill. */
   --lamp: 255 214 170;
@@ -95,6 +99,9 @@
   --focus: #8f5200;
   --good: #0e6e43;
   --bad: #a93522;
+  --res-w: #13717d;
+  --res-d: #9c8762;
+  --res-l: #b9432a;
 
   --lamp: 255 255 255;
   --lantern: 122 80 34;

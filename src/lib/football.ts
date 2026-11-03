@@ -23,6 +23,37 @@ export interface Club {
   name: string
   short: string
   crest: string
+  /** Three-letter code (TOT, SGE), where the API sends it. */
+  code?: string
+}
+
+/** One of a side's recent league matches, from that side's view. */
+export interface FormResult {
+  date: string
+  opponent: string
+  opponentShort: string
+  opponentCode?: string
+  opponentCrest: string
+  venue: 'H' | 'A'
+  for: number
+  against: number
+}
+
+/** A past meeting of the two clubs, as it was played (home and away are short names). */
+export interface Meeting {
+  date: string
+  home: string
+  away: string
+  homeGoals: number
+  awayGoals: number
+}
+
+/** Context for the card, never an input to our chances: each side's last 5 and their last meetings, oldest first. */
+export interface Form {
+  upTo: string
+  home: FormResult[]
+  away: FormResult[]
+  meetings: Meeting[]
 }
 
 /** Our chances, all from one score grid per half. */
@@ -113,6 +144,7 @@ export interface Match {
   usual?: Usual
   result?: { ft: Score; ht: Score }
   why?: Why
+  form?: Form
   /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
   event_id?: number
   kickoff_utc?: string
