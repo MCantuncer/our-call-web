@@ -1,23 +1,16 @@
 /* Lately: its own section under the Our call card, on the page itself (no surface, no band).
-   Each side's last 5 is one thread dyed by result, with hard colour changes at the cell edge: a win pulls it taut, a
-   draw loops it, a defeat snaps it, the newest is knotted off. The meetings are the same thread, undyed and finer.
-   Context, not a reason: no --lamp, --accent-text, --gold, glow, beam, ball or landing. Motion: one 150ms fade and
-   the 180ms pen ring. Result colours dye the thread only, never text. */
+   Three lists behind one switch (the home club, head to head, the visitor), five matches each, newest at the top.
+   Each match reads as it was played, home on the left, the winner in ink; down the left runs a thread dyed by the
+   side's result: taut for a win, a loop for a draw, a snap for a defeat, knotted off at the newest. Meetings: the same
+   thread, undyed. Context, not a reason: no --lamp, --accent-text, --gold, glow, beam, ball or landing. Result
+   colours dye the thread only, never text. */
 .lt {
   position: relative;
   margin-top: 24px;
 }
 
-.lt-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  height: 24px;
-  margin-bottom: 10px;
-}
-
 /* the same size and weight as the card's own "Our call" label: never louder than the call */
-.lt-top h2 {
+.lt-title {
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
@@ -25,59 +18,59 @@
   color: var(--text-2);
 }
 
-.lt-top span {
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 500;
-  color: var(--faint);
+/* the switch: words with a hand underline, never chips */
+.lt-tabs {
+  display: flex;
+  gap: 20px;
+  margin-top: 2px;
+  border-bottom: 1px solid var(--wall-edge);
 }
 
-.lt-top b {
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.lt-rows {
-  display: grid;
-  row-gap: 10px;
-  touch-action: pan-y;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.lt-row {
+.lt-tabs button {
   position: relative;
-  cursor: pointer;
-}
-
-/* label: crest + club name, or "Spurs v Arsenal ... last 5 meetings". On tap it becomes the readout, above the finger */
-.lt-lab {
-  position: relative;
-  height: 20px;
+  flex: 0 1 auto;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 650;
-  color: var(--text);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--faint);
   white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.lt-name {
+.lt-tabs button[aria-selected='true'] {
+  color: var(--text);
+}
+
+.lt-tabs button:not([aria-selected='true']) .crest {
+  opacity: 0.6;
+}
+
+.lt-tabs button:focus-visible {
+  outline: 2px solid var(--text-2);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.lt-pair {
   display: flex;
   align-items: center;
-  min-width: 0;
+  gap: 3px;
 }
 
 .lt-v {
   width: 8px;
   height: 10px;
-  margin: 1px 6px 0;
   display: block;
   overflow: visible;
-  flex: none;
 }
 
 .lt-v path {
@@ -88,119 +81,74 @@
   stroke-linejoin: round;
 }
 
-.lt-as {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--faint);
+.lt-tabs button:not([aria-selected='true']) .lt-v {
+  opacity: 0.6;
+}
+
+.lt-ul {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 4px;
+  overflow: visible;
+}
+
+.lt-ul path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 :root:not([data-theme='light']) .lt .crest img {
   filter: drop-shadow(0 0 0.5px rgb(235 229 219 / 0.85));
 }
 
-.lt-read {
-  position: absolute;
-  right: 0;
-  top: 0;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
+.lt-panel {
+  padding-top: 8px;
 }
 
-.lt-read b {
-  color: var(--text);
-  font-weight: 650;
-}
-
-.lt-read .lt-wr {
-  font-weight: 800;
-  color: var(--text);
-}
-
-.lt-read .num {
-  color: var(--text);
-  font-weight: 600;
-  font-size: 13.5px;
-}
-
-.lt-row.reading .lt-name,
-.lt-row.reading .lt-as {
-  visibility: hidden;
-}
-
-.lt-row.reading .lt-read {
-  visibility: visible;
-}
-
-/* the band, 56px: score 2-24, thread centre 32, words 43-55 */
-.lt-g {
+/* the list: 40px lines, newest at the top */
+.lt-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  height: 56px;
 }
 
-.lt-m {
-  position: relative;
-  height: 56px;
-  outline: none;
-  color: var(--c);
-}
-
-.lt-m.W {
-  --c: var(--res-w);
-}
-
-.lt-m.D {
-  --c: var(--res-d);
-}
-
-.lt-m.L {
-  --c: var(--res-l);
-}
-
-.lt-mt .lt-m {
+.lt-r {
   --c: var(--faint);
 }
 
-.lt-m:focus-visible {
-  outline: 2px solid var(--text-2);
-  outline-offset: -1px;
-  border-radius: 2px;
+.lt-r.W {
+  --c: var(--res-w);
 }
 
-.lt-d {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.lt-r.D {
+  --c: var(--res-d);
 }
 
-.lt-d > i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  font-style: normal;
-  display: block;
-  text-align: center;
-  white-space: nowrap;
+.lt-r.L {
+  --c: var(--res-l);
 }
 
-/* the thread: one piece per cell, clipped at the cell edge so the dye changes hard there */
+.lt-mt .lt-r {
+  --c: var(--faint);
+}
+
+.lt-vis {
+  display: grid;
+  grid-template-columns: 16px 58px minmax(0, 1fr) 56px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+  height: 40px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+/* the thread: one piece per line, clipped at its ends so the dye changes hard between matches */
 .lt-th {
-  position: absolute;
-  left: 0;
-  top: 0;
   display: block;
   overflow: hidden;
 }
@@ -245,157 +193,106 @@
   stroke-width: 1.2;
 }
 
-/* the score in ink: winner's figure 700 --text, loser's 400 --faint, a draw two even 560 --text-2 */
-.lt-sc {
-  top: 2px;
-  height: 22px;
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-  font-stretch: 88%;
-  font-size: 22px;
-  line-height: 22px;
-  letter-spacing: -0.02em;
-  color: var(--faint);
-  font-weight: 400;
-}
-
-.lt-f {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  vertical-align: top;
-}
-
-.lt-hv {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.lt-ds {
-  margin: 0 1px;
-  color: var(--faint);
-  font-weight: 400;
-}
-
-.lt-m.D .lt-sc {
-  color: var(--text-2);
-  font-weight: 560;
-}
-
-/* the opponent beside the score, on the side it played: left when it hosted, right when it visited */
-.lt-code {
-  font-family: var(--font-ui);
-  font-stretch: 100%;
-  font-size: 10.5px;
-  line-height: 12px;
-  font-weight: 650;
-  letter-spacing: 0.07em;
-  color: var(--faint);
-  position: relative;
-  top: 1.5px; /* on the figures' optical middle, not their line box */
-}
-
-/* under the thread: the date ("2 Dec" for runs, "Feb 2026" for meetings) */
-/* fixture words under the thread: "v CRY" at home, "at LEE" away; meetings carry month and year */
-.lt-op {
-  top: 43px;
-  height: 12px;
-  font-size: 10.5px;
-  line-height: 12px;
-  font-weight: 650;
-  letter-spacing: 0.07em;
-  color: var(--faint);
-}
-
-.lt-op small {
-  font-size: 10.5px;
+.lt-dt {
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0;
-  margin-right: 3px;
-}
-
-.lt-op.lt-yr,
-.lt-op.lt-dt {
-  letter-spacing: 0;
-  font-weight: 600;
+  color: var(--faint);
+  white-space: nowrap;
 }
 
 .lt-y {
   font-family: var(--font-num);
   font-stretch: 88%;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: 0.01em;
   margin-left: 0.24em;
 }
 
-/* tap, drag or focus: the label reads the match, the others step back, the pen rings the score */
-.lt-row.reading .lt-m:not(.on) {
-  opacity: 0.32;
+/* the match as played: home right-aligned against the score, away left-aligned after it; the winner in ink */
+.lt-h,
+.lt-a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-weight: 500;
 }
 
-.lt-ring {
-  position: absolute;
-  left: -6px;
-  right: -6px;
-  top: 50%;
-  width: calc(100% + 12px);
-  height: 28px;
-  margin-top: -14px;
-  overflow: visible;
-  display: none;
+.lt-h {
+  text-align: right;
 }
 
-.lt-ring path {
-  fill: none;
-  stroke: var(--pen);
-  stroke-width: 1.25;
-  stroke-linecap: round;
+.lt-win {
+  color: var(--text);
+  font-weight: 650;
 }
 
-.lt-m.on .lt-ring {
-  display: block;
+.lt-sc {
+  text-align: center;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-stretch: 88%;
+  font-size: 20px;
+  line-height: 22px;
+  letter-spacing: -0.02em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.lt-sc b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.lt-ds {
+  margin: 0 2px;
+}
+
+.lt-r.D .lt-sc {
+  color: var(--text-2);
+  font-weight: 560;
+}
+
+.lt-foot {
+  margin: 6px 0 0 22px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.lt-none {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
 }
 
 @media (max-width: 374px) {
-  .lt-sc {
-    font-size: 20px;
+  .lt-tabs {
+    gap: 16px;
   }
 
-  .lt-op,
-  .lt-op small,
-  .lt-code {
-    font-size: 10px;
-  }
-
-  .lt-y {
-    font-stretch: 82%;
-    letter-spacing: 0;
-  }
-
-  .lt-read {
-    font-size: 12px;
-  }
-
-  .lt-read .num {
+  .lt-tabs button {
     font-size: 13px;
   }
 
-  .lt-ring {
-    height: 26px;
-    margin-top: -13px;
+  .lt-vis {
+    grid-template-columns: 16px 52px minmax(0, 1fr) 52px minmax(0, 1fr);
+    column-gap: 5px;
+    font-size: 13px;
+  }
+
+  .lt-sc {
+    font-size: 19px;
+  }
+
+  .lt-dt {
+    font-size: 11.5px;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lt.lt-play .lt-rows {
+  .lt-panel {
     animation: why-fade 0.15s linear both;
-  }
-
-  .lt-m.on .lt-ring path {
-    stroke-dasharray: 1;
-    animation: why-draw 0.18s linear both;
   }
 }
