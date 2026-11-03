@@ -21,7 +21,8 @@
 /* the switch: words with a hand underline, never chips */
 .lt-tabs {
   display: flex;
-  gap: 20px;
+  justify-content: center;
+  gap: 24px;
   margin-top: 2px;
   border-bottom: 1px solid var(--wall-edge);
 }
@@ -259,7 +260,7 @@
 
 @media (max-width: 374px) {
   .lt-tabs {
-    gap: 16px;
+    gap: 18px;
   }
 
   .lt-tabs button {
