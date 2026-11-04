@@ -66,7 +66,7 @@ e2e/           Playwright UI checks (audit.ts finds covered, overlapping, cut-of
 | Step | What happens |
 | --- | --- |
 | Odds job (our-call-api) | Twice a day (13:23 and 17:40 Istanbul) it saves iddaa's prices with our chances and writes `site/matchday.json` on the `odds-log` branch |
-| `api/matchday.ts` | Reads that file with a read-only token (`OUR_CALL_DATA_TOKEN` in Vercel), cached 5 minutes |
+| `api/matchday.ts` | Reads that file with a read-only token (`OUR_CALL_DATA_TOKEN` in Vercel), cached 1 minute |
 | The pages | Load `/api/matchday` once; on failure they say **Lines unavailable** and offer Try again, never older numbers |
 
 Plain CSS with page-prefixed class names, no CSS framework. A strict Content Security Policy is added at build time.
