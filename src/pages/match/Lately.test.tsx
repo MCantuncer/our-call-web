@@ -19,7 +19,7 @@ const show = (m: Match) => {
 const lines = (list: HTMLElement) =>
   within(list)
     .getAllByRole('listitem')
-    .map((li) => [...li.querySelectorAll('.lt-dt, .lt-h, .lt-sc, .lt-a')].map((e) => e.textContent).join(' '))
+    .map((li) => [...li.querySelectorAll('.lt-dt, .lt-h, .lt-ft, .lt-a')].map((e) => e.textContent).join(' '))
 
 describe('Lately', () => {
   it('switches between the two clubs, named, and their head to head', () => {
@@ -44,8 +44,10 @@ describe('Lately', () => {
       '31 Oct Spurs 2–0 Palace',
     ])
     const rows = within(list).getAllByRole('listitem')
-    expect(rows[0]).toHaveTextContent('Drew 1–1 at home to Fulham, 3 December, the latest.')
-    expect(rows[3]).toHaveTextContent('Lost 0–1 away at Leeds, 7 November.')
+    expect(rows[0]).toHaveTextContent('Drew 1–1 at home to Fulham, 0–1 at half time, 3 December, the latest.')
+    expect(rows[3]).toHaveTextContent('Lost 0–1 away at Leeds, 0–0 at half time, 7 November.')
+    // the first half, small under the score, as played
+    expect(rows[3].querySelector('.lt-ht')).toHaveTextContent('HT 0–0')
     expect(rows[3].querySelector('.lt-h')).toHaveClass('lt-win')
   })
 
@@ -55,10 +57,12 @@ describe('Lately', () => {
     const list = within(lt).getByRole('list', { name: 'Spurs and Arsenal, last 5 meetings, newest first' })
     expect(lines(list)[0]).toBe('Feb2026 Spurs 1–4 Arsenal')
     for (const li of within(list).getAllByRole('listitem')) {
-      expect(li).toHaveTextContent(/^Arsenal won \d–\d (at home|away at Spurs), \d+ \w+ 20\d\d/)
+      expect(li).toHaveTextContent(/^Arsenal won \d–\d (at home|away at Spurs), \d–\d at half time, \d+ \w+ 20\d\d/)
       expect(li).not.toHaveClass('L')
     }
-    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Arsenal won 4–1 away at Spurs, 22 February 2026, the latest meeting.')
+    const last = within(list).getAllByRole('listitem')[0]
+    expect(last).toHaveTextContent('Arsenal won 4–1 away at Spurs, 1–1 at half time, 22 February 2026, the latest meeting.')
+    expect(last.querySelector('.lt-ht')).toHaveTextContent('HT 1–1')
   })
 
   it('marks each match on the line: a brush stroke for a win, a ring for a draw, a cut for a defeat, a dot at the newest', () => {
@@ -100,6 +104,14 @@ describe('Lately', () => {
     expect(within(lt).getAllByRole('tab')[2]).toHaveAttribute('aria-selected', 'true')
     fireEvent.keyDown(within(lt).getAllByRole('tab')[2], { key: 'Home' })
     expect(within(lt).getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('leaves the half out when the source has none', () => {
+    const m = match('Spurs')
+    const form = { ...m.form!, home: m.form!.home.map((r) => ({ ...r, htFor: null, htAgainst: null })) }
+    const lt = show({ ...m, form })
+    expect(lt.querySelectorAll('.lt-ht')).toHaveLength(0)
+    expect(within(lt).getAllByRole('listitem')[3]).toHaveTextContent('Lost 0–1 away at Leeds, 7 November.')
   })
 
   it('stays away without form', () => {

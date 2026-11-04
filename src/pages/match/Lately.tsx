@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Crest } from '../../components/Crest'
 import type { Club, FormResult, Match } from '../../lib/football'
-import { MONTHS, WORD, dayOf, meetingsOf, runOf, type Res } from '../../lib/lately'
+import { MONTHS, WORD, dayOf, halfWords, meetingsOf, runOf, type Res } from '../../lib/lately'
 import './Lately.css'
 
 /* ---------- the thread ----------
@@ -13,7 +13,7 @@ import './Lately.css'
      defeat the line is cut: a gap with one clean slash across it
    The newest end carries a small solid dot. The meetings use the same line in the faint ink, undyed, with only the
    draw's ring: they belong to nobody. */
-const ROW = 40
+const ROW = 44
 const X = 8 // the line, across its 16px column
 const MID = ROW / 2
 
@@ -64,6 +64,9 @@ interface Line {
   away: string
   hg: number
   ag: number
+  /** half-time, as played; null when unknown */
+  hh: number | null
+  ha: number | null
 }
 
 function List({ lines, label, neutral }: { lines: Line[]; label: string; neutral?: boolean }) {
@@ -80,10 +83,17 @@ function List({ lines, label, neutral }: { lines: Line[]; label: string; neutral
               {threadPiece(l.res, r === 0, r === n - 1, !!neutral)}
               <span className="lt-dt">{l.date}</span>
               <span className={`lt-h${win === 'h' ? ' lt-win' : ''}`}>{l.home}</span>
-              <span className="lt-sc num">
-                {win === 'h' ? <b>{l.hg}</b> : l.hg}
-                <span className="lt-ds">–</span>
-                {win === 'a' ? <b>{l.ag}</b> : l.ag}
+              <span className="lt-sc">
+                <span className="lt-ft num">
+                  {win === 'h' ? <b>{l.hg}</b> : l.hg}
+                  <span className="lt-ds">–</span>
+                  {win === 'a' ? <b>{l.ag}</b> : l.ag}
+                </span>
+                {l.hh !== null && l.ha !== null ? (
+                  <span className="lt-ht">
+                    HT <span className="num">{l.hh}–{l.ha}</span>
+                  </span>
+                ) : null}
               </span>
               <span className={`lt-a${win === 'a' ? ' lt-win' : ''}`}>{l.away}</span>
             </span>
@@ -131,12 +141,14 @@ export function Lately({ match }: { match: Match }) {
     rows.map(runOf).map((c, j, all) => ({
       key: c.date,
       res: c.res,
-      sr: `${WORD[c.res]} ${c.for}–${c.against} ${c.venue === 'H' ? 'at home to' : 'away at'} ${c.opponent}, ${dayOf(c.date, year, { long: true })}${j === all.length - 1 ? ', the latest' : ''}.`,
+      sr: `${WORD[c.res]} ${c.for}–${c.against} ${c.venue === 'H' ? 'at home to' : 'away at'} ${c.opponent}${halfWords(c.htFor, c.htAgainst)}, ${dayOf(c.date, year, { long: true })}${j === all.length - 1 ? ', the latest' : ''}.`,
       date: dayOf(c.date, c.date.slice(0, 4)),
       home: c.venue === 'H' ? side.short : c.opponent,
       away: c.venue === 'H' ? c.opponent : side.short,
       hg: c.venue === 'H' ? c.for : c.against,
       ag: c.venue === 'H' ? c.against : c.for,
+      hh: c.venue === 'H' ? c.htFor : c.htAgainst,
+      ha: c.venue === 'H' ? c.htAgainst : c.htFor,
     }))
   const met = meetingsOf(match)
   const meetings: Line[] = met.map((m, j) => {
@@ -144,12 +156,14 @@ export function Lately({ match }: { match: Match }) {
     const guest = m.host === H ? A : H
     const when = dayOf(m.date, year, { long: true, year: true })
     const latest = j === met.length - 1 ? ', the latest meeting' : ''
+    // the half from the winner's side, like the score in the sentence (as played for a draw)
+    const half = w && w !== m.host ? halfWords(m.awayHt, m.homeHt) : halfWords(m.homeHt, m.awayHt)
     return {
       key: m.date,
       res: w ? 'W' : 'D',
       sr: w
-        ? `${w.short} won ${m.hi}–${m.lo} ${m.host === w ? 'at home' : `away at ${m.host.short}`}, ${when}${latest}.`
-        : `Drew ${m.homeGoals}–${m.awayGoals} at ${m.host.short}, ${when}${latest}.`,
+        ? `${w.short} won ${m.hi}–${m.lo} ${m.host === w ? 'at home' : `away at ${m.host.short}`}${half}, ${when}${latest}.`
+        : `Drew ${m.homeGoals}–${m.awayGoals} at ${m.host.short}${half}, ${when}${latest}.`,
       date: (
         <>
           {MONTHS[+m.date.slice(5, 7) - 1]}
@@ -160,6 +174,8 @@ export function Lately({ match }: { match: Match }) {
       away: guest.short,
       hg: m.homeGoals,
       ag: m.awayGoals,
+      hh: m.homeHt,
+      ha: m.awayHt,
     }
   })
   const n = met.length
