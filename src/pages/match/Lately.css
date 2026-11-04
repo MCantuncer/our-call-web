@@ -1,7 +1,7 @@
 /* Lately: its own section under the Our call card, on the page itself (no surface, no band).
-   Three lists behind one switch (the home club, head to head, the visitor), five matches each, newest at the top.
+   Three lists behind one switch (the home club, head to head, the visitor), five matches each, oldest at the top, the latest at the bottom.
    Each match reads as it was played, home on the left, the winner in ink; down the left runs a fine line dyed by the
-   side's result: a brush stroke for a win, a ring for a draw, a cut for a defeat, a dot at the newest. Meetings: the
+   side's result: a brush stroke for a win, a ring for a draw, a cut for a defeat, a dot at the latest. Meetings: the
    same line, undyed. Context, not a reason: no --lamp, --accent-text, --gold, glow, beam, ball or landing. Result
    colours dye the thread only, never text. */
 .lt {
@@ -111,7 +111,7 @@
   padding-top: 8px;
 }
 
-/* the list: 40px lines, newest at the top */
+/* the list: 44px lines, oldest at the top, the latest at the bottom */
 .lt-list {
   list-style: none;
   margin: 0;
@@ -143,7 +143,7 @@
   grid-template-columns: 16px 58px minmax(0, 1fr) 56px minmax(0, 1fr);
   align-items: center;
   column-gap: 6px;
-  height: 40px;
+  height: 44px;
   font-size: 14px;
   line-height: 18px;
 }
@@ -219,6 +219,26 @@
 }
 
 .lt-sc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+/* the first half, small and centred under the full-time score, as played */
+.lt-ht {
+  text-align: center;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-stretch: 88%;
+  font-size: 10.5px;
+  line-height: 11px;
+  font-weight: 500;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.lt-ft {
   text-align: center;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
@@ -230,7 +250,7 @@
   white-space: nowrap;
 }
 
-.lt-sc b {
+.lt-ft b {
   color: var(--text);
   font-weight: 700;
 }
@@ -239,7 +259,7 @@
   margin: 0 2px;
 }
 
-.lt-r.D .lt-sc {
+.lt-r.D .lt-ft {
   color: var(--text-2);
   font-weight: 560;
 }
@@ -273,7 +293,7 @@
     font-size: 13px;
   }
 
-  .lt-sc {
+  .lt-ft {
     font-size: 19px;
   }
 
