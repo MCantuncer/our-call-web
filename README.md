@@ -38,6 +38,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Matchday | The day's matches on one timeline, the answer for each match at a glance | ✅ |
 | Match | The score lantern, our call against the league's usual rate with how beliefs that bold did, every bet folded by group | ✅ |
 | Lately | Each club's last 5 and their head to head behind one switch, oldest at the top and the latest at the bottom, every match as it was played with its half-time score; a fine line down the side carries the run (brush stroke for a win, ring for a draw, cut for a defeat). Context only, never a reason | ✅ |
+| Table | Where both clubs stand in their league, one road each on a shared points scale, with the title, Europe and drop lines ruled across and each gap signed (+9 clear, −3 short); in the run-in the road shrinks to what's still reachable; the full league table one tap away. Context only | ✅ |
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
 | Results | Scores, a green dot or coral cross for each call, what happened against what we said | ✅ |

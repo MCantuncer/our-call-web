@@ -192,6 +192,35 @@ export interface WhyNotRow extends BoldRow {
   older_happened: number | null
 }
 
+/** A line a club can still play for: the title, a European place, staying up. */
+export type Stake = 'title' | 'europe' | 'safety'
+
+/** One club's row in its league table, before the day. */
+export interface TableRow {
+  pos: number
+  club: Club
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  for: number
+  against: number
+  points: number
+  /** League games left. */
+  left: number
+  /** The lines still open to it; empty = nothing left to play for. */
+  open: Stake[]
+}
+
+/** A league's table before the day (context only, never an input to our chances). */
+export interface LeagueTable {
+  upTo: string
+  season: string
+  /** Places: 1 for the title, the top `europe` reach Europe, the bottom `drop` go down. Missing where a league splits. */
+  zones: { title?: number; europe?: number; drop?: number }
+  rows: TableRow[]
+}
+
 export interface MatchdayData {
   /** When the file was written, ISO 8601 (live data only). */
   generated_at?: string
@@ -207,6 +236,8 @@ export interface MatchdayData {
   record_matches: number
   matches: Match[]
   record_said_vs_happened_2021_26: RecordRow[]
+  /** Each league's table, by the league's name as matches carry it. Missing from older files. */
+  tables?: Record<string, LeagueTable>
   /** Missing from older files: then no match gets a call. */
   bold_record_2021_26?: BoldRow[]
   /** Missing from older files: then no match gets a "why not". */
