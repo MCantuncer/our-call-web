@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "stamp": "esbuild scripts/stamp-calls.ts --bundle --platform=node --format=esm --log-level=warning --outfile=build/stamp-calls.mjs && node build/stamp-calls.mjs"
   },
   "dependencies": {
     "@fontsource-variable/host-grotesk": "^5.3.0",
@@ -26,6 +27,7 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "esbuild": "^0.25.12",
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
