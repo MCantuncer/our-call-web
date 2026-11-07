@@ -42,4 +42,13 @@ describe('calls frozen at kickoff', () => {
     m.call = { call: 'no-such-bet', why_not: null, nearest: null, short: false, at: '2026-12-04T16:50:00+00:00' }
     expect(viewsOf(data).get(m.id)!.answer).toEqual(now)
   })
+
+  it('stamps a match frozen before stamps existed with the records of its own file, then drops them', () => {
+    const data = fresh()
+    const called = data.matches.find((m) => viewsOf(data).get(m.id)!.answer.call)!
+    called.judged_with = { record_said_vs_happened_2021_26: data.record_said_vs_happened_2021_26 }
+    stampCalls(data)
+    expect(called.call?.call).toBeNull() // no bold record in that file yet: no call
+    expect(called.judged_with).toBeUndefined()
+  })
 })

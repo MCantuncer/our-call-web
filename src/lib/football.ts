@@ -153,6 +153,8 @@ export interface Match {
    * kicks off the stamp never changes, whatever later rules or data say: the site shows what it said before the game.
    */
   call?: StampedCall
+  /** A match frozen before stamps existed: the records its last file before kickoff had, for its one stamp. */
+  judged_with?: Partial<Pick<MatchdayData, 'record_said_vs_happened_2021_26' | 'bold_record_2021_26' | 'why_not_record_2014_26'>>
   why?: Why
   form?: Form
   /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
