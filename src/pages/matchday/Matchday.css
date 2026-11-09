@@ -365,9 +365,20 @@
 }
 
 .md-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   font-size: 16px;
   font-weight: 650;
   flex: none;
+}
+
+/* the first half, small and faint before the full-time score, as on the card's Lately */
+.md-ht {
+  font-stretch: 88%;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint);
 }
 
 /* After the whistle the side that lost steps back. */
