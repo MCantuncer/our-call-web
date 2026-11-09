@@ -20,8 +20,14 @@ describe('Matchday', () => {
 
   it('shows a call with our chance, the usual rate and the price, and "No call" plainly', () => {
     show()
-    expect(screen.getByLabelText(/^Solid: .*, ours 41%, usually 26%, 2\.43$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Solid: .*, ours 41%, usually 26%, 2\.43, happened$/)).toBeInTheDocument()
     expect(screen.getAllByText('No call').length).toBe(2)
+  })
+
+  it('shows a played match with its score, the half-time score and whether the call happened', () => {
+    show()
+    expect(screen.getByRole('link', { name: /^Betis 0, Rayo 1, half time \d-\d$/ })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Solid: .*, ours 51%, usually 26%, 1\.68, did not happen$/)).toBeInTheDocument()
   })
 
   it('marks a No call that only a short price stopped', () => {
@@ -37,7 +43,7 @@ describe('Matchday', () => {
 
   it('opens a match from its row', () => {
     show()
-    expect(screen.getByRole('link', { name: 'Betis v Rayo' })).toHaveAttribute('href', '#match/betis-vallecano')
+    expect(screen.getByRole('link', { name: /^Betis 0, Rayo 1/ })).toHaveAttribute('href', '#match/betis-vallecano')
   })
 
   it('filters by league', () => {
