@@ -1580,3 +1580,72 @@
     color: var(--text-2);
   }
 }
+
+/* ---------- round 3 (Can 2026-12-05 "work on all"): quiet lane, pane level with the board, clear ruler, close days, the pane's action at its end ---------- */
+@media (min-width: 900px) {
+  /* 4. No dark strip down the day: the lane is the rules alone; light only where a call throws it. */
+  .md-sheet .md-grid > .usual-line,
+  :root[data-theme='light'] .md-sheet .md-grid > .usual-line {
+    background-color: transparent;
+  }
+
+  /* 6. The ruler's words sit just over their own rules, in the second ink, big enough to read. */
+  .md-colhead .usual-line span {
+    top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  .md-needs {
+    right: calc(100% - var(--x0) + 5px);
+  }
+
+  .md-plus3 {
+    left: calc(var(--x0) + 3 * var(--k) + 5px);
+  }
+
+  .md-x2 {
+    left: calc(var(--x0) + 10 * var(--k) + 5px);
+  }
+}
+
+@media (min-width: 1024px) {
+  /* 7. The days stand close together, each as wide as its words. */
+  .md-main > .md-days {
+    gap: 40px;
+  }
+
+  .md-main .md-day {
+    flex: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* 5. The pane's top is level with the board's. */
+  .md-pane {
+    margin-top: var(--sheet-top, 20px);
+    max-height: calc(100vh - 32px);
+  }
+
+  /* 8. The teams face the lantern; the way into the match closes the pane, full width. */
+  .md-pane-top {
+    align-items: center;
+  }
+
+  .md-pane-teams {
+    margin-bottom: 0;
+  }
+
+  .md-pane-open {
+    gap: 8px;
+    width: 100%;
+    margin-top: 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .md-pane-who {
+    align-self: center;
+  }
+}

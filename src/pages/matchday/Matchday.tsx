@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight } from '@phosphor-icons/react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
@@ -340,9 +341,6 @@ function Pane({ view, settled, timeZone }: { view: MatchView; settled: boolean; 
                 </span>
               ))}
             </div>
-            <a className="md-pane-open" href={matchHref(match.id)}>
-              Open match
-            </a>
           </div>
           <Lantern grid={grid} region={shown ? regionOf(shown.kind) : null} isCall={Boolean(call || whyNot)} width={176} />
         </div>
@@ -364,6 +362,10 @@ function Pane({ view, settled, timeZone }: { view: MatchView; settled: boolean; 
             ) : null}
           </section>
         ) : null}
+        <a className="md-pane-open" href={matchHref(match.id)}>
+          Open match
+          <ArrowRight size={16} weight="bold" aria-hidden="true" />
+        </a>
       </div>
     </aside>
   )
@@ -402,6 +404,21 @@ export function Matchday({
   const [picked, setPicked] = useState<string | null>(pickedOnBack)
   const wait = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(wait.current), [])
+  // The pane starts level with the board, not with the page's title: its top follows the sheet's.
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    const place = () => {
+      const sheet = el.querySelector('.md-sheet')
+      if (sheet) el.style.setProperty('--sheet-top', `${Math.round(sheet.getBoundingClientRect().top - el.getBoundingClientRect().top)}px`)
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(place)
+    watch.observe(el)
+    return () => watch.disconnect()
+  })
   // Back from a match: its row has the focus again, so the keyboard and the eye pick up where they left.
   useEffect(() => {
     const id = pickedOnBack()
@@ -504,7 +521,7 @@ export function Matchday({
   )
 
   return (
-    <div className={pickedView ? 'md md-with-pane' : 'md'}>
+    <div ref={root} className={pickedView ? 'md md-with-pane' : 'md'}>
       <div className="md-main">
       {settled ? (
         <ResultsHead data={data} views={views} timeZone={timeZone} />
