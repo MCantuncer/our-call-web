@@ -1,4 +1,4 @@
-import { ArrowRight } from '@phosphor-icons/react'
+import { ArrowRight, X } from '@phosphor-icons/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
@@ -184,7 +184,7 @@ function Row({
   // One call: its name, then iddaa and ours in fixed slots, so the figures stand in columns down the board.
   const callLine = (bet: Bet, kind: 'solid' | 'why', out?: 'landed' | 'missed') => (
     <span
-      className={kind === 'why' ? 'md-call md-call-air' : 'md-call md-call-solid'}
+      className={`${kind === 'why' ? 'md-call md-call-air' : 'md-call md-call-solid'}${out ? ` md-call-${out}` : ''}`}
       aria-label={kind === 'why' ? said(bet, call ? 'Why not, the sharper version' : 'Why not', out) : said(bet, 'Solid', out)}
     >
       <span className="md-bet">
@@ -198,6 +198,11 @@ function Row({
       <span className="md-ours num">
         {pct(bet.ours)}
         <span className="md-pc">%</span>
+        {out ? (
+          <span className={`md-out md-out-${out}`} aria-hidden="true">
+            {out === 'missed' ? <X size={12} weight="bold" /> : null}
+          </span>
+        ) : null}
       </span>
     </span>
   )
@@ -521,7 +526,7 @@ export function Matchday({
   )
 
   return (
-    <div ref={root} className={pickedView ? 'md md-with-pane' : 'md'}>
+    <div ref={root} className={['md', pickedView ? 'md-with-pane' : '', shown.some((m) => m.result) ? 'md-has-results' : ''].filter(Boolean).join(' ')}>
       <div className="md-main">
       {settled ? (
         <ResultsHead data={data} views={views} timeZone={timeZone} />
