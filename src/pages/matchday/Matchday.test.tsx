@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, SAMPLE_NOW } from '../../lib/sample'
 import { viewsOf } from '../../lib/views'
@@ -88,13 +88,14 @@ describe('Matchday', () => {
       return { lent }
     }
 
-    it('names both kinds in the row, each once, and counts them on the day', () => {
+    it('names both kinds for the row, each once, and counts them on the day', () => {
       window.localStorage.clear()
       const { lent } = withWhyNot()
       const { container } = render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
       expect(screen.getByRole('tab', { name: /Sat 28/ })).toHaveAccessibleName('Sat 28, today: 10 Solid, 1 Why not, in 12 matches')
-      const row = container.querySelector('.md-row-both')!
-      expect(row).toHaveTextContent('Solid')
+      // The column head says "Solid" once for the board; the row says it to screen readers, and "Why not" on phones.
+      const row = container.querySelector<HTMLElement>('.md-row-both')!
+      expect(within(row).getByLabelText(/^Solid: /)).toBeInTheDocument()
       expect(row).toHaveTextContent('Why not')
       expect(row.querySelector('.usual-line-arc')).not.toBeNull()
       expect(screen.getByLabelText(/^Why not, the sharper version: /)).toBeInTheDocument()
