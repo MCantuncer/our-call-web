@@ -288,6 +288,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
         </h1>
         <p className="mt-meta">
           <b className="num">{clockOf(kickoff, timeZone)}</b> · {dayLabel} · {match.league}
+          {match.country ? `, ${match.country}` : null}
         </p>
         <Lantern grid={grid} region={shown ? regionOf(shown.kind) : null} isCall={Boolean(call)} />
         <div className="mt-corner mt-corner-home">
