@@ -1,16 +1,32 @@
-/* Matchday: the day's matches on one timeline. Every row shares one grid so the need line runs unbroken down the
-   day: crests | names | the need line | the answer. */
+/* Matchday: the day's matches on one timeline, as a board.
+   Every row is the same: kickoff, the two clubs, the usual line (a lane the whole day shares), then the answer.
+   Phones: [lane | clubs, then the Solid, then the Why not]. From 900px: [kickoff | clubs | lane | Solid | Why not],
+   one sheet whose columns are as wide as the day's longest entry and no wider. From 1280px the match you point at
+   stands beside the board. */
 .md {
-  --lw: 96px;
-  --aw: 112px;
-  /* One column until the desktop panes arrive: a list wider than this only stretches the gaps. */
-  max-width: 640px;
+  --lw: 72px; /* the lane */
+  --hf: 16.5px; /* the Solid: its name and its figures */
+  --wf: 15px; /* the Why not */
+  --tf: 14px; /* the clubs */
+  --pad: 12px;
+}
+
+.md .usual-line {
+  --x0: 10px;
+  --k: 3.9px;
+  --lift: 12px;
+}
+
+/* Twice usual: a third, fainter rule, where "why not" calls tend to land. */
+.md .usual-line {
+  background: linear-gradient(color-mix(in srgb, var(--ghost) 22%, transparent), color-mix(in srgb, var(--ghost) 22%, transparent))
+    no-repeat calc(var(--x0) + 10 * var(--k) - 0.5px) 0 / 1px 100%;
 }
 
 .md-grid {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) var(--lw) var(--aw);
-  column-gap: 8px;
+  grid-template-columns: [lane] var(--lw) [head] minmax(0, 1fr) [tail] auto [end];
+  column-gap: 10px;
   align-items: center;
 }
 
@@ -187,65 +203,83 @@
   background: var(--text);
 }
 
-/* ---------- column head ---------- */
+/* ---------- column head: the lane's scale, then each kind once, over its own figures ---------- */
 .md-colhead {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
   background: var(--bg);
   margin-top: 10px;
-  height: 30px;
+  height: 38px;
   font-size: 12px;
   color: var(--text-2);
   font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.md-colhead > .usual-line {
+  grid-column: lane;
+  align-self: stretch;
+  background-position-y: 32px;
 }
 
 .md-colhead .usual-line::before,
 .md-colhead .usual-line::after {
-  top: 18px;
+  top: 32px;
 }
 
 .md-colhead .usual-line span {
   position: absolute;
-  top: 0;
   white-space: nowrap;
   line-height: 16px;
 }
 
+/* A ruler's steps: usual on top, the multiples under it. */
 .md-needs {
-  right: calc(100% - var(--x0) + 4px);
+  top: 0;
+  left: calc(var(--x0) - 4px);
+}
+
+.md-plus3,
+.md-x2 {
+  top: 15px;
+  color: var(--faint);
 }
 
 .md-plus3 {
-  left: calc(var(--x0) + 3 * var(--k) + 4px);
-  color: var(--faint);
+  left: calc(var(--x0) + 3 * var(--k) - 3px);
 }
 
 .md-x2 {
-  left: calc(var(--x0) + 10 * var(--k) - 6px);
-  color: var(--faint);
+  left: calc(var(--x0) + 10 * var(--k) - 2px);
 }
 
-/* Twice usual: a third, fainter rule, where "why not" calls tend to land. */
-.md .usual-line {
-  background: linear-gradient(color-mix(in srgb, var(--ghost) 22%, transparent), color-mix(in srgb, var(--ghost) 22%, transparent))
-    no-repeat calc(var(--x0) + 10 * var(--k) - 0.5px) 0 / 1px 100%;
-}
-
-.md-colhead .usual-line {
-  background-position-y: 18px;
-}
-
-.md-src {
-  text-align: right;
-  align-self: start;
-  line-height: 16px;
+.md-ch {
+  grid-column: head / end;
+  align-self: end;
+  padding-bottom: 6px;
+  display: flex;
+  justify-content: flex-end;
   white-space: nowrap;
 }
 
-.md-src b {
+.md-ch b {
   color: var(--text);
   font-weight: 600;
+}
+
+/* Phones: the kinds are said by their rows; only the figures' names stand over them. */
+.md-ch-kind,
+.md-ch-air {
+  display: none;
+}
+
+.md-ch .md-odds {
+  width: calc(var(--hf) * 2.8);
+}
+
+.md-ch .md-ours {
+  width: calc(var(--hf) * 2.95);
 }
 
 /* ---------- the timeline ---------- */
@@ -256,8 +290,9 @@
 }
 
 .md-line-only {
-  grid-column: 3;
+  grid-column: lane;
   grid-row: 1;
+  align-self: stretch;
 }
 
 .md-channel {
@@ -265,10 +300,16 @@
 }
 
 .md-ko {
-  grid-column: 1 / 3;
+  grid-column: head;
+  grid-row: 1;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text-2);
+}
+
+/* The kickoff in the board's own rail (wide screens only). */
+.md-ko-cell {
+  display: none;
 }
 
 /* Now lies across the day in gold. */
@@ -277,7 +318,7 @@
 }
 
 .md-now-label {
-  grid-column: 1 / 3;
+  grid-column: head;
   grid-row: 1;
   display: flex;
   align-items: center;
@@ -297,7 +338,7 @@
   grid-column: 1 / -1;
   grid-row: 1;
   height: 1px;
-  margin-left: 76px;
+  margin-left: calc(var(--lw) + 92px);
   background: var(--gold);
   box-shadow: 0 0 6px 0 var(--gold);
   z-index: 1;
@@ -310,137 +351,198 @@
 }
 
 .md-now-final .md-now-rule {
-  margin-left: 128px;
+  margin-left: calc(var(--lw) + 140px);
   background: var(--text-2);
   box-shadow: none;
   opacity: 0.6;
 }
 
-/* ---------- a match ---------- */
+/* ---------- a match ----------
+   Three weights, set by light and size, never by fading: a Solid is lit from the lane, a Why not alone gets half the
+   light, a No call is one quiet line. The clubs are always first and always the same size. */
 .md-row {
   position: relative;
-  padding: 10px 0;
+  padding: var(--pad) 0;
   border-bottom: 1px solid var(--border);
-  min-height: 74px;
 }
 
-/* The whole row opens the match; the answer stays readable above it. */
+.md-row > .usual-line {
+  grid-column: lane;
+  grid-row: 1 / 4;
+  align-self: stretch;
+  margin: calc(-1 * var(--pad)) 0 calc(-1 * var(--pad) - 1px);
+}
+
+/* The whole row is the match's link; the words above it let clicks through. */
 .md-open {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.md-row:hover {
-  background: linear-gradient(90deg, transparent, rgb(var(--lamp) / 0.035), transparent);
+.md-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
-.md-row .usual-line {
-  margin: -10px 0;
-}
-
-.md-crests,
-.md-names {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.md-pair,
+.md-call,
+.md-quiet,
+.md-ko-cell {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
   min-width: 0;
 }
 
-.md-name {
+/* The beam carries on past the lane as light under the call: hard at the lane's edge, gone by two thirds. */
+.md-row-solid::before,
+.md-row-air::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 var(--lw);
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(var(--lamp) / calc(0.075 * var(--lamp-a, 1))), rgb(var(--lamp) / 0) 62%);
+}
+
+.md-row-air::before {
+  background: linear-gradient(90deg, rgb(var(--lamp) / calc(0.03 * var(--lamp-a, 1))), rgb(var(--lamp) / 0) 40%);
+}
+
+:root[data-theme='light'] .md-row-solid::before {
+  background: linear-gradient(90deg, rgb(122 80 34 / 0.07), rgb(122 80 34 / 0) 62%);
+}
+
+:root[data-theme='light'] .md-row-air::before {
+  background: linear-gradient(90deg, rgb(122 80 34 / 0.03), rgb(122 80 34 / 0) 40%);
+}
+
+/* ---------- the clubs: one line on phones ---------- */
+.md-teams {
+  grid-column: head / end;
+  grid-row: 1;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px;
-  height: 24px;
-  line-height: 24px;
-  font-weight: 600;
-  font-size: 14px;
-  white-space: nowrap;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
   min-width: 0;
 }
 
-.md-name-text {
+/* The pair stays whole; the answer after it drops under it (to the left) when both don't fit. */
+.md-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: var(--tf);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.md-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.md-team .crest {
+  --crest: 20px !important;
+}
+
+.md-team-name {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.md-score {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 650;
-  flex: none;
+.md-team-lost {
+  font-weight: 500;
+  color: var(--text-2);
 }
 
-/* the first half, small and faint before the full-time score, as on the card's Lately */
-.md-ht {
-  font-stretch: 88%;
-  font-size: 11px;
-  font-weight: 500;
+.md-vs {
   color: var(--faint);
 }
 
-/* After the whistle the side that lost steps back. */
-.md-name-lost {
-  color: var(--text-2);
-  font-weight: 500;
-}
-
-.md-row-nobet .md-name {
-  color: var(--text-2);
-  font-weight: 500;
-}
-
-.md-answer {
-  position: relative;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  min-width: 0;
-  align-self: stretch;
-}
-
-.md-call {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-}
-
-.md-bet {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  color: var(--text-2);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.md-bet b {
+.md-vs .num {
   color: var(--text);
   font-weight: 650;
 }
 
-/* Odds and ours at the same size: the price on the shelf next to how sure we are. */
-.md-fig {
+.md-team-score {
+  display: none;
+}
+
+/* ---------- a call: name on the left, iddaa and ours in fixed slots ---------- */
+.md-call {
+  grid-column: head / end;
+  grid-row: 2;
+  margin-top: 6px;
   display: flex;
-  gap: 9px;
-  align-items: baseline;
-  font-size: 17px;
+  align-items: center;
+  font-size: var(--hf);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
+}
+
+.md-call-air {
+  grid-row: 3;
+  font-size: var(--wf);
+}
+
+.md-bet {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.md-bet-name {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.md-bet b {
+  font-weight: 700;
+}
+
+.md-call-solid .bet-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+/* The why not: a size down, its name in the second ink with its figures still in the first. */
+.md-call-air .md-bet {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.md-call-air .md-bet b {
+  color: var(--text);
+}
+
+.md-odds,
+.md-ours {
+  flex: none;
+  text-align: right;
   white-space: nowrap;
 }
 
 .md-odds {
+  width: 2.8em;
   color: var(--text);
 }
 
 .md-ours {
+  width: 2.95em;
   color: var(--text-2);
 }
 
@@ -450,59 +552,45 @@
   font-weight: 600;
 }
 
-/* The kind, named once per call: the scan word and the word a screen reader says. */
+/* On phones the Why not says its kind once, in the second ink (the link ink would read as a link). */
 .md-kind {
-  align-self: center;
+  flex: none;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
+  margin-left: 8px;
 }
 
-.md-call-air .md-kind {
-  color: var(--accent-text);
-}
-
-.md-call-dead {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
+/* ---------- no Solid: the Solid's place says why, quietly ---------- */
+.md-quiet {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--faint);
   white-space: nowrap;
 }
 
-.md-short {
-  font-size: 12px;
+/* Price too short stands where the Solid would: under the clubs, before any Why not. */
+.md-quiet-short {
+  flex-basis: 100%;
   font-weight: 500;
-  color: var(--faint);
 }
 
-/* Both calls in one row: tighter, so a full day stays short. */
-.md-row-both {
-  padding: 6px 0;
-}
-
-.md-row-both .md-answer {
-  gap: 4px;
-}
-
-.md-row-both .usual-line {
-  margin: -6px 0;
-}
-
-.md-nobet {
-  text-align: right;
-  font-size: 15px;
-  font-weight: 650;
+.md-row-nobet .md-pair {
+  font-weight: 500;
   color: var(--text-2);
-  white-space: nowrap;
 }
 
-.md-nobet small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--faint);
-  text-align: right;
+.md-row-air .md-call-air {
+  grid-row: 2;
+}
+
+/* A Why not with nothing on the ground: no thread on the ground either. */
+.md-row-bare > .usual-line .usual-line-thread {
+  display: none;
+}
+
+.md-row:hover {
+  background: linear-gradient(90deg, transparent, rgb(var(--lamp) / 0.035), transparent);
 }
 
 /* The record's correction: ours struck, the record's figure in the house's hand. */
@@ -532,24 +620,748 @@
   color: var(--text);
 }
 
+/* ---------- phones ---------- */
 @media (max-width: 379px) {
   .md {
-    --lw: 82px;
-    --aw: 104px;
+    --lw: 66px;
+    --hf: 15px;
+    --wf: 14px;
+    --tf: 13.5px;
   }
 
-  /* Too close to ×1.3 to label here; its rule still runs down the day. */
+  .md .usual-line {
+    --x0: 9px;
+    --k: 3.5px;
+  }
+
   .md-x2 {
     display: none;
   }
+}
 
-  .md-name {
-    font-size: 13px;
-    gap: 4px;
+/* Between phone and board the list keeps a phone's measure, so no row stretches into a gap. */
+@media (min-width: 641px) and (max-width: 899px) {
+  .md-main {
+    max-width: 600px;
+  }
+}
+
+/* The pane stands beside the board only on wide screens. */
+.md-pane {
+  display: none;
+}
+
+/* ---------- the board: from 900px ----------
+   One sheet, and every row a subgrid of it: each column is as wide as the day's widest entry in it, capped, so a
+   short name never leaves a hole and the figures still stand in columns. */
+@media (min-width: 900px) {
+  .md {
+    --lw: 112px;
+    --hf: 18px;
+    --wf: 15px;
+    --tf: 14px;
+    --ko: 17px;
+    --row-q: 44px; /* No call */
+    --row-a: 52px; /* a Why not alone */
+    --row-s: 62px; /* a Solid */
+    --gap-slot: 8px;
   }
 
-  .md-score {
-    font-size: 15px;
+  .md .usual-line {
+    --x0: 15px;
+    --k: 5.6px;
+    --lift: 14px;
+  }
+
+  .md-sheet {
+    display: grid;
+    grid-template-columns:
+      [ko] max-content [teams] fit-content(190px) [lane] var(--lw) [sb] fit-content(320px) [so] max-content [su] max-content
+      [wb] fit-content(220px) [wo] max-content [wu] max-content [end];
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .md-sheet > *,
+  .md-list > *,
+  .md-grid {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: 0;
+  }
+
+  .md-list > .md-row {
+    padding: 0;
+    min-height: var(--row-q);
+    align-items: center;
+  }
+
+  .md-row-air {
+    min-height: var(--row-a) !important;
+  }
+
+  .md-row-solid {
+    min-height: var(--row-s) !important;
+  }
+
+  .md-row > .usual-line {
+    grid-row: 1;
+    margin: 0 0 -1px;
+  }
+
+  /* The kickoff rail: the time once, on its slot's first row; slots part with a breath, the lane running through. */
+  .md-ko-cell {
+    display: block;
+    grid-column: ko;
+    grid-row: 1;
+    padding-right: 20px;
+    font-size: var(--ko);
+    font-weight: 650;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .md-channel {
+    height: var(--gap-slot);
+  }
+
+  .md-list > .md-channel:first-child {
+    height: 0;
+  }
+
+  /* The slot's time is said by the rail; the channel keeps it for screen readers. */
+  .md-channel .md-ko {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .md-row-first {
+    border-top: 1px solid var(--border);
+  }
+
+  .md-list > .md-channel:first-child + .md-row-first {
+    border-top: 0;
+  }
+
+  /* The clubs face the line: home over away, set to the lane's edge, the crests touching it. */
+  .md-teams {
+    display: contents;
+  }
+
+  .md-pair {
+    grid-column: teams;
+    grid-row: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    row-gap: 1px;
+    padding: 0 10px 0 12px;
+    line-height: 18px;
+  }
+
+  .md-vs {
+    display: none;
+  }
+
+  .md-team-name {
+    order: 1;
+  }
+
+  .md-team-score {
+    display: inline;
+    order: 2;
+    min-width: 1ch;
+    text-align: right;
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  .md-team .crest {
+    order: 3;
+  }
+
+  /* The lane is a floor the day's light falls on: one step below the wall, running unbroken down the board. */
+  .md-sheet .md-grid > .usual-line {
+    background-color: var(--floor);
+  }
+
+  :root[data-theme='light'] .md-sheet .md-grid > .usual-line {
+    background-color: color-mix(in srgb, var(--floor) 55%, var(--bg));
+  }
+
+  /* A call is three cells of the sheet: its name, iddaa, ours. */
+  .md-call {
+    grid-row: 1;
+    margin: 0;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  .md-call-solid {
+    grid-column: sb / wb;
+  }
+
+  .md-call-air,
+  .md-row-air .md-call-air {
+    grid-column: wb / end;
+    grid-row: 1;
+  }
+
+  .md-call-solid .bet-glyph {
+    width: 24px;
+    height: 24px;
+  }
+
+  .md-bet {
+    gap: 8px;
+  }
+
+  .md-odds,
+  .md-ours {
+    width: auto;
+  }
+
+  .md-call-solid .md-bet {
+    padding-left: 18px;
+  }
+
+  .md-call-solid .md-odds,
+  .md-ch-solid .md-odds {
+    padding-left: 28px;
+  }
+
+  .md-ours {
+    padding-left: 14px;
+  }
+
+  .md-call-air .md-bet,
+  .md-ch-air .md-ch-kind {
+    padding-left: 44px;
+  }
+
+  .md-call-air .md-odds,
+  .md-ch-air .md-odds {
+    padding-left: 20px;
+  }
+
+  .md-call-air .md-ours,
+  .md-ch-air .md-ours {
+    padding-right: 20px;
+  }
+
+  .md-kind {
+    display: none;
+  }
+
+  /* No Solid: the Solid's own column says so, in the place a call's name would stand. */
+  .md-quiet {
+    grid-column: sb / wb;
+    grid-row: 1;
+    margin: 0;
+    justify-self: start;
+    padding-left: 18px;
+    font-size: 13.5px;
+  }
+
+  .md-row-nobet .md-pair {
+    font-weight: 500;
+  }
+
+  .md-row-nobet .md-team .crest {
+    --crest: 18px !important;
+  }
+
+  /* The light under a call starts at the lane's edge. */
+  .md-row-solid::before,
+  .md-row-air::before {
+    position: static;
+    grid-column: sb / end;
+    grid-row: 1;
+    align-self: stretch;
+  }
+
+  /* The column head: the lane's scale over the lane, each kind's name over its names, iddaa and ours over theirs. */
+  .md-colhead {
+    height: 40px;
+    margin-top: 14px;
+    align-items: end;
+  }
+
+  .md-colhead > .usual-line {
+    background-position-y: 24px;
+  }
+
+  .md-colhead .usual-line::before,
+  .md-colhead .usual-line::after {
+    top: 24px;
+  }
+
+  .md-needs {
+    top: 6px;
+    left: auto;
+    right: calc(100% - var(--x0) + 6px);
+  }
+
+  .md-plus3,
+  .md-x2 {
+    top: 6px;
+  }
+
+  .md-plus3 {
+    left: calc(var(--x0) + 3 * var(--k) + 4px);
+  }
+
+  .md-x2 {
+    left: calc(var(--x0) + 10 * var(--k) + 4px);
+  }
+
+  .md-ch,
+  .md-ch-air {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    align-self: stretch;
+    padding: 0;
+    justify-content: stretch;
+  }
+
+  .md-ch-solid {
+    grid-column: sb / wb;
+  }
+
+  .md-ch-air {
+    grid-column: wb / end;
+  }
+
+  .md-ch-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .md-ch-solid .md-ch-kind {
+    padding-left: 18px;
+  }
+
+  .md-ch .md-odds,
+  .md-ch .md-ours {
+    width: auto;
+    text-align: right;
+  }
+
+  /* Now across the board. */
+  .md-now-label {
+    grid-column: ko / lane;
+  }
+
+  .md-now-rule {
+    grid-column: lane / end;
+    margin-left: 0;
+  }
+
+  .md-now-final .md-now-rule {
+    margin-left: 0;
+  }
+
+  .md-now > .usual-line {
+    grid-column: lane;
+  }
+}
+
+/* ---------- wide: the match you point at stands beside the board ---------- */
+@media (min-width: 1280px) {
+  /* The board takes what its columns need; the pane takes the rest, so no gap opens between them. */
+  .md-with-pane {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(300px, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .md-main {
+    min-width: 0;
+  }
+
+  .md-pane {
+    display: block;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    margin-top: 20px;
+  }
+
+  /* The pointed row: lit, with a cream edge facing the pane. */
+  .md-row-sel {
+    background: rgb(var(--lamp) / calc(0.04 * var(--lamp-a, 1)));
+  }
+
+  :root[data-theme='light'] .md-row-sel {
+    background: var(--surface);
+  }
+
+  .md-row-sel::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -1px;
+    bottom: -1px;
+    width: 3px;
+    background: var(--accent);
+    box-shadow: 0 0 14px 1px rgb(var(--lamp) / 0.45);
+  }
+
+  :root[data-theme='light'] .md-row-sel::after {
+    box-shadow: none;
+  }
+}
+
+/* The page's head reads across, like a board's: the name, then the days. */
+@media (min-width: 1024px) {
+  .md-main {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 56px;
+  }
+
+  .md-main > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .md-main > .md-head {
+    grid-column: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 22px 0 8px;
+  }
+
+  .md-main > .md-days {
+    grid-column: 2;
+    align-self: end;
+    margin-top: 0;
+    border-bottom: 0;
+  }
+
+  .md-day {
+    flex: 0 1 150px;
+    font-size: 17px;
+    min-height: 58px;
+  }
+
+  .md-leagues {
+    border-top: 1px solid var(--border);
+    margin: 0;
+    padding: 6px 0 0;
+  }
+
+  .md-main .md-leagues .md-plate:first-child {
+    margin-left: 0;
+  }
+}
+
+/* Big screens: the room widens for the board (only on this page), and the board grows with it. */
+@media (min-width: 1400px) {
+  .sh:has(.md-sheet) .sh-in {
+    max-width: 1480px;
+  }
+
+  .md {
+    --lw: 132px;
+    --hf: 21px;
+    --wf: 17px;
+    --tf: 14.5px;
+    --ko: 18px;
+    --row-q: 46px;
+    --row-a: 54px;
+    --row-s: 66px;
+  }
+
+  .md .usual-line {
+    --x0: 17px;
+    --k: 6.6px;
+  }
+}
+
+@media (min-width: 1680px) {
+  /* Capped so the board and the pane fill it between them: on a 2048 screen the pane gets about 520. */
+  .sh:has(.md-sheet) .sh-in {
+    max-width: 1640px;
+  }
+
+  .md {
+    --lw: 168px;
+    --hf: 24px;
+    --wf: 18px;
+    --tf: 15.5px;
+    --ko: 20px;
+    --row-q: 48px;
+    --row-a: 58px;
+    --row-s: 74px;
+    --gap-slot: 10px;
+  }
+
+  .md .usual-line {
+    --x0: 20px;
+    --k: 8.6px;
+    --lift: 17px;
+  }
+
+  .md-with-pane {
+    column-gap: 48px;
+  }
+}
+
+/* ---------- the pane ---------- */
+.md-pane-in {
+  position: relative;
+  padding: 18px 20px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+
+/* The room's light falls on the pane from the lantern's corner. */
+.md-pane-in::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 70%;
+  height: 260px;
+  pointer-events: none;
+  background: radial-gradient(60% 60% at 62% 40%, rgb(var(--lamp) / calc(0.07 * var(--lamp-a, 1))), transparent 72%);
+}
+
+.md-pane-top {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.md-pane-who {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+.md-pane-meta {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.md-pane-meta .num {
+  color: var(--text);
+}
+
+.md-pane-teams {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+
+.md-pane-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  min-width: 0;
+}
+
+.md-pane-team > span:not(.crest) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-pane-team b {
+  margin-left: auto;
+  font-size: 20px;
+}
+
+.md-pane .lantern {
+  flex: none;
+  width: var(--lantern-size, 132px);
+  height: var(--lantern-size, 132px);
+  margin: -2px -6px 0 0;
+}
+
+.md-pane-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.md-pane-call {
+  position: relative;
+  padding-top: 14px;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.md-pane-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+
+.md-pane-bet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.md-pane-figs {
+  display: flex;
+  gap: 26px;
+  margin: 10px 0 0;
+}
+
+.md-pane-figs > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.md-pane-figs b {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.md-pane-figs > span + span b {
+  color: var(--text-2);
+}
+
+.md-pane-figs small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.md-pane-air .md-pane-bet {
+  font-size: 16px;
+}
+
+.md-pane-air .md-pane-figs b,
+.md-pane-none .md-pane-figs b {
+  font-size: 24px;
+}
+
+/* The usual rate stands a step back: the figure the call is measured against. */
+
+.md-pane-figs .md-pane-usual b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.md-pane-none .md-pane-bet,
+.md-pane-none .md-pane-figs b {
+  color: var(--text-2);
+}
+
+@media (min-width: 1400px) {
+  .md-pane {
+    --lantern-size: 168px;
+  }
+}
+
+@media (min-width: 1680px) {
+  .md-pane {
+    --lantern-size: 200px;
+  }
+
+  .md-pane-in {
+    padding: 22px 26px 24px;
+  }
+
+  .md-pane-team {
+    font-size: 19px;
+  }
+
+  .md-pane-bet {
+    font-size: 20px;
+  }
+
+  .md-pane-figs b {
+    font-size: 34px;
+  }
+
+  .md-pane-air .md-pane-figs b {
+    font-size: 26px;
+  }
+}
+
+/* ---------- motion: the beam reaches out, then the headline it lights ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .md-row .usual-line-beam {
+    animation: md-beam 0.52s var(--arrive) both;
+  }
+
+  .md-row-solid::before {
+    animation: md-wash 0.64s var(--arrive) 0.2s both;
+  }
+
+  .md-row .md-call {
+    animation: md-rise 0.46s var(--arrive) 0.26s both;
+  }
+
+  .md-pane-in {
+    animation: md-rise 0.24s var(--arrive) both;
+  }
+}
+
+@keyframes md-beam {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes md-wash {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes md-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
@@ -613,4 +1425,109 @@
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- after the whistle: the score with the clubs ---------- */
+/* The first half: small and faint, beside each club's goals on wide screens, under the score on phones. */
+.md-ht {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint);
+  margin-right: 5px;
+}
+
+.md-vs-score {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  vertical-align: middle;
+}
+
+.md-vs-ht {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+/* ---------- round 2 (Can 2026-12-05 "not OK" feeling): clean left edge, whole-row light, calmer jump ---------- */
+@media (min-width: 900px) {
+  /* 1. The clubs read from a clean left edge: crest, name, and the goals at the lane's edge. */
+  .md-pair {
+    align-items: stretch;
+    padding: 0 14px 0 4px;
+  }
+
+  .md-team {
+    display: flex;
+    width: 100%;
+  }
+
+  .md-team .crest {
+    order: 1;
+  }
+
+  .md-team-name {
+    order: 2;
+  }
+
+  .md-team-score {
+    order: 3;
+    margin-left: auto;
+    padding-left: 14px;
+  }
+
+  /* 2. A call lights its whole row, not a box that starts at the Solid column. */
+  .md-row-solid::before,
+  .md-row-air::before {
+    grid-column: ko / end;
+    background: linear-gradient(90deg, rgb(var(--lamp) / calc(0.05 * var(--lamp-a, 1))), rgb(var(--lamp) / calc(0.035 * var(--lamp-a, 1))) 45%, rgb(var(--lamp) / 0) 85%);
+  }
+
+  .md-row-air::before {
+    background: linear-gradient(90deg, rgb(var(--lamp) / calc(0.025 * var(--lamp-a, 1))), rgb(var(--lamp) / 0) 70%);
+  }
+
+  :root[data-theme='light'] .md-row-solid::before {
+    background: linear-gradient(90deg, rgb(122 80 34 / 0.06), rgb(122 80 34 / 0.035) 45%, rgb(122 80 34 / 0) 85%);
+  }
+
+  :root[data-theme='light'] .md-row-air::before {
+    background: linear-gradient(90deg, rgb(122 80 34 / 0.03), rgb(122 80 34 / 0) 70%);
+  }
+
+  .md-sheet .md-grid > .usual-line {
+    background-color: color-mix(in srgb, var(--floor) 70%, transparent);
+  }
+
+  /* 3. A smaller jump between a call and a quiet row. */
+  .md-quiet {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .md {
+    --hf: 17px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .md {
+    --hf: 19px;
+    --row-s: 60px;
+  }
+}
+
+@media (min-width: 1680px) {
+  .md {
+    --hf: 20px;
+    --wf: 17px;
+    --row-s: 64px;
+    --row-a: 56px;
+  }
+
+  .md-quiet {
+    font-size: 15px;
+  }
 }
