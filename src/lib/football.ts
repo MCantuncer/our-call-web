@@ -1,3 +1,5 @@
+import type { Kupon } from './kupons'
+
 /** What the football API serves for one match day. Arrays of three are always [home, draw, visitor]. */
 
 export type Trio = [number, number, number]
@@ -260,4 +262,22 @@ export interface MatchdayData {
   bold_record_2021_26?: BoldRow[]
   /** Missing from older files: then no match gets a "why not". */
   why_not_record_2014_26?: WhyNotRow[]
+  /** The day's Kupons and every frozen one before them (the odds job keeps them all, for the record). */
+  kupons?: Kupon[]
+  /** How Kupons made by today's rule did in the replay of every past matchday. */
+  kupon_record_2014_26?: KuponReplayRow[]
+}
+
+/** Kupons replayed on past matchdays: blind (2021-26) or older (2014-21) seasons. Percent, 0 to 100. */
+export interface KuponReplayRow {
+  target: number
+  era: 'blind' | 'older'
+  seasons: string
+  slips: number
+  landed: number
+  said: number
+  happened: number
+  /** Seasons where happened came out at or above said, of `of`. */
+  seasons_held: number
+  of: number
 }

@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest'
+import live from '../../e2e/fixtures/whynot-matchday.json'
+import type { MatchdayData } from './football'
+import {
+  KUPON_AGREE,
+  KUPON_MAX_LEGS,
+  bestKupon,
+  canLandTogether,
+  kickoffOf,
+  kuponBet,
+  kuponOf,
+  kuponRecord,
+  kuponState,
+  kuponsFor,
+  stampKupons,
+  type Kupon,
+  type KuponLeg,
+} from './kupons'
+import { viewsOf } from './views'
+
+const fresh = () => structuredClone(live) as unknown as MatchdayData
+const club = (name: string) => ({ name, short: name, crest: '' })
+
+let n = 0
+const leg = (ours: number, odds: number, extra: Partial<KuponLeg> = {}): KuponLeg => ({
+  match: `m${++n}`,
+  date: '2026-12-06',
+  kickoff_istanbul: '18:00',
+  kickoff_utc: '2026-12-06T15:00:00Z',
+  league: 'Premier League',
+  home: club('A'),
+  away: club('B'),
+  key: 'result-0',
+  kind: { group: 'result', side: 0 },
+  ours,
+  odds,
+  ...extra,
+})
+
+const product = (legs: KuponLeg[], f: (l: KuponLeg) => number) => legs.reduce((p, l) => p * f(l), 1)
+
+describe('the likeliest slip at a target', () => {
+  it('reaches the target with the likeliest legs, one a match', () => {
+    const a = leg(0.6, 1.5)
+    const b = leg(0.55, 1.7)
+    const c = leg(0.45, 2.1)
+    const d = leg(0.3, 3.0)
+    const slip = bestKupon([[a], [b], [c], [d]], 5)!
+    expect(product(slip, (l) => l.odds)).toBeGreaterThanOrEqual(5)
+    // the likeliest of every set of 2+ legs that reaches 5, by brute force
+    const all = [a, b, c, d]
+    let best = 0
+    for (let mask = 1; mask < 16; mask++) {
+      const set = all.filter((_, i) => mask & (1 << i))
+      if (set.length < 2 || product(set, (l) => l.odds) < 5) continue
+      best = Math.max(best, product(set, (l) => l.ours))
+    }
+    expect(product(slip, (l) => l.ours)).toBeCloseTo(best, 10)
+  })
+
+  it('takes one bet from a match, never two', () => {
+    const one = [leg(0.5, 2.2), leg(0.48, 2.3)]
+    one[1].match = one[0].match
+    const slip = bestKupon([one, [leg(0.4, 2.6)]], 5)!
+    expect(new Set(slip.map((l) => l.match)).size).toBe(slip.length)
+  })
+
+  it('needs at least two legs, even when one price alone reaches the target', () => {
+    const slip = bestKupon([[leg(0.2, 5.5)], [leg(0.7, 1.4)]], 5)!
+    expect(slip).toHaveLength(2)
+    expect(bestKupon([[leg(0.2, 5.5)]], 5)).toBeNull()
+  })
+
+  it('says none when the day cannot reach the target', () => {
+    const day = Array.from({ length: KUPON_MAX_LEGS + 2 }, () => [leg(0.8, 1.2)])
+    expect(bestKupon(day, 12)).toBeNull()
+  })
+})
+
+describe('legs both of us believe', () => {
+  it('offers a match’s boldest held belief that iddaa prices at most a little under ours, in line with the answer', () => {
+    const views = [...viewsOf(fresh()).values()]
+    let some = 0
+    for (const v of views) {
+      const b = kuponBet(v)
+      if (!b) continue
+      some++
+      expect(b.held).toBe(true)
+      expect(b.iddaa!).toBeGreaterThanOrEqual(b.ours - KUPON_AGREE - 1e-9)
+      for (const s of [v.answer.call, v.answer.whyNot]) if (s) expect(s.key === b.key || canLandTogether(s, b)).toBe(true)
+      for (const other of v.bets) {
+        const fits = other.held && other.iddaa !== null && other.iddaa >= other.ours - KUPON_AGREE - 1e-9
+        if (fits && other.times! > b.times! + 1e-9) {
+          // a bolder one was left out only because it goes against the match's own answer
+          expect([v.answer.call, v.answer.whyNot].some((s) => s && s.key !== other.key && !canLandTogether(s, other))).toBe(true)
+        }
+      }
+    }
+    expect(some).toBeGreaterThan(0)
+  })
+})
+
+describe('Kupons frozen at their first kickoff', () => {
+  it('makes a 5+ and a 12+ slip a day from the matches still to come', () => {
+    const data = fresh()
+    const at = data.generated_at ?? data.lines_as_of
+    const kupons = kuponsFor(viewsOf(data).values(), Date.parse(at), at)
+    expect(kupons.length).toBeGreaterThan(0)
+    for (const k of kupons) {
+      expect(k.odds).toBeGreaterThanOrEqual(k.target)
+      expect(k.legs.length).toBeGreaterThanOrEqual(2)
+      for (const l of k.legs) expect(kickoffOf(l)).toBeGreaterThan(Date.parse(at))
+    }
+  })
+
+  it('keeps a Kupon whose first leg kicked off and makes the others again', () => {
+    const data = fresh()
+    const at = Date.parse(data.generated_at ?? data.lines_as_of)
+    const started = kuponOf('2026-12-06', 5, [leg(0.5, 2.5, { kickoff_utc: new Date(at - 60_000).toISOString() }), leg(0.5, 2.1)], 'x')
+    const stale = kuponOf('2026-12-06', 12, [leg(0.3, 4, { kickoff_utc: new Date(at + 3_600_000).toISOString() }), leg(0.3, 4)], 'x')
+    data.kupons = [started, stale]
+    stampKupons(data)
+    expect(data.kupons).toContainEqual(started)
+    expect(data.kupons).not.toContainEqual(stale)
+    expect(data.kupons.filter((k) => k.day === '2026-12-06' && k.target === 5)).toHaveLength(1)
+  })
+})
+
+describe('where a Kupon stands', () => {
+  const now = Date.parse('2026-12-06T20:00:00Z')
+  const home = { ft: [2, 0] as [number, number], ht: [1, 0] as [number, number] }
+  const away = { ft: [0, 1] as [number, number], ht: [0, 0] as [number, number] }
+  const k = (legs: KuponLeg[]): Kupon => kuponOf('2026-12-06', 5, legs, 'x')
+
+  it('lands when every leg lands, is lost on the first leg out, live in between', () => {
+    expect(kuponState(k([leg(0.5, 2.5, { result: home }), leg(0.5, 2.1, { result: home })]), now)).toBe('landed')
+    expect(kuponState(k([leg(0.5, 2.5, { result: away }), leg(0.5, 2.1)]), now)).toBe('lost')
+    expect(kuponState(k([leg(0.5, 2.5, { result: home }), leg(0.5, 2.1)]), now)).toBe('live')
+    expect(kuponState(k([leg(0.5, 2.5, { kickoff_utc: '2026-12-07T15:00:00Z' }), leg(0.5, 2.1, { kickoff_utc: '2026-12-07T18:00:00Z' })]), now)).toBe('waiting')
+  })
+
+  it('keeps a running record per target: said vs happened over settled slips', () => {
+    const won = k([leg(0.5, 2.5, { result: home }), leg(0.4, 2.1, { result: home })])
+    const lost = k([leg(0.5, 2.5, { result: away }), leg(0.4, 2.1)])
+    const [five, twelve] = kuponRecord([won, lost], now)
+    expect(five).toMatchObject({ target: 5, settled: 2, landed: 1, happened: 50 })
+    expect(five.said).toBeCloseTo(20, 6)
+    expect(twelve.settled).toBe(0)
+  })
+})
