@@ -1649,3 +1649,82 @@
     align-self: center;
   }
 }
+
+/* ---------- after the whistle: what happened on each call ---------- */
+/* What happened, at the call's end: the same green dot and coral cross as on the line, in one column down the day. */
+.md-out {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 8px;
+  vertical-align: -1px;
+}
+
+/* Phone: on a day with results every call keeps a slot for the mark at its end, so the figures still stand in
+   columns and nothing touches the screen's edge. */
+@media (max-width: 899px) {
+  .md-has-results .md-call .md-ours {
+    position: relative;
+    width: calc(2.95em + 18px);
+    padding-right: 18px;
+  }
+
+  .md-has-results .md-ch .md-ours {
+    width: calc(var(--hf) * 2.95 + 18px);
+    padding-right: 18px;
+  }
+}
+
+.md-call .md-out {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0;
+}
+
+.md-out-landed::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.md-out-missed {
+  color: var(--bad);
+}
+
+.md-out-missed svg {
+  display: block;
+}
+
+/* A call that missed steps back to the second ink; one that landed keeps its light. */
+.md-call-missed .md-bet,
+.md-call-missed .md-bet b,
+.md-call-missed .md-odds {
+  color: var(--text-2);
+}
+
+/* Wide: the mark hangs just past ours, in the gap before the next column, so the figures keep their slots. */
+@media (min-width: 900px) {
+  .md-ours {
+    position: relative;
+  }
+
+  .md-call .md-out {
+    right: auto;
+    left: calc(100% + 8px);
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+  }
+
+  .md-call-air .md-out {
+    left: auto;
+    right: 2px;
+  }
+}
+
