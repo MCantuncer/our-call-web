@@ -122,12 +122,16 @@ function Teams({
           <span className="md-team-name">{club.short}</span>
           {score ? (
             <b className="md-team-score num" aria-hidden="true">
-              {half ? <small className="md-ht">{half[i]}</small> : null}
               {score[i]}
             </b>
           ) : null}
         </span>
       ))}
+      {half ? (
+        <small className="md-pair-ht num" aria-hidden="true">
+          {half[0]}–{half[1]}
+        </small>
+      ) : null}
       </span>
       {tail}
     </span>
