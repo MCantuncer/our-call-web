@@ -328,6 +328,7 @@ export function Matchday({
             key={l.league}
             type="button"
             aria-pressed={pickedLeague === l.league}
+            title={l.country ? `${l.league}, ${l.country}` : undefined}
             onClick={() => setLeague(l.league)}
           >
             {l.league} <span className="num">{l.count}</span>
