@@ -1,0 +1,52 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import type { MatchdayData } from '../../lib/football'
+import { kuponOf, legOf } from '../../lib/kupons'
+import { SAMPLE, SAMPLE_NOW } from '../../lib/sample'
+import { viewsOf } from '../../lib/views'
+import { Matchday } from './Matchday'
+
+// The sample's Saturday, before its kickoffs, with two made-up Kupons: one leg is a match's shown Solid, one is another bet of its match.
+function withKupons() {
+  const data = structuredClone(SAMPLE) as MatchdayData
+  // The sample has every result in; the Kupon is made before them.
+  for (const m of data.matches) delete m.result
+  const views = viewsOf(data)
+  const day = [...views.values()].filter((v) => v.match.date === '2026-11-28' && Date.parse(`${v.match.date}T${v.match.kickoff_istanbul}:00+03:00`) > SAMPLE_NOW)
+  const called = day.find((v) => v.answer.call)!
+  const other = day.find((v) => v !== called)!
+  const otherBet = other.bets.find((b) => b.key !== other.answer.call?.key && b.key !== other.answer.whyNot?.key && b.odds > 1.5)!
+  const legs = [legOf(called.match, called.answer.call!), legOf(other.match, otherBet)]
+  data.kupons = [kuponOf('2026-11-28', 5, legs, '2026-11-28T08:00:00Z'), kuponOf('2026-11-28', 12, legs.slice(0, 1).concat(legs[1]), '2026-11-28T08:00:00Z')]
+  return { data, views: viewsOf(data), called, other }
+}
+
+describe('Kupons on Matchday', () => {
+  it('shows two stubs, the 5+ sheet open before the first kickoff', () => {
+    const { data, views } = withKupons()
+    render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+    const five = screen.getByRole('button', { name: /^Kupon 5\+/ })
+    expect(five).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: /^Kupon 12\+/ })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(five)
+    expect(five).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it("puts the figure on a shown call the Kupon holds, and gives any other leg its own line", () => {
+    const { data, views, called, other } = withKupons()
+    render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+    const solid = screen.getAllByLabelText(/^Solid: .*, in Kupon 5\+ and 12\+$/)
+    expect(solid.length).toBe(1)
+    expect(within(solid[0]).getByText('5+')).toHaveClass('kp-fig')
+    const own = screen.getByLabelText(/^Kupon leg: .*, in Kupon 5\+ and 12\+$/)
+    expect(own).toHaveClass('md-call-kp')
+    expect(own.closest('li')).toHaveClass('md-row-kp')
+    expect(called.match.id).not.toBe(other.match.id)
+  })
+
+  it('draws nothing for a file without Kupons', () => {
+    render(<Matchday data={SAMPLE} views={viewsOf(SAMPLE)} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+    expect(screen.queryByRole('region', { name: 'Kupon' })).toBeNull()
+    expect(document.querySelector('.md-call-kp')).toBeNull()
+  })
+})
