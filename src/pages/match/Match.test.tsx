@@ -37,8 +37,12 @@ describe('Match', () => {
     expect(within(call).getByLabelText(/believed this boldly: said 58\.1%, happened 58\.9% in 842 matches/)).toBeInTheDocument()
   })
 
-  it("says the price is too short when iddaa believes our boldest belief more than we do", () => {
-    show('everton-liverpool')
+  it('keeps a frozen "price too short" from before calls stopped minding the price', () => {
+    const data = structuredClone(SAMPLE)
+    data.matches.find((x) => x.id === 'everton-liverpool')!.call = {
+      call: null, why_not: null, nearest: 'result-2', short: true, at: '2026-12-04T16:50:00+00:00',
+    }
+    render(<Match view={viewsOf(data).get('everton-liverpool')!} linesAsOf={SAMPLE.lines_as_of} source="iddaa" timeZone="Europe/Istanbul" />)
     const call = screen.getByRole('region', { name: 'Our call' })
     expect(call).toHaveTextContent('No call · price too short')
     expect(call).toHaveTextContent('43%ours')
