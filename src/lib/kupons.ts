@@ -257,3 +257,32 @@ export function kuponRecord(kupons: readonly Kupon[], now: number): KuponRecord[
     }
   })
 }
+
+/** Where one leg stands: to come, kicked off with no result yet, landed or lost. */
+export type LegState = 'wait' | 'live' | 'in' | 'out'
+
+/** A leg's state. `result` is its match's result when the leg itself has none yet (the file's newer copy). */
+export function legState(leg: KuponLeg, now: number, result?: { ft: Score; ht: Score }): LegState {
+  const r = leg.result ?? result
+  if (r) return landed(leg.kind, r) ? 'in' : 'out'
+  return kickoffOf(leg) <= now ? 'live' : 'wait'
+}
+
+/** A Kupon as the slip draws it: each leg's state, the slip's, and where a lost slip tears (the first leg out). */
+export interface KuponView {
+  kupon: Kupon
+  legs: { leg: KuponLeg; state: LegState }[]
+  state: KuponState
+  /** Index of the leg that lost it, in kickoff order; -1 unless lost. */
+  lostAt: number
+  /** The first kickoff, when the slip locks. */
+  locks: number
+}
+
+export function kuponView(k: Kupon, now: number, resultOf: (match: string) => { ft: Score; ht: Score } | undefined = () => undefined): KuponView {
+  const legs = k.legs.map((leg) => ({ leg, state: legState(leg, now, resultOf(leg.match)) }))
+  const lostAt = legs.findIndex((l) => l.state === 'out')
+  const state: KuponState =
+    lostAt >= 0 ? 'lost' : legs.every((l) => l.state === 'in') ? 'landed' : kuponStarted(k, now) ? 'live' : 'waiting'
+  return { kupon: k, legs, state, lostAt, locks: Math.min(...k.legs.map(kickoffOf)) }
+}
