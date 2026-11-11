@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'down'
 }
 
 // The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
@@ -22,12 +22,30 @@ const FILES = {
   whynot: new URL('./fixtures/whynot-matchday.json', import.meta.url),
   // Friday 4 Dec 2026 played: each match frozen as it was before kickoff, with its stamped call and both halves.
   played: new URL('./fixtures/played-matchday.json', import.meta.url),
+  // The odds run of 5 Dec 2026 12:15 UTC, the first with the day's Kupons, plus the Kupon replay record.
+  kupon: new URL('./fixtures/kupon-matchday.json', import.meta.url),
+}
+// The same run later that evening. These results are made up, to show each slip state: the 5+ live with two legs in,
+// the 12+ lost on Man Utd's handicap and torn across under it.
+const KUPON_RESULTS: Record<string, { ft: [number, number]; ht: [number, number] }> = {
+  'leeds-ipswich': { ft: [2, 0], ht: [1, 0] },
+  'aston-villa-palace': { ft: [2, 1], ht: [1, 1] },
+  'man-utd-coventry': { ft: [1, 0], ht: [0, 0] },
+  'forest-brighton': { ft: [1, 1], ht: [0, 1] },
+  'sparta-nec': { ft: [0, 2], ht: [0, 1] },
+}
+function kuponPlayed() {
+  const data = JSON.parse(readFileSync(FILES.kupon, 'utf8')) as { matches: { id: string; result?: unknown }[] }
+  for (const m of data.matches) if (KUPON_RESULTS[m.id]) m.result = KUPON_RESULTS[m.id]
+  return data
 }
 const NOW = {
   sample: '2026-11-28T08:40:00Z',
   live: '2026-12-04T13:28:00Z',
   whynot: '2026-12-04T22:56:00Z',
   played: '2026-12-05T06:00:00Z',
+  kupon: '2026-12-05T12:20:00Z',
+  kuponPlayed: '2026-12-05T20:10:00Z',
 }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
@@ -110,7 +128,9 @@ for (const spec of pages) {
     await page.route('**/api/matchday', (route) =>
       data === 'down'
         ? route.fulfill({ status: 503, json: { error: 'data token not configured' } })
-        : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
+        : data === 'kuponPlayed'
+          ? route.fulfill({ json: kuponPlayed() })
+          : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
     )
     await page.clock.setFixedTime(new Date(NOW[data === 'down' ? 'sample' : data]))
     await page.goto(spec.path)
