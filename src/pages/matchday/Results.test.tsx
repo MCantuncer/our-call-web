@@ -13,9 +13,9 @@ describe('Results', () => {
     show()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Results')
     expect(screen.getByText(/^Sat 28 – Mon 30 Nov/)).toHaveTextContent('Sat 28 – Mon 30 Nov · all 34 played')
-    expect(screen.getByText('happened').previousSibling).toHaveTextContent('10 / 19')
-    expect(screen.getByText('we said').previousSibling).toHaveTextContent('7.3')
-    expect(screen.getByText(/back from/).previousSibling).toHaveTextContent('24.23')
+    expect(screen.getByText('happened').previousSibling).toHaveTextContent('11 / 21')
+    expect(screen.getByText('we said').previousSibling).toHaveTextContent('8.1')
+    expect(screen.getByText(/back from/).previousSibling).toHaveTextContent('26.28')
   })
 
   it('opens on the latest day, without Now', () => {
