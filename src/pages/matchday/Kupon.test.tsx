@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { MatchdayData } from '../../lib/football'
 import { kuponOf, legOf } from '../../lib/kupons'
 import { SAMPLE, SAMPLE_NOW } from '../../lib/sample'
@@ -22,6 +22,9 @@ function withKupons() {
 }
 
 describe('Kupons on Matchday', () => {
+  // A sheet you fold stays folded for that day: each test starts fresh.
+  beforeEach(() => sessionStorage.clear())
+
   it('shows two stubs, the 5+ sheet open before the first kickoff', () => {
     const { data, views } = withKupons()
     render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
@@ -42,6 +45,21 @@ describe('Kupons on Matchday', () => {
     expect(own).toHaveClass('md-call-kp')
     expect(own.closest('li')).toHaveClass('md-row-kp')
     expect(called.match.id).not.toBe(other.match.id)
+  })
+
+  it('lights a leg and its row together, from either side', () => {
+    const { data, views, other } = withKupons()
+    render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+    const sheet = screen.getAllByRole('region', { name: 'Kupon' })[0]
+    const leg = within(sheet).getAllByRole('link').find((a) => a.getAttribute('href')?.endsWith(other.match.id))!
+    const row = screen.getByLabelText(/^Kupon leg: /).closest('li')!
+    fireEvent.focus(leg)
+    expect(row).toHaveClass('kp-lit')
+    expect(leg).toHaveClass('kp-lit')
+    fireEvent.blur(leg)
+    expect(row).not.toHaveClass('kp-lit')
+    fireEvent.focus(within(row).getAllByRole('link')[0])
+    expect(leg).toHaveClass('kp-lit')
   })
 
   it('draws nothing for a file without Kupons', () => {

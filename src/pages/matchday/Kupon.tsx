@@ -18,6 +18,16 @@ import './Kupon.css'
  */
 
 const pct = (x: number) => Math.round(x * 100)
+const WIDE = '(min-width: 1280px)'
+
+/** Pointing links between a slip and the board: the leg and its row light together. */
+export interface Pointing {
+  /** The match lit now, from either side. */
+  lit: string | null
+  onLight: (match: string | null) => void
+  /** Wide screens: show the leg's match in the pane. */
+  onPick?: (match: string) => void
+}
 const OPEN_KEY = 'kp-open-'
 const STATE_WORD: Record<LegState, string> = { wait: 'to come', live: 'kicked off', in: 'landed', out: 'lost' }
 
@@ -101,6 +111,7 @@ interface SlipProps {
   record?: KuponReplayRow
   timeZone?: string
   id: string
+  point?: Pointing
 }
 
 function Leg({
@@ -110,6 +121,7 @@ function Leg({
   other,
   views,
   timeZone,
+  point,
 }: {
   leg: KuponLeg
   state: LegState
@@ -117,6 +129,7 @@ function Leg({
   other?: Kupon
   views: Map<string, MatchView>
   timeZone?: string
+  point?: Pointing
 }) {
   const { codes } = useNotation()
   const view = views.get(leg.match)
@@ -130,7 +143,24 @@ function Leg({
   const label = `${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short} ${ko}, iddaa ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%, ${STATE_WORD[state]}${score ? `, ${score}` : ''}${shared ? `, also in Kupon ${other?.target}+` : ''}`
   return (
     <li>
-      <a className="kp-leg" href={matchHref(leg.match)} aria-label={label}>
+      <a
+        className={point?.lit === leg.match ? 'kp-leg kp-lit' : 'kp-leg'}
+        href={matchHref(leg.match)}
+        aria-label={label}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') point?.onLight(leg.match)
+        }}
+        onPointerLeave={() => point?.onLight(null)}
+        onFocus={() => point?.onLight(leg.match)}
+        onBlur={() => point?.onLight(null)}
+        onClick={(e) => {
+          // Wide screens: the leg's match opens in the pane beside its row; elsewhere the link opens the match.
+          if (point?.onPick && window.matchMedia?.(WIDE).matches) {
+            e.preventDefault()
+            point.onPick(leg.match)
+          }
+        }}
+      >
         <span className="kp-leg-m">
           <b>{result ? 'FT' : ko}</b>
           <Crest club={leg.home} size={16} />
@@ -157,7 +187,7 @@ function Leg({
   )
 }
 
-function Sheet({ view, other, views, record, timeZone, id }: SlipProps) {
+function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
   const k = view.kupon
   const line =
     view.state === 'landed' ? (
@@ -188,7 +218,16 @@ function Sheet({ view, other, views, record, timeZone, id }: SlipProps) {
     )
   const legs = (from: number, to?: number) =>
     view.legs.slice(from, to).map(({ leg, state }, j) => (
-      <Leg key={leg.match} leg={leg} state={state} i={from + j} other={other} views={views} timeZone={timeZone} />
+      <Leg
+        key={leg.match}
+        leg={leg}
+        state={state}
+        i={from + j}
+        other={other}
+        views={views}
+        timeZone={timeZone}
+        point={point}
+      />
     ))
   const rec = record ? (
     <p className="kp-rec">
@@ -285,6 +324,7 @@ interface KuponsProps {
   day: string
   record?: readonly KuponReplayRow[]
   timeZone?: string
+  point?: Pointing
 }
 
 function viewsOfDay(kupons: readonly Kupon[], views: Map<string, MatchView>, now: number) {
@@ -324,7 +364,7 @@ function readOpen(day: string): string | null {
 }
 
 /** Phones and narrow screens: two stubs under the day strip; one opens its sheet. Open before the first kickoff. */
-export function KuponStubs({ kupons, views, now, day, record, timeZone }: KuponsProps) {
+export function KuponStubs({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
   const list = viewsOfDay(kupons, views, now)
   const saved = readOpen(day)
   const [pick, setPick] = useState<{ day: string; open: number | null } | null>(null)
@@ -369,6 +409,7 @@ export function KuponStubs({ kupons, views, now, day, record, timeZone }: Kupons
           record={recordOf(record, shown.kupon.target)}
           timeZone={timeZone}
           id={`kp-sheet-${shown.kupon.target}`}
+          point={point}
         />
       ) : null}
     </section>
@@ -376,7 +417,7 @@ export function KuponStubs({ kupons, views, now, day, record, timeZone }: Kupons
 }
 
 /** The desktop pane: both slips side by side, whole, above the pointed match. */
-export function KuponSlips({ kupons, views, now, day, record, timeZone }: KuponsProps) {
+export function KuponSlips({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
   const list = viewsOfDay(kupons, views, now)
   if (!list.length)
     return (
@@ -398,6 +439,7 @@ export function KuponSlips({ kupons, views, now, day, record, timeZone }: Kupons
             record={recordOf(record, v.kupon.target)}
             timeZone={timeZone}
             id={`kp-desk-${v.kupon.target}`}
+            point={point}
           />
         </div>
       ))}

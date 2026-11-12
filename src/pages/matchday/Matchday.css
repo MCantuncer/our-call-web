@@ -1758,7 +1758,33 @@
   margin-left: 0;
 }
 
+/* Pointing a Kupon leg lights its row, and pointing the row lights its leg: lamp light and a short gold edge. */
+.md-row.kp-lit {
+  background: rgb(var(--lamp) / 0.06);
+}
+
+:root[data-theme='light'] .md-row.kp-lit {
+  background: var(--surface);
+}
+
+.md-row.kp-lit::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  bottom: -1px;
+  width: 3px;
+  background: var(--gold);
+}
+
 @media (min-width: 900px) {
+  /* The edge faces the slips, on the pane's side. */
+  .md-row.kp-lit::after {
+    left: auto;
+    right: -1px;
+    box-shadow: none;
+  }
+
   /* The leg line: a second row of the Solid's three cells, a size down. */
   .md-call-kp {
     grid-column: sb / wb;
