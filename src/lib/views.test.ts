@@ -3,7 +3,12 @@ import sample from '../data/sample-matchday.json'
 import type { MatchdayData } from './football'
 import { stampCalls, stampOf, viewsOf } from './views'
 
-const fresh = () => structuredClone(sample) as unknown as MatchdayData
+/** The sample with its morning stamps taken off, so each test starts from a file nobody has judged yet. */
+const fresh = () => {
+  const data = structuredClone(sample) as unknown as MatchdayData
+  for (const m of data.matches) delete m.call
+  return data
+}
 
 describe('calls frozen at kickoff', () => {
   it('stamps every unstamped match with the answer judged now', () => {
