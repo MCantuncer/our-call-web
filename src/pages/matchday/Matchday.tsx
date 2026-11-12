@@ -687,7 +687,7 @@ export function Matchday({
 
       {kuponProps ? (
         <div className="kp-phone">
-          <KuponStubs {...kuponProps} />
+          <KuponStubs key={day.date} {...kuponProps} />
         </div>
       ) : null}
 
@@ -770,7 +770,7 @@ export function Matchday({
       )}
       </div>
       {pickedView && shown.length ? (
-        <Pane view={pickedView} settled={settled} timeZone={timeZone} top={kuponProps ? <KuponSlips {...kuponProps} /> : null} />
+        <Pane view={pickedView} settled={settled} timeZone={timeZone} top={kuponProps ? <KuponSlips key={day.date} {...kuponProps} /> : null} />
       ) : null}
     </div>
   )
