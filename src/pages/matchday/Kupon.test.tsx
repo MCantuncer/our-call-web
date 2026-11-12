@@ -62,6 +62,20 @@ describe('Kupons on Matchday', () => {
     expect(leg).toHaveClass('kp-lit')
   })
 
+  it('tears the slip off the pad once, when its first leg kicks off with the page open, and keeps it open', () => {
+    const { data, views } = withKupons()
+    const first = Math.min(...data.kupons!.flatMap((k) => k.legs.map((l) => Date.parse(`${l.date}T${l.kickoff_istanbul}:00+03:00`))))
+    const at = (now: number) => <Matchday data={data} views={views} now={now} timeZone="Europe/Istanbul" />
+    const { rerender } = render(at(SAMPLE_NOW))
+    const sheet = () => document.querySelector('.kp .kp-sheet')
+    expect(sheet()).not.toHaveClass('kp-tearing')
+    expect(document.querySelector('.kp-pad')).not.toBeNull()
+    rerender(at(first + 60_000))
+    expect(sheet()).toHaveClass('kp-tearing')
+    expect(document.querySelector('.kp')).toHaveClass('kp-torn')
+    expect(document.querySelector('.kp .kp-pad')).toBeNull()
+  })
+
   it('draws nothing for a file without Kupons', () => {
     render(<Matchday data={SAMPLE} views={viewsOf(SAMPLE)} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
     expect(screen.queryByRole('region', { name: 'Kupon' })).toBeNull()
