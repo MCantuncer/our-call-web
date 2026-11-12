@@ -343,10 +343,12 @@ describe('why not', () => {
     expect(backsUp(byKey(bets, 'score-2-0'), byKey(bets, 'goals-o1.5'))).toBe(true)
   })
 
-  it('obeys the short price like any call', () => {
+  it('never minds iddaa\'s price, like any call', () => {
     const m = awayLate()
-    m.odds.htft = { ...m.odds.htft, '0/2': 2 } // iddaa: 1/2 over 1.8 = 28%, above our 18%
-    expect(callOf(betsOf(m, noRecord, bolds, whyNots)).whyNot).toBeNull()
+    m.odds.htft = { ...m.odds.htft, '0/2': 2 } // iddaa: 1/2 over 1.8 = 28%, above our 20%
+    const answer = callOf(betsOf(m, noRecord, bolds, whyNots))
+    expect(answer.whyNot?.key).toBe('htft-0/2')
+    expect(answer.whyNot?.outBelieved).toBe(true)
   })
 })
 

@@ -409,7 +409,7 @@ function judge(key: string, kind: BetKind, ours: number, odds: number, usual: nu
     outBelieved,
     isCall: held,
     whyNot,
-    isWhyNot: whyNot !== null && whyNotHeld(whyNot) && !outBelieved,
+    isWhyNot: whyNot !== null && whyNotHeld(whyNot), // any price, like calls (Can, 2026-12-05)
   }
 }
 
