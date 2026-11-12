@@ -121,7 +121,7 @@ describe('Why we say it', () => {
   })
 
   it('lofts the why not off the Solid without a sentence about it', () => {
-    const why = card('spurs-arsenal')
+    const why = card('monza-como')
     expect(why).toHaveTextContent(/Why not, played off it/)
     expect(why).not.toHaveTextContent(/Sharper/)
   })
