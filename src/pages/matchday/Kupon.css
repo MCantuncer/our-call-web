@@ -607,6 +607,31 @@
   color: var(--gold-text);
 }
 
+/* Taken off by a later run: kept for the day, struck by the pen, in ink-2 (passes AA), never faded. */
+.kp-was .kp-leg-b,
+.kp-was .kp-odds,
+.kp-was .kp-ours {
+  color: var(--kp-ink-2);
+  font-weight: 550;
+}
+
+.kp-was .kp-strike {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  align-self: center;
+  width: 100%;
+  height: 12px;
+  margin-top: 3px;
+  z-index: 1;
+}
+
+.kp-was .kp-strike path {
+  fill: none;
+  stroke: var(--kp-ink);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
 /* Leg marks: shape first, colour second. Ring = to come, half-filled = live, dot = landed, cross = lost. */
 .mk-ring {
   fill: none;
@@ -874,7 +899,8 @@
     animation-delay: calc(700ms + var(--i) * 90ms);
   }
 
-  .kp-line-end .pen path {
+  .kp-line-end .pen path,
+  .kp-was .kp-strike path {
     stroke-dasharray: 1;
     animation: kp-draw 0.4s var(--stroke) 1.14s both;
   }
