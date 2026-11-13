@@ -53,6 +53,14 @@ export interface Kupon {
   chance: number
   /** The run that made it. */
   at: string
+  /** Legs an earlier run had on this slip that a later run swapped out before the first kickoff, with that run. */
+  dropped?: DroppedLeg[]
+}
+
+export interface DroppedLeg {
+  leg: KuponLeg
+  /** The run whose slip still had it. */
+  at: string
 }
 
 export type KuponState = 'waiting' | 'live' | 'landed' | 'lost'
@@ -209,12 +217,35 @@ export function kuponsFor(views: Iterable<MatchView>, now: number, at: string): 
 export function stampKupons(data: MatchdayData): number {
   const at = data.generated_at ?? data.lines_as_of
   const now = Date.parse(at)
-  const kept = (data.kupons ?? []).filter((k) => kuponStarted(k, now))
-  const made = kuponsFor(viewsOf(data).values(), now, at).filter(
-    (k) => !kept.some((x) => x.day === k.day && x.target === k.target),
-  )
+  const before = data.kupons ?? []
+  const kept = before.filter((k) => kuponStarted(k, now))
+  const made = kuponsFor(viewsOf(data).values(), now, at)
+    .filter((k) => !kept.some((x) => x.day === k.day && x.target === k.target))
+    .map((k) => {
+      const last = before.find((x) => x.day === k.day && x.target === k.target && !kuponStarted(x, now))
+      const dropped = last ? droppedSince(last, k) : []
+      return dropped.length ? { ...k, dropped } : k
+    })
   data.kupons = [...kept, ...made].sort((a, b) => a.day.localeCompare(b.day) || a.target - b.target)
   return made.length
+}
+
+const sameLeg = (a: KuponLeg, b: KuponLeg) => a.match === b.match && a.key === b.key
+
+/**
+ * The legs the last run's slip had (and any it had already dropped) that the new slip no longer holds, in kickoff
+ * order. A leg the new slip takes back is no longer dropped; a leg dropped twice keeps its latest run.
+ */
+export function droppedSince(last: Kupon, next: Kupon): DroppedLeg[] {
+  const all = [...(last.dropped ?? []), ...last.legs.map((leg) => ({ leg, at: last.at }))]
+  const out: DroppedLeg[] = []
+  for (const d of all) {
+    if (next.legs.some((l) => sameLeg(l, d.leg))) continue
+    const i = out.findIndex((x) => sameLeg(x.leg, d.leg))
+    if (i >= 0) out[i] = d
+    else out.push(d)
+  }
+  return out.sort((a, b) => kickoffOf(a.leg) - kickoffOf(b.leg))
 }
 
 /** Where a Kupon stands: every leg in = landed, one leg out = lost (no need to wait for the rest). */

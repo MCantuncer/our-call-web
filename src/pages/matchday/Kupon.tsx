@@ -4,7 +4,7 @@ import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
 import { betWords } from '../../lib/betWords'
 import type { KuponReplayRow, Match } from '../../lib/football'
-import { kickoffOf, kuponView, type Kupon, type KuponLeg, type KuponView, type LegState } from '../../lib/kupons'
+import { kickoffOf, kuponView, type DroppedLeg, type Kupon, type KuponLeg, type KuponView, type LegState } from '../../lib/kupons'
 import { clockOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { matchHref } from '../../lib/route'
@@ -187,6 +187,48 @@ function Leg({
   )
 }
 
+/** A leg an earlier run had on this slip, struck by the pen: kept for the day, so a change never goes unseen. */
+function Was({ dropped, views, timeZone }: { dropped: DroppedLeg; views: Map<string, MatchView>; timeZone?: string }) {
+  const { codes } = useNotation()
+  const { leg, at } = dropped
+  const view = views.get(leg.match)
+  const match = view?.match ?? (leg as unknown as Match)
+  const grid = view?.match.ours.score_grid_home_rows_away_cols_0to4 ?? [[0]]
+  const run = clockOf(Date.parse(at), timeZone)
+  return (
+    <li className="kp-was">
+      <div
+        className="kp-leg"
+        role="group"
+        aria-label={`Taken off after the ${run} run: ${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short}, ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%`}
+      >
+        <span className="kp-leg-m">
+          <b>{clockOf(kickoffOf(leg), timeZone)}</b>
+          <Crest club={leg.home} size={16} />
+          <span className="kp-club">{leg.home.short}</span>
+          <span className="kp-dash">–</span>
+          <Crest club={leg.away} size={16} />
+          <span className="kp-club">{leg.away.short}</span>
+        </span>
+        <span className="kp-leg-b">
+          <BetGlyph kind={leg.kind} grid={grid} size={18} />
+          <span>
+            <BetName kind={leg.kind} match={match} />
+          </span>
+        </span>
+        <span className="kp-odds num">{leg.odds.toFixed(2)}</span>
+        <span className="kp-ours num">
+          {pct(leg.ours)}
+          <span className="md-pc">%</span>
+        </span>
+        <svg className="pen kp-strike" viewBox="0 0 246 12" preserveAspectRatio="none" aria-hidden="true">
+          <path pathLength={1} d="M1,8.5 C72,6.6 168,5 245,3" />
+        </svg>
+      </div>
+    </li>
+  )
+}
+
 /** True for a moment after the slip leaves the pad with the page open, so the tear plays once and only then. */
 function useTearing(state: KuponView['state']): boolean {
   const was = useRef(state)
@@ -232,19 +274,29 @@ function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
         locks <b className="num">{clockOf(view.locks, timeZone)}</b>
       </p>
     )
+  // The legs and any the slip dropped, in kickoff order; a dropped leg stands just before what came after it.
+  const rows: ({ was: DroppedLeg } | { i: number })[] = view.legs.map((_, i) => ({ i }))
+  for (const d of k.dropped ?? []) {
+    const at = rows.findIndex((r) => 'i' in r && kickoffOf(view.legs[r.i].leg) > kickoffOf(d.leg))
+    rows.splice(at < 0 ? rows.length : at, 0, { was: d })
+  }
   const legs = (from: number, to?: number) =>
-    view.legs.slice(from, to).map(({ leg, state }, j) => (
-      <Leg
-        key={leg.match}
-        leg={leg}
-        state={state}
-        i={from + j}
-        other={other}
-        views={views}
-        timeZone={timeZone}
-        point={point}
-      />
-    ))
+    rows.slice(from, to).map((r) => {
+      if ('was' in r) return <Was key={`was-${r.was.leg.match}-${r.was.leg.key}`} dropped={r.was} views={views} timeZone={timeZone} />
+      const { leg, state } = view.legs[r.i]
+      return (
+        <Leg
+          key={leg.match}
+          leg={leg}
+          state={state}
+          i={r.i}
+          other={other}
+          views={views}
+          timeZone={timeZone}
+          point={point}
+        />
+      )
+    })
   const rec = record ? (
     <p className="kp-rec">
       <span>
@@ -259,7 +311,7 @@ function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
     </p>
   ) : null
   if (view.state === 'lost') {
-    const cut = view.lostAt + 1
+    const cut = rows.findIndex((r) => 'i' in r && r.i === view.lostAt) + 1
     return (
       <div className={`kp-sheet kp-split${tearing ? ' kp-tearing' : ''}`} id={id}>
         <div className="kp-piece kp-piece-top">
@@ -267,7 +319,7 @@ function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
           <ul className="kp-legs">{legs(0, cut)}</ul>
         </div>
         <div className="kp-piece kp-piece-rest">
-          {cut < view.legs.length ? <ul className="kp-legs">{legs(cut)}</ul> : null}
+          {cut < rows.length ? <ul className="kp-legs">{legs(cut)}</ul> : null}
           {rec}
         </div>
       </div>
