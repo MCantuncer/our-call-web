@@ -191,6 +191,7 @@ describe('a call is a bold belief', () => {
     const short = byKey(betsOf(m, noRecord, bolds), 'result-0')
     expect(short.outBelieved).toBe(true)
     expect(short.isCall).toBe(true)
+    m.odds.ft = [1.25, 4, 6] // iddaa believes it more, still 1.22+: the Solid
     expect(callOf(betsOf(m, noRecord, bolds))).toMatchObject({ call: { key: 'result-0' }, short: false })
     m.odds.ft = [9, 4, 6] // a long price never makes a call on its own
     expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(true)
@@ -263,16 +264,21 @@ describe('callOf', () => {
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('htft-1/1')
   })
 
-  it('makes no Solid call under 60% or at 75% and above, whatever iddaa pays', () => {
+  it('makes no Solid call under 50%, at 75% and above, or priced under 1.22', () => {
     const m = quietMatch()
-    m.usual!.ft = [0.43, 0.26, 0.31]
-    m.ours.ft = [0.59, 0.2, 0.21] // held bold, 1.37 times, but under 60%
+    m.usual!.ft = [0.36, 0.3, 0.34]
+    m.ours.ft = [0.49, 0.26, 0.25] // held bold, 1.36 times, but under 50%
     expect(callOf(betsOf(m, noRecord, bolds)).call).toBeNull()
+    m.usual!.ft = [0.43, 0.26, 0.31]
     m.ours.ft = [0.75, 0.13, 0.12] // held bold, 1.74 times, but 75%
     expect(callOf(betsOf(m, noRecord, bolds)).call).toBeNull()
     m.ours.ft = [0.74, 0.13, 0.13]
-    m.odds.ft = [1.15, 7, 12] // iddaa's price is shorter than our chance: still the call
+    m.odds.ft = [1.22, 7, 12]
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('result-0')
+    m.odds.ft = [1.21, 7, 12] // a 10-year-old's pick: never shown as a Solid
+    const answer = callOf(betsOf(m, noRecord, bolds))
+    expect(answer.call).toBeNull()
+    expect(answer.short).toBe(false)
   })
 
   it('returns nothing for a match with no offered bets', () => {
