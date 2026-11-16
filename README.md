@@ -21,7 +21,7 @@
 
 ## 🎯 Overview
 
-Our Call starts with football. For every match it shows our chance for each bet (1 / 0 / 2, exact score, halves, HT/FT, totals) next to how often it usually happens in that league and iddaa's price. A call is a bold belief of ours: at least 1.3 times the league's usual rate, at least 25%, and of a kind our bold beliefs held up on in the blind record. Of those, the call (the Solid) is the one we are surest of from 60% up to 75%: blind 2021-26 about 1,100 a season, said 68% happened 71%. iddaa's price never makes or breaks a call. When nothing passes, the match says **No call** and shows our likeliest result.
+Our Call starts with football. For every match it shows our chance for each bet (1 / 0 / 2, exact score, halves, HT/FT, totals) next to how often it usually happens in that league and iddaa's price. A call is a bold belief of ours: at least 1.3 times the league's usual rate, at least 25%, and of a kind our bold beliefs held up on in the blind record. Of those, the call (the Solid) is the one we are surest of from 50% up to 75% that iddaa prices 1.22 or more (nothing a 10-year-old would pick); the record it stands on counts only bets priced 1.22+: blind 2021-26 about 1,220 a season, said 59% happened 62%. When nothing passes, the match says **No call** and shows our likeliest result.
 
 The record sits one tap away from everywhere, always as **said X%, happened Y%**, including the bands where we are off.
 
