@@ -96,6 +96,8 @@ export const LEAGUE_ORDER = [
   'Scottish Premiership',
   'Greek Super League',
   'Championship',
+  'League One',
+  'National League',
 ]
 
 export function leaguesOf(matches: readonly Match[]): { league: string; country?: string; count: number }[] {
