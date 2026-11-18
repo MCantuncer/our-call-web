@@ -102,4 +102,14 @@ describe('leaguesOf', () => {
     ])
     expect(ls.map((x) => x.league)).toEqual(['Championship', 'League One', 'National League'])
   })
+
+  it('puts the new top flights before the second tiers, and those after the English ones', () => {
+    const ls = leaguesOf([
+      m('a', '2026-12-06', '15:00', 'Eerste Divisie'),
+      m('b', '2026-12-06', '15:00', 'Championship'),
+      m('c', '2026-12-06', '15:00', 'TFF 1. Lig'),
+      m('d', '2026-12-06', '15:00', 'Liga MX'),
+    ])
+    expect(ls.map((x) => x.league)).toEqual(['Liga MX', 'TFF 1. Lig', 'Championship', 'Eerste Divisie'])
+  })
 })
