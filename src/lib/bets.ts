@@ -12,6 +12,7 @@ import {
   type HtFt,
   type TeamLine,
   type Match,
+  type PlotTwistRecord,
   type RecordRow,
   type Score,
   type WhyNotRow,
@@ -51,6 +52,15 @@ export const WHY_NOT_USUAL = 0.3
  * landing 22% (Can, 2026-12-05). Test: project files our-call-design/more-calls/.
  */
 const SOLID_ONLY: ReadonlySet<BetGroup> = new Set<BetGroup>(['btts', 'teamGoals'])
+/**
+ * A "plot twist" (Can, 2026-12-06): a half-time/full-time reversal, 1/2 or 2/1, we give at least PLOT_TWIST_FLOOR and
+ * PLOT_TWIST_TIMES its usual rate; per match the one with the most times usual. About one a week, landing about 1 in
+ * 20: blind 2021-26 said 4.9% happened 6.0% (215), older 2014-21 said 4.7% happened 4.7% (446). Any price.
+ * Test: project files our-call-design/plot-twist/ (twist_live.py, on the site's own chances).
+ */
+export const PLOT_TWIST_FLOOR = 0.044
+export const PLOT_TWIST_TIMES = 1.7
+export const PLOT_TWIST_BETS: ReadonlySet<string> = new Set(['htft-1/2', 'htft-2/1'])
 
 /** Index into [home, draw, visitor]. */
 export type Side = 0 | 1 | 2
@@ -160,6 +170,8 @@ export interface MatchCall {
   short: boolean
   /** The boldest "why not": a more specific belief, likely enough and honest in both records. */
   whyNot: Bet | null
+  /** The plot twist: a half-time/full-time reversal we believe much more than usual. Rare, and a long shot. */
+  plotTwist: Bet | null
 }
 
 // Small slack so a gap of exactly 3 points is not lost to floating point.
@@ -508,7 +520,21 @@ export function backsUp(narrow: Bet, wide: Bet): boolean {
 export const isSolid = (bet: Bet) =>
   bet.isCall && bet.ours >= SOLID_FLOOR - EPS && bet.ours < SOLID_CAP - EPS && bet.odds >= SOLID_MIN_ODDS - EPS
 
-export function callOf(bets: readonly Bet[]): MatchCall {
+/** Plot twists show only with a record of this rule that lands at least at what we say, blind and older. */
+export const plotTwistsHeld = (record: PlotTwistRecord | undefined | null) =>
+  !!record &&
+  Math.abs(record.floor - PLOT_TWIST_FLOOR) <= EPS &&
+  Math.abs(record.times - PLOT_TWIST_TIMES) <= EPS &&
+  record.blind.matches >= RECORD_MIN_MATCHES &&
+  record.blind.happened >= record.blind.said &&
+  record.older.happened >= record.older.said
+
+/** A reversal we give PLOT_TWIST_FLOOR and PLOT_TWIST_TIMES its usual rate or more: a match's plot twist, at any price. */
+export const isPlotTwist = (bet: Bet) =>
+  PLOT_TWIST_BETS.has(bet.key) && bet.times !== null && bet.ours >= PLOT_TWIST_FLOOR - EPS && bet.times >= PLOT_TWIST_TIMES - EPS
+
+/** `plotTwists`: the file's plot twist record held up (plotTwistsHeld); without it no match shows one. */
+export function callOf(bets: readonly Bet[], plotTwists = false): MatchCall {
   let whyNot: Bet | null = null
   for (const bet of bets) if (bet.isWhyNot && (!whyNot || boldestFirst(bet, whyNot) < 0)) whyNot = bet
   const fits = (bet: Bet) => !whyNot || backsUp(whyNot, bet)
@@ -519,8 +545,10 @@ export function callOf(bets: readonly Bet[]): MatchCall {
       call = bet
     if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
+  let plotTwist: Bet | null = null
+  if (plotTwists) for (const bet of bets) if (isPlotTwist(bet) && (!plotTwist || boldestFirst(bet, plotTwist) < 0)) plotTwist = bet
   // `short` stays false now; matches frozen before 2026-12-05 keep their stamped "price too short".
-  return { call, nearest: call ?? likeliest, short: false, whyNot }
+  return { call, nearest: call ?? likeliest, short: false, whyNot, plotTwist }
 }
 
 /** Where a bet sits on the line, in steps of a tenth of the usual rate: 0 is usual, 3 is a bold 1.3 times. */
