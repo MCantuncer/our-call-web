@@ -158,7 +158,9 @@ export interface Match {
    */
   call?: StampedCall
   /** A match frozen before stamps existed: the records its last file before kickoff had, for its one stamp. */
-  judged_with?: Partial<Pick<MatchdayData, 'record_said_vs_happened_2021_26' | 'bold_record_2021_26' | 'why_not_record_2014_26'>>
+  judged_with?: Partial<
+    Pick<MatchdayData, 'record_said_vs_happened_2021_26' | 'bold_record_2021_26' | 'why_not_record_2014_26' | 'plot_twist_record_2014_26'>
+  >
   why?: Why
   form?: Form
   /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
@@ -171,6 +173,8 @@ export interface Match {
 export interface StampedCall {
   call: string | null
   why_not: string | null
+  /** Missing on stamps made before plot twists (2026-12-06): those matches show none. */
+  plot_twist?: string | null
   nearest: string | null
   short: boolean
   at: string
@@ -210,6 +214,34 @@ export interface WhyNotRow extends BoldRow {
   older_matches: number
   older_said: number | null
   older_happened: number | null
+}
+
+/** One era of the plot twist record. Percent, 0 to 100; `low`-`high` is a 90% range, `scrambled` the same rule on
+ * results shuffled within each season (the signal must vanish there). */
+export interface PlotTwistEra {
+  matches: number
+  landed: number
+  usual: number
+  said: number
+  happened: number
+  low: number
+  high: number
+  scrambled: number
+  by_bet: Record<string, number>
+}
+
+/**
+ * How plot twists did: per match the half-time/full-time reversal (1/2, 2/1) we gave the most times its usual rate,
+ * at least `floor` and `times` its usual rate. Blind (2021-26) and older (2014-21), on the chances the site shows.
+ */
+export interface PlotTwistRecord {
+  seasons: string
+  older_seasons: string
+  bets: string[]
+  floor: number
+  times: number
+  blind: PlotTwistEra
+  older: PlotTwistEra
 }
 
 /** A line a club can still play for: the title, a European place, staying up. */
@@ -262,6 +294,8 @@ export interface MatchdayData {
   bold_record_2021_26?: BoldRow[]
   /** Missing from older files: then no match gets a "why not". */
   why_not_record_2014_26?: WhyNotRow[]
+  /** How plot twists did, blind and older. Files before 2026-12-06 have none: then no match shows a plot twist. */
+  plot_twist_record_2014_26?: PlotTwistRecord
   /** The day's Kupons and every frozen one before them (the odds job keeps them all, for the record). */
   kupons?: Kupon[]
   /** How Kupons made by today's rule did in the replay of every past matchday. */
