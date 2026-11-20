@@ -727,3 +727,14 @@
     left: -12px;
   }
 }
+
+/* ---------- plot twists: the same ledger as the Kupons, one line per era ---------- */
+.rc-tw-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rc-tw .rc-kp-ledger {
+  max-width: 560px;
+}
