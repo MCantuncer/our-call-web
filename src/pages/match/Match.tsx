@@ -8,7 +8,8 @@ import { KindGlyph } from '../../components/KindGlyph'
 import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
 import { betWords } from '../../lib/betWords'
-import { BET_GROUPS, backs, isSolid, lineAt, regionOf, type Bet, type BetGroup, type MatchCall } from '../../lib/bets'
+import { BET_GROUPS, backs, isSolid, landed, lineAt, regionOf, sideOfCode, walkOf, type Bet, type BetGroup, type MatchCall } from '../../lib/bets'
+import type { Club } from '../../lib/football'
 import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { recordPlaceOf } from '../../lib/record'
@@ -255,6 +256,105 @@ function Pair({ answer, view, source }: { answer: MatchCall; view: MatchView; so
   )
 }
 
+/** Ours as shown: whole points, with a tenth under 10% (a plot twist's 4.6%). */
+const tenth = (x: number) => (x < 0.095 ? (x * 100).toFixed(1) : String(pct(x)))
+
+/**
+ * The plot twist, the call's second act: the walk drawn big beside what has to happen (one side leads at half time,
+ * the other wins), ours as the hero, its own track on a ruler of times-usual, then its record blind and older.
+ */
+function Twist({ bet, view, source }: { bet: Bet; view: MatchView; source: string }) {
+  const { match } = view
+  const grid = match.ours.score_grid_home_rows_away_cols_0to4
+  if (bet.kind.group !== 'htft') return null
+  const [first, full] = bet.kind.htft.split('/').map(sideOfCode)
+  const club = (side: number): Club => (side === 0 ? match.home : match.away)
+  const out = match.result ? (landed(bet.kind, match.result) ? 'landed' : 'missed') : undefined
+  const walk = walkOf(bet.kind, match.result)
+  const rec = view.plotTwists
+  const said = `Plot twist: half time, full time ${bet.kind.htft}: ${club(first).short} lead at half time, ${club(full).short} win, ours ${tenth(bet.ours)}%${bet.usual !== null ? `, usually ${tenth(bet.usual)}%` : ''}, ${source} ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
+  return (
+    <div className={`mt-tw${out ? ` mt-tw-${out}` : ''}`}>
+      <div className="mt-tw-head">
+        <p className="mt-kind-name">
+          <KindGlyph kind="twist" />
+          Plot twist
+        </p>
+        <p className="mt-tw-code">
+          HT/FT <b className="num">{bet.kind.htft}</b>
+        </p>
+      </div>
+      <div className="mt-tw-acts" aria-label={said}>
+        <span className="mt-tw-walk">
+          <BetGlyph kind={bet.kind} grid={grid} size={72} walk={walk} />
+        </span>
+        <ul className="mt-tw-list" aria-hidden="true">
+          <li className="mt-tw-act mt-tw-ht">
+            <span className="mt-tw-when">HT</span>
+            <Crest club={club(first)} size={20} />
+            <span>
+              <b>{club(first).short}</b> lead
+            </span>
+          </li>
+          <li className="mt-tw-act mt-tw-ft">
+            <span className="mt-tw-when">FT</span>
+            <Crest club={club(full)} lit size={20} />
+            <span>
+              <b>{club(full).short}</b> win
+            </span>
+          </li>
+        </ul>
+      </div>
+      <div className="mt-tw-figs" aria-hidden="true">
+        <p>
+          <b className="mt-tw-hero num">
+            {tenth(bet.ours)}
+            <span className="mt-pc">%</span>
+          </b>
+          <span>ours</span>
+        </p>
+        {bet.usual !== null ? (
+          <p>
+            <b className="num">
+              {tenth(bet.usual)}
+              <span className="mt-pc">%</span>
+            </b>
+            <span>usual</span>
+          </p>
+        ) : null}
+        <p>
+          <b className="num">{bet.odds.toFixed(2)}</b>
+          <span>{source}</span>
+        </p>
+      </div>
+      <div className="mt-ruler-wrap mt-tw-ruler" aria-hidden="true">
+        <span className="mt-tick mt-tick-usual">usual</span>
+        <span className="mt-tick mt-tick-bold num">×1.3</span>
+        <span className="mt-tick mt-tick-x2 num">×2</span>
+        <UsualLine at={0} isCall={false} mark={false} twist={{ at: lineAt(bet), outcome: out }} />
+      </div>
+      {rec ? (
+        <ul className="mt-records">
+          <li
+            aria-label={`Plot twists like this, ${rec.seasons}: said ${rec.blind.said.toFixed(1)}%, happened ${rec.blind.happened.toFixed(1)}% in ${rec.blind.matches} matches; ${rec.older_seasons}: said ${rec.older.said.toFixed(1)}%, happened ${rec.older.happened.toFixed(1)}% in ${rec.older.matches}`}
+          >
+            <KindGlyph kind="twist" />
+            <span>
+              said <b className="num">{rec.blind.said.toFixed(1)}%</b>, happened <b className="num">{rec.blind.happened.toFixed(1)}%</b> ·{' '}
+              <span className="num">{rec.blind.matches}</span> like this
+              <small className="mt-tw-older" aria-hidden="true">
+                <span className="num">{rec.older_seasons.replace(/(\d{4})–\d{2} to (\d{4})–(\d{2})/, (_, a, _b, c) => `${a}–${c}`)}</span> said{' '}
+                <span className="num">{rec.older.said.toFixed(1)}%</span>, happened <span className="num">{rec.older.happened.toFixed(1)}%</span> ·{' '}
+                <span className="num">{rec.older.matches}</span>
+              </small>
+            </span>
+          </li>
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
 /** One match: its lantern, our call drawn against the league's usual rate, its record, and every bet folded by group. */
 export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; linesAsOf: string; source: string; timeZone?: string }) {
   const { codes } = useNotation()
@@ -415,6 +515,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
             )}
           </>
         )}
+        {answer.plotTwist ? <Twist bet={answer.plotTwist} view={view} source={source} /> : null}
       </section>
 
       {match.form ? <Lately match={match} /> : null}

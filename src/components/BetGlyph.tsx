@@ -6,7 +6,10 @@ import { GRID_SIZE } from '../lib/football'
  * down-left, visitor goals down-right). Cells in the bet glow by our chance; the rest stay dim.
  * Half bets show a small 3×3 lantern with a tick under the half; HT/FT walks the match down the lantern.
  */
-export function BetGlyph({ kind, grid, size = 24 }: { kind: BetKind; grid: number[][]; size?: number }) {
+/** How a played HT/FT went: `half` the half-time side came true but not the full time, `none` not even that. */
+export type WalkState = 'landed' | 'half' | 'none'
+
+export function BetGlyph({ kind, grid, size = 24, walk }: { kind: BetKind; grid: number[][]; size?: number; walk?: WalkState }) {
   const region = regionOf(kind)
   if (region) {
     const s = size / 10
@@ -63,7 +66,7 @@ export function BetGlyph({ kind, grid, size = 24 }: { kind: BetKind; grid: numbe
     )
   }
 
-  if (kind.group === 'htft') return <HtFtWalk code={kind.htft} size={size} />
+  if (kind.group === 'htft') return <HtFtWalk code={kind.htft} size={size} state={walk} />
   return null
 }
 
@@ -74,7 +77,7 @@ const diamond = (x: number, y: number, r: number) => `${x},${y - r} ${x + r},${y
  * left is the home side ahead, centre level, right the visitor ahead. A level half time is a hollow cell (all still to
  * play for), so 0/1 and 0/2 read "holds, then breaks", and a turnaround crosses the whole lantern.
  */
-function HtFtWalk({ code, size }: { code: string; size: number }) {
+function HtFtWalk({ code, size, state }: { code: string; size: number; state?: WalkState }) {
   const [first, full] = code.split('/').map(sideOfCode)
   const X = [5, 12, 19]
   const KX = 12
@@ -100,6 +103,15 @@ function HtFtWalk({ code, size }: { code: string; size: number }) {
         <polygon points={diamond(hx, HT, r)} className="htft-level" />
       </>
     )
+  } else if (state === 'half' || state === 'none') {
+    // Played and missed: what came true stays drawn, the part that did not is a ghost.
+    path = (
+      <>
+        <line x1={KX} y1={KY} x2={hx} y2={HT} className={state === 'half' ? 'htft-path' : 'htft-ghost'} />
+        <line x1={hx} y1={HT} x2={fx} y2={FT} className="htft-ghost" />
+        {state === 'half' ? cell(hx, HT, 2.9, 0.8, 'ht') : <polygon points={diamond(hx, HT, 2.9)} className="htft-open" />}
+      </>
+    )
   } else {
     path = (
       <>
@@ -108,12 +120,19 @@ function HtFtWalk({ code, size }: { code: string; size: number }) {
       </>
     )
   }
+  const missed = state === 'half' || state === 'none'
   return (
     <svg className="bet-glyph" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       {X.flatMap((x) => [cell(x, HT, 2.2, 0.2, `h${x}`), cell(x, FT, 2.2, 0.2, `f${x}`)])}
       {cell(KX, KY, 1.8, 0.55, 'k')}
       {path}
-      {cell(fx, FT, 3.7, 0.97, 'ft')}
+      {missed ? (
+        <polygon points={diamond(fx, FT, 3.3)} className="htft-open" />
+      ) : state === 'landed' ? (
+        <polygon points={diamond(fx, FT, 3.7)} className="htft-good" />
+      ) : (
+        cell(fx, FT, 3.7, 0.97, 'ft')
+      )}
     </svg>
   )
 }

@@ -111,6 +111,37 @@ describe('Why we say it', () => {
     return screen.getByRole('region', { name: 'Why we say it' })
   }
 
+  describe('with a plot twist', () => {
+    const fixture = JSON.parse(readFileSync('e2e/fixtures/twist-matchday.json', 'utf8')) as MatchdayData
+    const twists = viewsOf(fixture)
+    const card = (id: string) =>
+      render(<Match view={twists.get(id)!} linesAsOf={fixture.lines_as_of} source="iddaa" timeZone="Europe/Istanbul" />)
+
+    it('tells the twist as two acts, ours with a tenth, and its record blind and older', () => {
+      card('marseille-nice')
+      const call = screen.getByRole('region', { name: 'Our call' })
+      expect(call).toHaveTextContent('No call') // no Solid: the twist is the call's second part
+      expect(
+        within(call).getByLabelText('Plot twist: half time, full time 2/1: Nice lead at half time, Marseille win, ours 4.6%, usually 2.4%, iddaa 22.90'),
+      ).toBeInTheDocument()
+      expect(call).toHaveTextContent('Nice lead')
+      expect(call).toHaveTextContent('Marseille win')
+      expect(call).toHaveTextContent('4.6%ours')
+      expect(within(call).getByLabelText(/^Plot twists like this, 2021–22 to 2025–26: said 4\.9%, happened 6\.0% in 215 matches; 2014–15 to 2020–21: said 4\.7%, happened 4\.7% in 446$/)).toBeInTheDocument()
+      expect(call).toHaveTextContent('2014–21 said 4.7%')
+    })
+
+    it('says whether a played twist happened, and draws what came true', () => {
+      const { container, unmount } = card('leverkusen-gladbach')
+      expect(screen.getByLabelText(/^Plot twist: .*, happened$/)).toBeInTheDocument()
+      expect(container.querySelector('.mt-tw-walk .htft-good')).not.toBeNull()
+      unmount()
+      const missed = card('frosinone-inter').container
+      expect(screen.getByLabelText(/^Plot twist: .*Frosinone lead at half time, Inter win.*, did not happen$/)).toBeInTheDocument()
+      expect(missed.querySelector('.mt-tw-walk .htft-ghost')).not.toBeNull() // Frosinone led at half time; Inter never won
+    })
+  })
+
   it('reads as plain steps: two average sides, each matchup, the goals, our chance', () => {
     const why = card('villarreal-real-sociedad')
     const steps = within(why).getAllByRole('listitem')
