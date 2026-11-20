@@ -585,6 +585,13 @@ export function landed(kind: BetKind, result: { ft: Score; ht: Score }): boolean
   }
 }
 
+/** How a played half-time/full-time bet went: landed, or missed with its half-time side true ('half') or not ('none'). */
+export function walkOf(kind: BetKind, result: { ft: Score; ht: Score } | undefined): 'landed' | 'half' | 'none' | undefined {
+  if (kind.group !== 'htft' || !result) return undefined
+  if (landed(kind, result)) return 'landed'
+  return sign(result.ht[0], result.ht[1]) === sideOfCode(kind.htft.split('/')[0]) ? 'half' : 'none'
+}
+
 /** iddaa code to side: "1" home, "0" draw, "2" visitor. */
 export function sideOfCode(code: string): Side {
   if (code === '1') return 0

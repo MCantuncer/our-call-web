@@ -31,5 +31,8 @@
   {"name": "kupon-live-and-lost", "path": "/#matchday/2026-12-05", "data": "kuponPlayed"},
   {"name": "twist-sunday", "path": "/#matchday/2026-12-06", "data": "twist"},
   {"name": "twist-results-saturday", "path": "/#results/2026-12-05", "data": "twist"},
+  {"name": "twist-card-alone", "path": "/#match/marseille-nice", "data": "twist"},
+  {"name": "twist-card-landed", "path": "/#match/leverkusen-gladbach", "data": "twist"},
+  {"name": "twist-card-missed", "path": "/#match/frosinone-inter", "data": "twist"},
   {"name": "lines-unavailable", "path": "/#matchday", "data": "down"}
 ]
