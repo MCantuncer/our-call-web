@@ -7,7 +7,9 @@ import type { Match, MatchdayData } from '../../lib/football'
 import { useNotation } from '../../lib/notation'
 import { RECORD_TABS, chanceOf, linesOf, optionsOf, type RecordLine, type RecordTab } from '../../lib/record'
 import { matchHref, recordHref, type Route } from '../../lib/route'
+import type { MatchView } from '../../lib/views'
 import { KuponRecord } from './KuponRecord'
+import { TwistRecord } from './TwistRecord'
 import { RecordChart, type FromMatch } from './RecordChart'
 import './Record.css'
 
@@ -187,7 +189,7 @@ function Board({ lines, band, from }: { lines: RecordLine[]; band?: string; from
  * The record, always as "said X%, happened Y%": one picture of what we said against what happened, and every range
  * below it. Misses show as plainly as the rest; ranges under 200 matches say they are too early.
  */
-export function Record({ data, place }: { data: MatchdayData; place?: Route['record'] }) {
+export function Record({ data, views, place }: { data: MatchdayData; views?: Map<string, MatchView>; place?: Route['record'] }) {
   const tab: RecordTab = RECORD_TABS.find((t) => t.tab === place?.tab)?.tab ?? 'result'
   const options = optionsOf(tab)
   const option = options.find((o) => o.id === place?.option) ?? options[0]
@@ -243,6 +245,7 @@ export function Record({ data, place }: { data: MatchdayData; place?: Route['rec
       )}
 
       <KuponRecord data={data} now={Date.now()} />
+      <TwistRecord data={data} views={views} />
     </div>
   )
 }
