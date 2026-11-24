@@ -240,6 +240,10 @@ export interface PlotTwistRecord {
   bets: string[]
   floor: number
   times: number
+  /** The leagues the record is about (ids, e.g. "eng-1"). */
+  leagues?: string[]
+  /** The same leagues as the matches name them: the only ones a plot twist shows in. Missing from older files: none then. */
+  league_names?: string[]
   blind: PlotTwistEra
   older: PlotTwistEra
 }

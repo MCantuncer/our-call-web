@@ -9,6 +9,8 @@ const TWISTS: PlotTwistRecord = {
   bets: ['htft-1/2', 'htft-2/1'],
   floor: 0.044,
   times: 1.7,
+  leagues: ['esp-1'],
+  league_names: ['La Liga'],
   blind: { matches: 215, landed: 13, usual: 2.4, said: 4.9, happened: 6, low: 3.3, high: 8.8, scrambled: 2.8, by_bet: {} },
   older: { matches: 446, landed: 21, usual: 2.2, said: 4.7, happened: 4.7, low: 3.1, high: 6.3, scrambled: 2.9, by_bet: {} },
 }
@@ -80,6 +82,17 @@ describe('calls frozen at kickoff', () => {
     expect(viewsOf(data).get(m.id)!.answer.plotTwist?.key).toBe('htft-2/1')
     m.call = { call: null, why_not: null, nearest: null, short: false, at: '2026-12-05T16:50:00+00:00' }
     expect(viewsOf(data).get(m.id)!.answer.plotTwist).toBeNull()
+  })
+
+  it('stamps no plot twist in a league outside its record', () => {
+    const data = fresh()
+    data.plot_twist_record_2014_26 = { ...TWISTS, leagues: ['nor-1'], league_names: ['Eliteserien'] }
+    const m = data.matches[0]
+    m.usual!.htft = { ...m.usual!.htft, '2/1': 0.02 }
+    m.ours.htft = { ...m.ours.htft, '2/1': 0.05 }
+    expect(viewsOf(data).get(m.id)!.answer.plotTwist).toBeNull()
+    stampCalls(data)
+    expect(m.call?.plot_twist).toBeNull()
   })
 
   it('stamps a match frozen before stamps existed with the records of its own file, then drops them', () => {

@@ -14,6 +14,7 @@ import {
   landed,
   lineAt,
   plotTwistsHeld,
+  plotTwistsIn,
   recordLookup,
   sideOfCode,
   whyNotLookup,
@@ -535,5 +536,13 @@ describe('plot twist', () => {
     expect(plotTwistsHeld({ ...record, blind: { ...record.blind, matches: 120 } })).toBe(false)
     expect(plotTwistsHeld({ ...record, floor: 0.035 })).toBe(false) // a record of a looser rule says nothing about this one
     expect(callOf(betsOf(turned(), noRecord, bolds), plotTwistsHeld(undefined)).plotTwist).toBeNull()
+  })
+
+  it('shows only in the leagues its record is about', () => {
+    const tops = { ...record, leagues: ['fra-1'], league_names: ['Ligue 1'] }
+    expect(plotTwistsIn(tops, 'Ligue 1')).toBe(true)
+    expect(plotTwistsIn(tops, 'Eliteserien')).toBe(false) // a league the rule failed in shows none
+    expect(plotTwistsIn(record, 'Ligue 1')).toBe(false) // a record that names no leagues shows none
+    expect(plotTwistsIn({ ...tops, older: { ...record.older, happened: 4.6 } }, 'Ligue 1')).toBe(false)
   })
 })
