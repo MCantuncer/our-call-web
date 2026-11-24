@@ -73,6 +73,18 @@ export function BetName({ kind, match, short = false }: { kind: BetKind; match: 
           {kind.team === 'home' ? match.home.short : match.away.short} {kind.over ? 'over' : 'under'} <b className="num">{kind.line}</b>
         </>
       )
+    case 'resultGoals':
+      return (
+        <>
+          <b className="num">{codes[kind.side]}</b> {team(kind.side)} & {kind.over ? 'over' : 'under'} <b className="num">{kind.line}</b>
+        </>
+      )
+    case 'resultBtts':
+      return (
+        <>
+          <b className="num">{codes[kind.side]}</b> {team(kind.side)} & both score <b>{kind.yes ? 'Yes' : 'No'}</b>
+        </>
+      )
     case 'handicap':
       return (
         <>

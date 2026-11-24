@@ -1,4 +1,4 @@
-import { boldestFirst, landed, type Bet, type BetKind } from './bets'
+import { boldestFirst, landed, type Bet, type BetGroup, type BetKind } from './bets'
 import type { Club, Match, MatchdayData, Score } from './football'
 import { viewsOf, type MatchView } from './views'
 
@@ -16,6 +16,11 @@ import { viewsOf, type MatchView } from './views'
 export const KUPON_TARGETS = [5, 12] as const
 export type KuponTarget = (typeof KUPON_TARGETS)[number]
 export const KUPON_AGREE = 0.02
+/**
+ * Mix bets ("1 ve Üst 2.5") can be a match's Solid but never a Kupon leg: with them the 5+ slips landed under what we
+ * said in the replay (blind 12.1% said, 11.5% happened; without them 11.4% / 13.0%). Mirrors the api's kupons.NOT_LEGS.
+ */
+const NOT_LEGS: ReadonlySet<BetGroup> = new Set<BetGroup>(['resultGoals', 'resultBtts'])
 export const KUPON_MIN_LEGS = 2
 export const KUPON_MAX_LEGS = 6
 /** The search rounds each price's log down to this step, so a slip never comes out under its target. */
@@ -101,6 +106,7 @@ export function kuponBet(view: MatchView): Bet | null {
   for (const b of view.bets) {
     const fits =
       b.held &&
+      !NOT_LEGS.has(b.kind.group) &&
       b.iddaa !== null &&
       b.iddaa >= b.ours - KUPON_AGREE - EPS &&
       b.odds > 1 &&

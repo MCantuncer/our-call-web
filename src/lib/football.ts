@@ -12,10 +12,22 @@ export type HtFt = '1/1' | '1/0' | '1/2' | '0/1' | '0/0' | '0/2' | '2/1' | '2/0'
 export type TeamLine = '0.5' | '1.5' | '2.5'
 /** iddaa's handicap result: the goals the home side starts with. -1 is iddaa's (0:1), +1 its (1:0). */
 export type HandicapLine = '-2' | '-1' | '+1' | '+2'
+/** iddaa's "Maç Sonucu ve Alt/Üst" lines: the result and the match goals, both. */
+export type MixLine = '1.5' | '2.5' | '3.5' | '4.5'
+/** A mix bet's three results [home, draw, visitor] with the goals over or under the line, or both teams scoring or not. */
+export interface MixGoals {
+  over: Trio
+  under: Trio
+}
+export interface MixBtts {
+  yes: Trio
+  no: Trio
+}
 
 export const GOAL_LINES: readonly GoalLine[] = ['0.5', '1.5', '2.5', '3.5', '4.5']
 export const TEAM_LINES: readonly TeamLine[] = ['0.5', '1.5', '2.5']
 export const HANDICAP_LINES: readonly HandicapLine[] = ['-2', '-1', '+1', '+2']
+export const MIX_LINES: readonly MixLine[] = ['1.5', '2.5', '3.5', '4.5']
 export const GOAL_RANGES: readonly GoalRange[] = ['0-1', '2-3', '4-5', '6+']
 export const HT_FT: readonly HtFt[] = ['1/1', '1/0', '1/2', '0/1', '0/0', '0/2', '2/1', '2/0', '2/2']
 /** The exact-score grid runs 0 to 4 goals a side. */
@@ -80,6 +92,9 @@ export interface Chances {
   away_goals?: Record<TeamLine, number>
   /** Handicap result per line, [home, draw, visitor] once the start is counted. */
   handicap?: Record<HandicapLine, Trio>
+  /** Mix bets ("1 ve Üst 2.5", "1 ve KG Var"), missing from files before 2026-12-06. */
+  result_goals?: Record<MixLine, MixGoals>
+  result_btts?: MixBtts
 }
 
 /** Decimal odds. 1.00 or less means the bet is not offered. */
@@ -97,6 +112,9 @@ export interface Odds {
   home_goals?: { over: Record<TeamLine, number>; under: Record<TeamLine, number> }
   away_goals?: { over: Record<TeamLine, number>; under: Record<TeamLine, number> }
   handicap?: Record<HandicapLine, Trio>
+  /** Mix bets ("1 ve Üst 2.5", "1 ve KG Var"), missing from files before 2026-12-06. */
+  result_goals?: Record<MixLine, MixGoals>
+  result_btts?: MixBtts
 }
 
 /** How often each outcome happened in the league's previous three seasons, 0 to 1: what any match there starts from. */
@@ -116,6 +134,9 @@ export interface Usual {
   home_goals?: Record<TeamLine, number>
   away_goals?: Record<TeamLine, number>
   handicap?: Record<HandicapLine, Trio>
+  /** Mix bets ("1 ve Üst 2.5", "1 ve KG Var"), missing from files before 2026-12-06. */
+  result_goals?: Record<MixLine, MixGoals>
+  result_btts?: MixBtts
 }
 
 /** Goals as [home, visitor]. */

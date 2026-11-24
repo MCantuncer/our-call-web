@@ -34,5 +34,9 @@ export function betWords(kind: BetKind, match: Match, codes: readonly [string, s
       return `${kind.team === 'home' ? match.home.short : match.away.short} ${kind.over ? 'over' : 'under'} ${kind.line} goals`
     case 'handicap':
       return `Handicap ${handicapScore(kind.line)}, ${codes[kind.side]} ${kind.side === 1 ? 'level' : team(kind.side)}`
+    case 'resultGoals':
+      return `${codes[kind.side]} ${team(kind.side)} and ${kind.over ? 'over' : 'under'} ${kind.line} goals`
+    case 'resultBtts':
+      return `${codes[kind.side]} ${team(kind.side)} and both teams score: ${kind.yes ? 'yes' : 'no'}`
   }
 }

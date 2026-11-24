@@ -42,6 +42,8 @@ const GROUP_TITLES: Record<BetGroup, string> = {
   btts: 'Both score',
   teamGoals: 'Team goals',
   handicap: 'Handicap',
+  resultGoals: 'Result & goals',
+  resultBtts: 'Result & both score',
 }
 
 /** Exact scores show the likeliest few until asked for all 25. */
