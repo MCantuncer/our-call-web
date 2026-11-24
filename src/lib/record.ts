@@ -52,7 +52,7 @@ export function optionsOf(tab: RecordTab): RecordOption[] {
 /** The tab and option a bet's record lives under, or null when the record does not cover it (goal lines but 2.5). */
 export function recordPlaceOf(kind: BetKind): { tab: RecordTab; option: string } | null {
   if (!recordKeyOf(kind)) return null
-  if (kind.group === 'btts' || kind.group === 'teamGoals' || kind.group === 'handicap') return null
+  if (kind.group === 'btts' || kind.group === 'teamGoals' || kind.group === 'handicap' || kind.group === 'resultGoals' || kind.group === 'resultBtts') return null
   const tab: RecordTab = kind.group === 'range' ? 'goals' : kind.group
   const option = optionsOf(tab).find((o) => sameKind(o.kind, kind))
   return option ? { tab, option: option.id } : null

@@ -89,10 +89,12 @@ describe('legs both of us believe', () => {
       if (!b) continue
       some++
       expect(b.held).toBe(true)
+      expect(['resultGoals', 'resultBtts']).not.toContain(b.kind.group) // mix bets are never legs
       expect(b.iddaa!).toBeGreaterThanOrEqual(b.ours - KUPON_AGREE - 1e-9)
       for (const s of [v.answer.call, v.answer.whyNot]) if (s) expect(s.key === b.key || canLandTogether(s, b)).toBe(true)
       for (const other of v.bets) {
-        const fits = other.held && other.iddaa !== null && other.iddaa >= other.ours - KUPON_AGREE - 1e-9
+        const mix = other.kind.group === 'resultGoals' || other.kind.group === 'resultBtts'
+        const fits = !mix && other.held && other.iddaa !== null && other.iddaa >= other.ours - KUPON_AGREE - 1e-9
         if (fits && other.times! > b.times! + 1e-9) {
           // a bolder one was left out only because it goes against the match's own answer
           expect([v.answer.call, v.answer.whyNot].some((s) => s && s.key !== other.key && !canLandTogether(s, other))).toBe(true)
