@@ -475,15 +475,19 @@ describe('mix bets: the result and the goals, both', () => {
     expect(byKey(bets, 'resultBtts-2-no').ours).toBeCloseTo(0.05)
   })
 
-  it('a mix bet can be the Solid, never a "why not"', () => {
+  it('a mix bet is never a call: no Solid, no "why not", even with a record that held', () => {
     const m = mixMatch()
     const bolds = boldLookup([{ bet: 'resultGoals-1-o2.5', times: '1.6-2', matches: 1817, usual: 26.9, said: 46.7, happened: 48.5 }])
     const whyNots = whyNotLookup([
       { bet: 'resultGoals-2-o2.5', times: '2+', matches: 1304, usual: 8, said: 22, happened: 24, older_matches: 1500, older_said: 22, older_happened: 24 },
     ])
-    m.ours.result_goals!['2.5'].over[2] = 0.22 // 1.1 times usual: not even bold, and never a why not anyway
-    const answer = callOf(betsOf(m, noRecord, bolds, whyNots))
-    expect(answer.call?.key).toBe('resultGoals-1-o2.5')
+    m.ours.result_goals!['2.5'].over[2] = 0.22 // 1.1 times usual
+    const bets = betsOf(m, noRecord, bolds, whyNots)
+    const ts = bets.find((b) => b.key === 'resultGoals-1-o2.5')!
+    expect(ts.held).toBe(false)
+    expect(ts.isCall).toBe(false)
+    const answer = callOf(bets)
+    expect(answer.call?.kind.group).not.toBe('resultGoals')
     expect(answer.whyNot).toBeNull()
   })
 
