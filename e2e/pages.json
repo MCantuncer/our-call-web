@@ -22,6 +22,7 @@
   {"name": "why-villarreal", "path": "/#match/villarreal-real-sociedad", "data": "whynot"},
   {"name": "played-friday", "path": "/#matchday/2026-12-04", "data": "played"},
   {"name": "played-results", "path": "/#results/2026-12-04", "data": "played"},
+  {"name": "results-how-it-was-lost", "path": "/#results/2026-12-06", "data": "facts"},
   {"name": "played-galatasaray", "path": "/#match/galatasaray-rizespor", "data": "played"},
   {"name": "kupon-waiting", "path": "/#matchday", "data": "kupon"},
   {"name": "kupon-one-target", "path": "/#matchday/2026-12-07", "data": "kupon"},
