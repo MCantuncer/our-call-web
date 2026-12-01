@@ -5,6 +5,7 @@ import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
 import { KindGlyph, type Kind } from '../../components/KindGlyph'
 import { Lantern } from '../../components/Lantern'
+import { LossLine } from '../../components/LossLine'
 import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
 import { betWords } from '../../lib/betWords'
@@ -12,6 +13,7 @@ import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bet
 import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
+import { lossLine } from '../../lib/lossLine'
 import { hrefOf, matchHref } from '../../lib/route'
 import type { MatchCall } from '../../lib/bets'
 import type { MatchView } from '../../lib/views'
@@ -281,6 +283,17 @@ function Row({
   )
 
   const solid = Boolean(call && showSolid)
+  // On Results, how the first lost call (Solid, Why not, Plot twist) was lost: facts from the match, under the calls.
+  const lost = settled
+    ? (
+        [
+          [solid && outcome === 'missed' ? call : null, 'solid'],
+          [whyOutcome === 'missed' ? whyNot : null, 'why'],
+          [twistOutcome === 'missed' ? twist : null, 'tw'],
+        ] as const
+      ).find(([bet]) => bet)
+    : undefined
+  const loss = lost?.[0] ? lossLine(lost[0].kind, match) : null
   const shownKeys = [solid ? call?.key : undefined, whyNot?.key, twist?.key]
   const ownLines = legs.filter((l) => !shownKeys.includes(l.leg.key))
   const legLine = ({ leg, targets }: BoardLeg) => (
@@ -322,6 +335,7 @@ function Row({
   if (ko) classes.push('md-row-first')
   if (ownLines.length) classes.push('md-row-kp')
   if (pointed) classes.push('kp-lit')
+  if (loss) classes.push('lx-row')
   const light = (on: boolean) => {
     if (legs.length) onLight?.(on ? match.id : null)
   }
@@ -391,6 +405,8 @@ function Row({
       {whyNot ? callLine(whyNot, 'why', whyOutcome) : null}
       {ownLines.map(legLine)}
       {twist ? callLine(twist, 'twist', twistOutcome) : null}
+      {loss ? <span className="usual-line md-line-only lx-lane" aria-hidden="true" /> : null}
+      {loss ? <LossLine line={loss} className={`lx-at-${lost?.[1]}`} /> : null}
     </li>
   )
 }
