@@ -408,7 +408,7 @@ function Row({
       {ownLines.map(legLine)}
       {twist ? callLine(twist, 'twist', twistOutcome) : null}
       {loss ? <span className="usual-line md-line-only lx-lane" aria-hidden="true" /> : null}
-      {loss ? <LossLine line={loss} className={`lx-at-${lost?.[1]}`} /> : null}
+      {loss ? <LossLine line={loss} match={match} className={`lx-at-${lost?.[1]}`} /> : null}
     </li>
   )
 }
