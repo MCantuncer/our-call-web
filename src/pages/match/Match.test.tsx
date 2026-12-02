@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { MatchdayData } from '../../lib/football'
 import { SAMPLE } from '../../lib/sample'
+import { landed } from '../../lib/bets'
 import { viewsOf } from '../../lib/views'
 import { Match } from './Match'
 
@@ -96,10 +97,53 @@ describe('Match', () => {
     }
     render(<Match view={lent} linesAsOf={SAMPLE.lines_as_of} source="iddaa" timeZone="Europe/Istanbul" />)
     const call = screen.getByRole('region', { name: 'Our call' })
-    expect(within(call).getByLabelText(/^Solid: .*, ours 56%, iddaa 1\.58, usually 27%$/)).toBeInTheDocument()
+    expect(within(call).getByLabelText(/^Solid: .*, ours 56%, iddaa 1\.58, usually 27%, did not happen$/)).toBeInTheDocument()
     expect(within(call).getByLabelText(/^Why not: /)).toBeInTheDocument()
     expect(within(call).getByLabelText(/^Why not calls like this: said 18\.6%, happened 19\.4% in 1,419 matches$/)).toBeInTheDocument()
     expect(call.querySelector('.usual-line-arc')).not.toBeNull()
+  })
+})
+
+describe('after full time', () => {
+  const played = (id: string, wantLanded: boolean, facts = true) => {
+    const data = structuredClone(SAMPLE)
+    const m = data.matches.find((x) => x.id === id)!
+    const kind = viewsOf(data).get(id)!.answer.call!.kind
+    const scores: [number, number][] = [[0, 0], [1, 0], [0, 1], [2, 1], [1, 2], [3, 0], [0, 3], [1, 1], [3, 2]]
+    const results = scores.flatMap((ft) => scores.filter(([h, a]) => h <= ft[0] && a <= ft[1]).map((ht) => ({ ft, ht })))
+    m.result = results.find((r) => landed(kind, r) === wantLanded)!
+    const { ft } = m.result
+    if (facts) m.facts = { xg: [1.24, 0.81], shots_on: [6, 2], reds: [], pens: [] }
+    render(<Match view={viewsOf(data).get(id)!} linesAsOf={SAMPLE.lines_as_of} source="iddaa" timeZone="Europe/Istanbul" />)
+    return ft
+  }
+
+  it('puts the score in the meta, a lost state on the card and how it was lost', () => {
+    const ft = played('fenerbahce-erzurumspor', false)
+    expect(screen.getByText(/Sun 29 Nov|Sat 28 Nov|Mon 30 Nov|Fri 4 Dec|Sat 5 Dec|Sun 6 Dec/)).toHaveTextContent(`FT ${ft[0]}–${ft[1]}`)
+    const call = screen.getByRole('region', { name: 'Our call' })
+    expect(call).toHaveClass('mt-call-missed')
+    expect(call).toHaveTextContent('Full time, did not happen')
+    expect(call).not.toHaveTextContent('as of')
+    expect(within(call).getByRole('note', { name: /^How it was lost: / })).toBeInTheDocument()
+    expect(within(call).getByRole('img', { name: /^Goals expected: .* said .*, happened 1\.24; .* said .*, happened 0\.81$/ })).toBeInTheDocument()
+  })
+
+  it('marks a landed call without the edge or a loss line', () => {
+    played('fenerbahce-erzurumspor', true)
+    const call = screen.getByRole('region', { name: 'Our call' })
+    expect(call).toHaveClass('mt-call-landed')
+    expect(call).not.toHaveClass('mt-call-missed')
+    expect(call).toHaveTextContent('Full time, it happened')
+    expect(within(call).queryByRole('note')).toBeNull()
+    expect(within(call).getByRole('img', { name: /^Goals expected/ })).toBeInTheDocument()
+  })
+
+  it('needs facts for the said → happened rows', () => {
+    played('fenerbahce-erzurumspor', false, false)
+    const call = screen.getByRole('region', { name: 'Our call' })
+    expect(call).toHaveTextContent('Full time')
+    expect(within(call).queryByRole('img', { name: /^Goals expected/ })).toBeNull()
   })
 })
 
