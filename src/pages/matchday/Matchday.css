@@ -2023,3 +2023,58 @@
     --tw-bottom: auto;
   }
 }
+
+/* ---------- how it was lost (Results) ----------
+   Under the calls, inside the row: the line takes the last grid row, and a lane cell keeps the usual line running
+   through to the row's edge. */
+.md-row.lx-row > .usual-line:not(.lx-lane) {
+  margin-bottom: 0;
+}
+
+.md-row > .lx-lane {
+  grid-row: 10;
+  margin: 0 0 calc(-1 * var(--pad) - 1px);
+}
+
+.md-row > .lx-line {
+  position: relative;
+  z-index: 1;
+  grid-column: head / end;
+  grid-row: 10;
+  margin-top: 7px;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .md-list > .md-row.lx-row {
+    padding-bottom: 10px;
+  }
+
+  /* The row's light runs down to the line. */
+  .md-row.lx-row::before {
+    grid-row: 1 / 5;
+  }
+
+  .md-row > .lx-lane {
+    grid-row: 4;
+    margin: 0 0 -11px;
+  }
+
+  .md-row > .lx-line {
+    grid-column: sb / end;
+    grid-row: 4;
+    margin: 0;
+    padding-left: 32px;
+  }
+
+  /* Under the lost call's own name: a Why not in its column, a Plot twist under the Solid's. */
+  .md-row > .lx-line.lx-at-why {
+    grid-column: wb / end;
+    padding-left: 72px;
+  }
+
+  .md-row > .lx-line.lx-at-tw {
+    grid-column: sb / wb;
+    padding-left: 46px;
+  }
+}
