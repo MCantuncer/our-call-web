@@ -1,0 +1,264 @@
+/* How a played match went: one strip, 0-90′, then split bars. Our side's figures in full ink, theirs muted. */
+.hw {
+  position: relative;
+  z-index: 2;
+  padding: 6px 12px 0 10px;
+  border-radius: var(--radius-tile);
+  border-left: 3px solid var(--border);
+  background: var(--floor);
+}
+
+.hw.hw-lost {
+  border-left-color: var(--bad);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bad) 9%, transparent), transparent 42%), var(--floor);
+}
+
+.hw.hw-won {
+  border-left-color: var(--good);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--good) 8%, transparent), transparent 42%), var(--floor);
+}
+
+.hw-tl {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 34px;
+  grid-template-rows: 50px;
+  align-items: center;
+  padding: calc(var(--la, 0) * 14px) 0 calc(var(--lb, 0) * 14px);
+}
+
+.hw-cr {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.hw-cr-h {
+  top: calc(6px + var(--la, 0) * 14px);
+}
+
+.hw-cr-a {
+  bottom: calc(6px + var(--lb, 0) * 14px);
+}
+
+.hw-track {
+  grid-column: 2;
+  position: relative;
+  height: 100%;
+  margin: 0 6px 0 8px;
+}
+
+.hw-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--ghost);
+}
+
+/* The call's minutes, drawn thick. */
+.hw-win {
+  position: absolute;
+  top: 50%;
+  height: 3px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+.hw-tk {
+  position: absolute;
+  top: calc(50% - 3px);
+  width: 1px;
+  height: 7px;
+  background: var(--ghost);
+}
+
+.hw-ht {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--floor) 92%, var(--text));
+  /* Over an event's stem when one falls near half time. */
+  z-index: 2;
+}
+
+.hw-ft {
+  grid-column: 3;
+  justify-self: end;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.hw-ev {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  translate: -3.5px 0;
+  z-index: 1;
+}
+
+.hw-ev-h {
+  bottom: calc(50% + 6px + var(--lane) * 14px);
+}
+
+.hw-ev-a {
+  top: calc(50% + 6px + var(--lane) * 14px);
+}
+
+/* The stem from the minute on the line to its label. */
+.hw-ev::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  width: 1px;
+  height: calc(6px + var(--lane) * 14px);
+  background: var(--text-2);
+}
+
+.hw-ev-h::before {
+  top: 100%;
+}
+
+.hw-ev-a::before {
+  bottom: 100%;
+}
+
+.hw-flip {
+  translate: calc(-100% + 3.5px) 0;
+}
+
+.hw-flip::before {
+  left: auto;
+  right: 3px;
+}
+
+.hw-ev b {
+  font-weight: 700;
+}
+
+.hw-miss {
+  color: var(--muted);
+}
+
+.hw-q {
+  font-weight: 500;
+}
+
+.hw-card {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 10px;
+  border-radius: 1.5px;
+  background: var(--text);
+  rotate: 9deg;
+}
+
+/* ---------- split bars ---------- */
+.hw-bar {
+  display: grid;
+  grid-template-columns: 62px 34px minmax(0, 1fr) 34px;
+  align-items: center;
+  column-gap: 8px;
+  height: 20px;
+  font-size: 12.5px;
+}
+
+.hw-k {
+  color: var(--muted);
+}
+
+.hw-v {
+  text-align: right;
+  font-weight: 500;
+}
+
+.hw-v + .hw-split + .hw-v {
+  text-align: left;
+}
+
+.hw-split {
+  display: flex;
+  gap: 3px;
+  height: 4px;
+}
+
+.hw-split i {
+  display: block;
+  min-width: 2px;
+  height: 4px;
+  flex-basis: 0;
+  border-radius: 2px;
+  background: var(--ghost);
+}
+
+.hw-o {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.hw-t {
+  color: var(--muted);
+}
+
+.hw-n {
+  color: var(--text-2);
+}
+
+.hw-split i.hw-o {
+  background: var(--text);
+}
+
+.hw-split i.hw-n {
+  background: var(--text-2);
+}
+
+/* ---------- the way to the match ---------- */
+.hw-go {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.hw-go:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hw {
+    animation: hw-open 420ms var(--arrive) both;
+  }
+}
+
+@keyframes hw-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

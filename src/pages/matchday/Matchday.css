@@ -2079,3 +2079,31 @@
     padding-left: 46px;
   }
 }
+
+/* ---------- how it went (Results: a tap opens the row's strip in place) ---------- */
+.md-row.hw-row > .lx-lane {
+  grid-row: 10 / 12;
+}
+
+.md-row > .hw {
+  grid-column: head / end;
+  grid-row: 11;
+  margin-top: 10px;
+}
+
+@media (min-width: 900px) {
+  .md-row.hw-row::before {
+    grid-row: 1 / 6;
+  }
+
+  .md-row.hw-row > .lx-lane {
+    grid-row: 4 / 6;
+  }
+
+  .md-row > .hw {
+    grid-column: sb / end;
+    grid-row: 5;
+    max-width: 560px;
+    margin: 8px 0 4px;
+  }
+}
