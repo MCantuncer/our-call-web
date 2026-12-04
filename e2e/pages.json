@@ -23,6 +23,7 @@
   {"name": "played-friday", "path": "/#matchday/2026-12-04", "data": "played"},
   {"name": "played-results", "path": "/#results/2026-12-04", "data": "played"},
   {"name": "results-how-it-was-lost", "path": "/#results/2026-12-06", "data": "facts"},
+  {"name": "kupon-sunday-lost", "path": "/#matchday/2026-12-06", "data": "facts"},
   {"name": "match-full-time-lost", "path": "/#match/athletic-real-madrid", "data": "facts"},
   {"name": "match-full-time-pair", "path": "/#match/schalke-dortmund", "data": "facts"},
   {"name": "match-full-time-landed", "path": "/#match/trabzonspor-corum", "data": "facts"},
