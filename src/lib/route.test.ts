@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hrefOf, matchHref, parseRoute } from './route'
+import { hrefOf, matchHref, parseRoute, recordHref } from './route'
 
 describe('parseRoute', () => {
   it('opens the matchday when there is no hash', () => {
@@ -25,7 +25,15 @@ describe('parseRoute', () => {
     expect(parseRoute('#matchday/2026-11-29')).toEqual({ section: 'matchday', day: '2026-11-29' })
     expect(parseRoute(hrefOf('matchday', '2026-11-30'))).toEqual({ section: 'matchday', day: '2026-11-30' })
     expect(parseRoute('#matchday/tomorrow')).toEqual({ section: 'matchday' })
-    expect(parseRoute('#record/2026-11-29')).toEqual({ section: 'record' })
+  })
+
+  it('opens the record on one bet, with a band lit', () => {
+    expect(parseRoute('#record/goals/under2.5/70-75')).toEqual({
+      section: 'record',
+      record: { tab: 'goals', option: 'under2.5', band: '70-75' },
+    })
+    expect(parseRoute(recordHref('htft', '1-2'))).toEqual({ section: 'record', record: { tab: 'htft', option: '1-2' } })
+    expect(parseRoute('#record')).toEqual({ section: 'record' })
   })
 
   it('opens a match card', () => {
