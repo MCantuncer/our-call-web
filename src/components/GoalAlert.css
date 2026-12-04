@@ -1,0 +1,136 @@
+/* ---------- goal alert: a small notice in plain words ---------- */
+.ga {
+  display: grid;
+  gap: 2px;
+  width: min(100%, 360px);
+  padding: 8px 12px 9px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--text-2) 22%, transparent);
+  color: var(--text);
+}
+
+/* Open: the lamp's light on its edge, the only alert that glows. */
+.ga-open {
+  border-color: rgb(var(--lamp) / 0.55);
+  box-shadow: 0 0 22px -6px rgb(var(--lamp) / 0.45);
+}
+
+:root[data-theme='light'] .ga-open {
+  border-color: rgb(143 82 0 / 0.55);
+  box-shadow: 0 0 18px -8px rgb(196 120 24 / 0.5);
+}
+
+.ga-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.ga-head svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.ga-head b {
+  font-weight: 600;
+}
+
+.ga-target {
+  color: var(--text-2);
+}
+
+.ga-body,
+.ga-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  padding-left: 22px;
+}
+
+.ga-body > b {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.ga-body > b small {
+  font-size: 0.62em;
+  margin-left: 1px;
+}
+
+.ga-usual,
+.ga-at {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* Settled: the claim steps back; its outcome carries the colour. */
+.ga-landed .ga-head b,
+.ga-missed .ga-head b,
+.ga-landed .ga-body > b,
+.ga-missed .ga-body > b {
+  color: var(--text-2);
+}
+
+.ga-foot {
+  margin-top: 2px;
+}
+
+.ga-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ga-out i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.ga-out-open {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.ga-out-open i {
+  border: 1.5px solid var(--text-2);
+}
+
+.ga-out-landed i {
+  background: var(--good);
+}
+
+.ga-out-missed svg {
+  color: var(--bad);
+}
+
+/* ---------- a red card ---------- */
+.ga-red {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+
+.ga-red i {
+  display: block;
+  width: 8px;
+  height: 11px;
+  border-radius: 1.5px;
+  background: var(--bad);
+}
+
+.ga-red .num {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-2);
+}

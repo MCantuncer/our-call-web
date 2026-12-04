@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'twist' | 'facts' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'twist' | 'facts' | 'goalwatch' | 'down'
 }
 
 // The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
@@ -31,7 +31,12 @@ const FILES = {
   // Sunday 6 Dec 2026 played, as the odds job wrote it on 7 Dec: each match with its facts (xG, shots on target, red
   // cards, penalties) and the day's scorecard, so Results shows how each lost call was lost.
   facts: new URL('./fixtures/facts-matchday.json', import.meta.url),
+  // Sunday 6 Dec 2026 at 17:26 UTC, mid-afternoon: the matches still running have no result yet. With it,
+  // /api/live answers goalwatch-live.json: the live pilot's real looks that day run through the goal watch.
+  goalwatch: new URL('./fixtures/goalwatch-matchday.json', import.meta.url),
 }
+/** What /api/live answers: nothing live, except on the goal watch pages. */
+const LIVE_FILE = new URL('./fixtures/goalwatch-live.json', import.meta.url)
 // The same run later that evening. These results are made up, to show each slip state: the 5+ live with two legs in,
 // the 12+ lost on Man Utd's handicap and torn across under it.
 const KUPON_RESULTS: Record<string, { ft: [number, number]; ht: [number, number] }> = {
@@ -66,6 +71,7 @@ const NOW = {
   kuponDropped: '2026-12-05T12:20:00Z',
   twist: '2026-12-06T07:46:00Z',
   facts: '2026-12-07T07:30:00Z',
+  goalwatch: '2026-12-06T17:26:30Z',
 }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
@@ -153,6 +159,11 @@ for (const spec of pages) {
           : data === 'kuponDropped'
             ? route.fulfill({ json: kuponDropped() })
           : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
+    )
+    await page.route('**/api/live', (route) =>
+      data === 'goalwatch'
+        ? route.fulfill({ path: LIVE_FILE.pathname, contentType: 'application/json' })
+        : route.fulfill({ json: { updated: '2026-12-01T00:00:00Z', stored: true, matches: {} } }),
     )
     await page.clock.setFixedTime(new Date(NOW[data === 'down' ? 'sample' : data]))
     await page.goto(spec.path)

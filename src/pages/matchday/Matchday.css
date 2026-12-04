@@ -2107,3 +2107,132 @@
     margin: 8px 0 4px;
   }
 }
+
+/* ---------- goal watch (live) ----------
+   A match in play adds a line under its calls: the minute (a red card after it), then the chance of another goal
+   with its usual, in words. An alert is a small notice under it; settled ones stay after the whistle.
+   Phones: under the calls, the minute first. From 900px: the minute stands in the kickoff rail, the line under the
+   calls. */
+/* The row's own mark stays with its calls; a lane cell keeps the usual line running down past the watch. */
+.md-row.md-row-gw > .usual-line:not(.md-gw-lane) {
+  margin-bottom: 0;
+}
+
+.md-row > .md-gw-lane {
+  grid-row: 10;
+  margin: 0 0 calc(-1 * var(--pad) - 1px);
+}
+
+.md-gw-min {
+  grid-column: head;
+  grid-row: 10;
+  align-self: start;
+  justify-self: start;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.md-gw-min-quiet .num {
+  color: var(--text-2);
+}
+
+.md-gw {
+  grid-column: head / end;
+  grid-row: 10;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 6px 0 2px 52px;
+  min-width: 0;
+}
+
+/* Finished: only its alerts, from the row's own edge. */
+.md-gw-over {
+  margin-left: 0;
+}
+
+.md-gw-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+  min-height: 26px;
+  line-height: 26px;
+  min-width: 0;
+}
+
+.md-gw-what {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.md-gw-line > b {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.md-gw-usual,
+.md-gw-age {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .md-row > .md-gw-lane {
+    grid-row: 4;
+    margin: 0 0 -1px;
+  }
+
+  /* A Solid's light runs down to the watch. */
+  .md-row.md-row-gw::before {
+    grid-row: 1 / 5;
+  }
+
+  .md-gw-min {
+    grid-column: ko;
+    grid-row: 4;
+    margin: 8px 0 12px;
+    padding-right: 20px;
+    font-size: 15px;
+  }
+
+  .md-gw {
+    grid-column: sb / end;
+    grid-row: 4;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 16px;
+    margin: 6px 0 12px 16px;
+    /* The rows share one sheet of columns: the live line takes the width the calls give it, never sets it. */
+    contain: inline-size;
+  }
+
+  .md-gw .ga {
+    flex: 0 1 320px;
+    min-width: 0;
+  }
+
+  .md-gw-line {
+    flex-basis: 100%;
+  }
+}

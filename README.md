@@ -42,7 +42,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
 | Results | Scores, a green dot or coral cross for each call, what happened against what we said | ✅ |
-| Goal watch (live) | While a top-flight match is live: the chance of another goal before half time and full time against the usual for that minute and score, alerts frozen as they fire and settled by the next goal or the final whistle (`/api/live`; the board and card come next) | 🛠️ |
+| Goal watch (live) | While a top-flight match is live: the chance of another goal before half time and full time against the usual for that minute and score, alerts frozen as they fire and settled by the next goal or the final whistle. On Matchday a live row shows the minute, the chance line in words and its goal alerts (`/api/live`; the match card comes next) | 🛠️ |
 | Live data | The week's real matches, iddaa's prices and our chances from the odds job, twice a day; a plain "Lines unavailable" when they can't load | ✅ |
 
 ## 🎨 Design
@@ -69,7 +69,7 @@ e2e/           Playwright UI checks (audit.ts finds covered, overlapping, cut-of
 | --- | --- |
 | Odds job (our-call-api) | Twice a day (13:23 and 17:40 Istanbul) it saves iddaa's prices with our chances and writes `site/matchday.json` on the `odds-log` branch |
 | `api/matchday.ts` | Reads that file with a read-only token (`OUR_CALL_DATA_TOKEN` in Vercel), cached 1 minute |
-| `api/live.ts` | Goal watch: one look a minute (Vercel cron) at iddaa's public live feed, chances from `src/data/goal-watch-model.json`, alerts kept in a private Vercel Blob file (`BLOB_READ_WRITE_TOKEN`), cached 30 s for visitors |
+| `api/live.ts` | Goal watch: one look a minute (Vercel cron) at iddaa's public live feed, chances from `src/data/goal-watch-model.json`, alerts kept in a private Vercel Blob file (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`), cached 30 s for visitors |
 | The pages | Load `/api/matchday` once; on failure they say **Lines unavailable** and offer Try again, never older numbers |
 
 Plain CSS with page-prefixed class names, no CSS framework. A strict Content Security Policy is added at build time.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { LinesState } from './components/LinesState'
 import { Shell } from './components/Shell'
+import { LiveProvider } from './lib/goalwatch/live'
 import { useClock, useMatchday } from './lib/data'
 import { useRoute } from './lib/useRoute'
 import { viewsOf, type MatchView } from './lib/views'
@@ -34,8 +35,10 @@ export default function App() {
   }
 
   return (
-    <Shell current={route.section} note={data?.odds_are_illustrative ? 'Odds illustrative' : undefined}>
-      {page}
-    </Shell>
+    <LiveProvider matches={data?.matches ?? []} now={now}>
+      <Shell current={route.section} note={data?.odds_are_illustrative ? 'Odds illustrative' : undefined}>
+        {page}
+      </Shell>
+    </LiveProvider>
   )
 }
