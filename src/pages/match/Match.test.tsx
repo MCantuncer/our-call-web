@@ -22,10 +22,18 @@ describe('Match', () => {
   it("shows our call: our chance, the league's usual rate, the price, and how beliefs this bold did", () => {
     show('fenerbahce-erzurumspor')
     const call = screen.getByRole('region', { name: 'Our call' })
-    expect(call).toHaveTextContent('79%ours')
-    expect(call).toHaveTextContent('46%usual in the Süper Lig')
-    expect(call).toHaveTextContent('1.27iddaa')
-    expect(within(call).getByLabelText(/believed this boldly: said 76\.1%, happened 79\.1% in 1,478 matches/)).toBeInTheDocument()
+    expect(call).toHaveTextContent('56%ours')
+    expect(call).toHaveTextContent('27%usual in the Süper Lig')
+    expect(call).toHaveTextContent('1.58iddaa')
+    expect(within(call).getByLabelText(/believed this boldly: said 58\.1%, happened 58\.9% in 842 matches/)).toBeInTheDocument()
+  })
+
+  it("says the price is too short when iddaa believes our boldest belief more than we do", () => {
+    show('everton-liverpool')
+    const call = screen.getByRole('region', { name: 'Our call' })
+    expect(call).toHaveTextContent('No call · price too short')
+    expect(call).toHaveTextContent('43%ours')
+    expect(within(call).getByLabelText('iddaa without its cut: 52%')).toHaveTextContent('iddaa 52%')
   })
 
   it('says No call with our likeliest result and its record', () => {

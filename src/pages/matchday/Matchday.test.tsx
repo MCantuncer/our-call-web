@@ -20,8 +20,13 @@ describe('Matchday', () => {
 
   it('shows a call with our chance, the usual rate and the price, and "No call" plainly', () => {
     show()
-    expect(screen.getByLabelText(/: ours 61%, usually 43%, 1\.46$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/: ours 41%, usually 26%, 2\.43$/)).toBeInTheDocument()
     expect(screen.getAllByText('No call').length).toBe(2)
+  })
+
+  it('marks a No call that only a short price stopped', () => {
+    show('2026-11-29')
+    expect(screen.getAllByText('price too short')).toHaveLength(1)
   })
 
   it('puts the chosen day in the address, so Back from a match returns to it', () => {

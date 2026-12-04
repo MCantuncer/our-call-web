@@ -1,10 +1,14 @@
-// The Our Call mark: the line (what the odds need), the light past it, and our dot beyond.
-export function Mark({ size = 24 }: { size?: number }) {
+// The Our Call mark, "Over + O": the C of a call, cut by the pen line, and past it an arrow that crosses the line
+// (our call clears what the odds need) over the O's whole foot. The words beside it carry the name.
+const C = 'M60.687 12.016A38 38 0 1 0 53.854 77.035L55.619 60.236A25 25 0 1 1 58.922 28.815Z'
+const OVER = 'M81.496 43.083L81.482 43.666L81.46 44.248L81.435 44.714L81.397 45.295L81.35 45.876L81.305 46.341L81.242 46.92L81.17 47.499L81.106 47.96L81.017 48.537L80.92 49.111L80.836 49.57L80.724 50.142L80.602 50.712L80.498 51.167L80.361 51.733L80.245 52.185L80.092 52.747L79.931 53.307L79.761 53.865L79.582 54.42L79.433 54.862L79.239 55.412L79.037 55.958L78.826 56.502L78.652 56.934L78.426 57.472L78.193 58.006L77.951 58.536L77.701 59.063L77.495 59.481L77.23 60L76.958 60.516L76.678 61.027L76.448 61.433L76.153 61.936L75.851 62.434L75.604 62.83L75.289 63.32L74.966 63.805L74.635 64.285L74.297 64.76L73.952 65.23L73.671 65.602L73.313 66.062L72.948 66.517L72.651 66.876L72.274 67.321L71.89 67.759L71.499 68.192L71.182 68.533L70.779 68.955L70.37 69.37L70.038 69.698L69.618 70.102L69.192 70.499L68.759 70.89L68.409 71.198L67.966 71.576L67.517 71.948L67.154 72.241L66.695 72.6L66.23 72.952L65.781 73.282L69.7 36L61.183 36L61.919 29L70.435 29L71.694 17.023L78.365 24.911L77.935 29L78.155 26.911L85 32.5L76.98 38.089L76.155 45.938L81.499 42.213Z'
+
+/** At 18.79 px the ring is 1.5 times the cap height of the 16 px / 650 words beside it. */
+export function Mark({ size = 18.79 }: { size?: number }) {
   return (
-    <svg className="mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <line x1="7" y1="3" x2="7" y2="21" stroke="var(--text)" strokeWidth="2" strokeLinecap="round" />
-      <rect x="7" y="10" width="8" height="4" fill="rgb(var(--lamp) / .45)" />
-      <circle cx="16.5" cy="12" r="3.6" fill="var(--text)" />
+    <svg className="mark" width={size} height={size} viewBox="0 0 85 85" fill="currentColor" aria-hidden="true">
+      <path d={C} />
+      <path d={OVER} />
     </svg>
   )
 }
