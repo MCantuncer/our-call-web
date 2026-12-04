@@ -38,7 +38,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Matchday | The day's matches on one timeline, the answer for each match at a glance | ✅ |
 | Match | The score lantern, our call against what the odds need with its record, every bet folded by group | ✅ |
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
-| Record | Said X%, happened Y% for every bet and band | 🛠️ |
+| Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
 | Results | What we called and what happened | 🛠️ |
 
 ## 🎨 Design

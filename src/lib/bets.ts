@@ -118,31 +118,42 @@ export function recordLookup(rows: readonly RecordRow[]): RecordLookup {
     byOutcome.get(`${bet}|${outcome}`)?.find((r) => (percent >= r.lo && percent < r.hi) || (r.hi === 100 && percent >= r.lo))
 
   return (kind, ours) => {
+    const where = recordKeyOf(kind)
+    if (!where) return null
     const percent = ours * 100
-    const plain = (bet: string, outcome: string): RecordBand | null => {
-      const r = find(bet, outcome, percent)
+    if (!where.flip) {
+      const r = find(where.bet, where.outcome, percent)
       return r ? { band: r.band, matches: r.matches, said: r.said, happened: r.happened } : null
     }
-    switch (kind.group) {
-      case 'result':
-      case 'firstHalf':
-      case 'secondHalf':
-        return plain(RECORD_BET[kind.group], SIDE_OUTCOMES[kind.group][kind.side])
-      case 'range':
-        return plain(RECORD_BET.range, kind.range)
-      case 'htft':
-        return plain(RECORD_BET.htft, kind.htft)
-      case 'score':
-        return plain(RECORD_BET.score, `${kind.home}-${kind.away}`)
-      case 'goals': {
-        // The record holds Over 2.5 only. Under 2.5 is the same band read from the other end.
-        if (kind.line !== '2.5') return null
-        if (kind.over) return plain(RECORD_BET.goals, 'over 2.5')
-        const r = find(RECORD_BET.goals, 'over 2.5', 100 - percent)
-        if (!r) return null
-        return { band: `${100 - r.hi}-${100 - r.lo}%`, matches: r.matches, said: 100 - r.said, happened: 100 - r.happened }
-      }
-    }
+    const r = find(where.bet, where.outcome, 100 - percent)
+    return r ? flipRow(r) : null
+  }
+}
+
+/** A record row read from the other end (Under 2.5 from Over 2.5). */
+export function flipRow(r: RecordRow): RecordBand {
+  const [lo, hi] = r.band.replace('%', '').split('-').map(Number)
+  return { band: `${100 - hi}-${100 - lo}%`, matches: r.matches, said: 100 - r.said, happened: 100 - r.happened }
+}
+
+/**
+ * Where a bet's record lives: the record's bet and outcome, and whether it is read from the other end.
+ * The record holds Over 2.5 only among the goal lines; Under 2.5 is the same bands flipped.
+ */
+export function recordKeyOf(kind: BetKind): { bet: string; outcome: string; flip: boolean } | null {
+  switch (kind.group) {
+    case 'result':
+    case 'firstHalf':
+    case 'secondHalf':
+      return { bet: RECORD_BET[kind.group], outcome: SIDE_OUTCOMES[kind.group][kind.side], flip: false }
+    case 'range':
+      return { bet: RECORD_BET.range, outcome: kind.range, flip: false }
+    case 'htft':
+      return { bet: RECORD_BET.htft, outcome: kind.htft, flip: false }
+    case 'score':
+      return { bet: RECORD_BET.score, outcome: `${kind.home}-${kind.away}`, flip: false }
+    case 'goals':
+      return kind.line === '2.5' ? { bet: RECORD_BET.goals, outcome: 'over 2.5', flip: !kind.over } : null
   }
 }
 
