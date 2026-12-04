@@ -1,0 +1,15 @@
+/* Numbers: Mona Sans at its normal width, drawn 10% smaller than the size each rule asks for (size-adjust), so
+   digits sit calmly next to Host Grotesk words. Latin only: digits, %, signs and arrows; anything else falls back
+   to the UI face. The file is a build of Mona Sans with a plain tabular zero and a weight axis matched to Host
+   Grotesk (scripts/plain-tabular-zero.py). OFL 1.1 reserves the name "Mona" for the original, so the modified
+   font is 'Court Numbers' (fonts/OFL.txt). */
+@font-face {
+  font-family: 'Court Numbers';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  size-adjust: 90%;
+  src: url('./fonts/mona-sans-numbers.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+2013, U+2014, U+2191, U+2193, U+2212, U+2215;
+}
