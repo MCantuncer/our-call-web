@@ -3,6 +3,7 @@ import {
   GOAL_RANGES,
   GRID_SIZE,
   HT_FT,
+  type BoldRow,
   type GoalLine,
   type GoalRange,
   type HtFt,
@@ -12,11 +13,13 @@ import {
 } from './football'
 
 /**
- * One rule, on the list and on the card: a bet is a call when our chance clears what the odds need by this many
- * points. What the odds need is 1 / odds, the chance at which the bet pays back.
+ * One rule, on the list and on the card: a call is a bold belief of ours. We give the bet at least BOLD_TIMES its
+ * usual rate in that league, at least BOLD_FLOOR, and our bold beliefs of that kind held up in the blind record.
+ * iddaa's price is shown next to it, but it never makes or breaks a call.
  */
-export const CALL_MARGIN = 3
-/** A record band with fewer matches than this is too early to judge by, so it never vetoes a call. */
+export const BOLD_TIMES = 1.3
+export const BOLD_FLOOR = 0.25
+/** A record band with fewer matches than this is too early to judge by. */
 export const RECORD_MIN_MATCHES = 200
 
 /** Index into [home, draw, visitor]. */
@@ -46,29 +49,44 @@ export interface RecordBand {
   happened: number
 }
 
+/** How our bold beliefs of one kind did in the blind record. Percent, 0 to 100. */
+export interface BoldBand {
+  /** How many times the usual rate: "1.3-1.6", "1.6-2" or "2+". */
+  times: string
+  matches: number
+  usual: number
+  said: number
+  happened: number
+}
+
 export interface Bet {
   /** Unique within a match, stable across updates (e.g. "result-0", "goals-u2.5", "score-1-0"). */
   key: string
   kind: BetKind
   /** Our chance, 0 to 1. */
   ours: number
+  /** iddaa's price: information only, never part of the call. */
   odds: number
-  /** What the odds need to pay back: 1 / odds. */
-  need: number
-  /** Ours minus need, in points. */
-  gap: number
+  /** How often this happens in the league (0 to 1), when we know it. */
+  usual: number | null
+  /** Ours over usual. */
+  times: number | null
+  /** Ours minus usual, in points: how much more we believe it than usual. */
+  lift: number | null
+  /** The record band our chance falls in. */
   record: RecordBand | null
-  /** How often bets like this happened (0 to 1), when the band has enough matches to judge by. */
-  recordHappened: number | null
-  /** Ours clears the margin, but bets like this happened less often than the odds need. */
-  vetoed: boolean
+  /** Ours is bold: at least BOLD_TIMES the usual rate and at least BOLD_FLOOR. */
+  isBold: boolean
+  /** The blind record of bold beliefs like this one, when it is bold. */
+  bold: BoldBand | null
+  /** Bold, and bold beliefs like it happened at least as often as we said, over enough matches. */
   isCall: boolean
 }
 
 export interface MatchCall {
-  /** The bet with the widest gap among the calls, or null for "No bet". */
+  /** The boldest call (the biggest lift over usual), or null for "No call". */
   call: Bet | null
-  /** The bet nearest to a call, shown with "No bet" (it may be a vetoed one). */
+  /** With "No call": our likeliest result, so the card still says what we expect. */
   nearest: Bet | null
 }
 
@@ -157,26 +175,65 @@ export function recordKeyOf(kind: BetKind): { bet: string; outcome: string; flip
   }
 }
 
-function judge(key: string, kind: BetKind, ours: number, odds: number, lookup: RecordLookup): Bet {
-  const need = 1 / odds
-  const gap = (ours - need) * 100
-  const record = lookup(kind, ours)
-  const recordHappened = record && record.matches >= RECORD_MIN_MATCHES ? record.happened / 100 : null
-  const clears = gap >= CALL_MARGIN - EPS
-  const vetoed = clears && recordHappened !== null && recordHappened < need
-  return { key, kind, ours, odds, need, gap, record, recordHappened, vetoed, isCall: clears && !vetoed }
+/** Looks up the bold record for a bet key and how many times its usual rate we gave it. */
+export type BoldLookup = (key: string, times: number) => BoldBand | null
+
+export function boldBandOf(times: number): string | null {
+  if (times < BOLD_TIMES - EPS) return null
+  return times < 1.6 ? '1.3-1.6' : times < 2 ? '1.6-2' : '2+'
+}
+
+export function boldLookup(rows: readonly BoldRow[] | undefined): BoldLookup {
+  const at = new Map((rows ?? []).map((r) => [`${r.bet}|${r.times}`, r]))
+  return (key, times) => {
+    const band = boldBandOf(times)
+    const r = band ? at.get(`${key}|${band}`) : undefined
+    return r ? { times: r.times, matches: r.matches, usual: r.usual, said: r.said, happened: r.happened } : null
+  }
+}
+
+/** The league's usual rate for a bet, 0 to 1; null where we don't keep one (exact scores). */
+export function usualOf(kind: BetKind, match: Match): number | null {
+  const u = match.usual
+  if (!u) return null
+  switch (kind.group) {
+    case 'result':
+      return u.ft[kind.side]
+    case 'firstHalf':
+      return u.ht[kind.side]
+    case 'secondHalf':
+      return u['2h'][kind.side]
+    case 'htft':
+      return u.htft[kind.htft]
+    case 'goals':
+      return kind.over ? u.over[kind.line] : 1 - u.over[kind.line]
+    case 'range':
+      return u.range[kind.range]
+    case 'score':
+      return null
+  }
+}
+
+function judge(key: string, kind: BetKind, ours: number, odds: number, usual: number | null, lookup: RecordLookup, bolds: BoldLookup): Bet {
+  const ok = usual !== null && Number.isFinite(usual) && usual > 0
+  const times = ok ? ours / usual : null
+  const lift = ok ? (ours - usual) * 100 : null
+  const isBold = times !== null && times >= BOLD_TIMES - EPS && ours >= BOLD_FLOOR - EPS
+  const bold = isBold && times !== null ? bolds(key, times) : null
+  const held = bold !== null && bold.matches >= RECORD_MIN_MATCHES && bold.happened >= bold.said
+  return { key, kind, ours, odds, usual: ok ? usual : null, times, lift, record: lookup(kind, ours), isBold, bold, isCall: isBold && held }
 }
 
 const SIDES: readonly Side[] = [0, 1, 2]
 
-/** Every bet on the match that is offered, judged against the record. */
-export function betsOf(match: Match, lookup: RecordLookup): Bet[] {
+/** Every bet on the match that iddaa offers, judged against the league's usual rates and the bold record. */
+export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = () => null): Bet[] {
   const o = match.ours
   const d = match.odds
   const bets: Bet[] = []
   const add = (key: string, kind: BetKind, ours: number | undefined, odds: number | undefined) => {
     if (ours === undefined || odds === undefined || !Number.isFinite(ours) || !offered(odds)) return
-    bets.push(judge(key, kind, ours, odds, lookup))
+    bets.push(judge(key, kind, ours, odds, usualOf(kind, match), lookup, bolds))
   }
 
   for (const side of SIDES) add(`result-${side}`, { group: 'result', side }, o.ft[side], d.ft[side])
@@ -197,29 +254,19 @@ export function betsOf(match: Match, lookup: RecordLookup): Bet[] {
   return bets
 }
 
-/**
- * Below this chance a bet is never shown as the one that came nearest: a 130.00 exact score sits less than a point
- * under its need simply because both numbers are tiny, which says nothing to someone deciding.
- */
-export const NEAREST_MIN_CHANCE = 0.1
-
-/** The match's answer: its best call, or "No bet" with the bet that came nearest. */
+/** The match's answer: its boldest call, or "No call" with our likeliest result. */
 export function callOf(bets: readonly Bet[]): MatchCall {
   let call: Bet | null = null
-  let nearest: Bet | null = null
-  let longShot: Bet | null = null
+  let likeliest: Bet | null = null
   for (const bet of bets) {
-    if (bet.isCall && (!call || bet.gap > call.gap)) call = bet
-    if (bet.ours >= NEAREST_MIN_CHANCE) {
-      if (!nearest || bet.gap > nearest.gap) nearest = bet
-    } else if (!longShot || bet.gap > longShot.gap) longShot = bet
+    if (bet.isCall && (!call || (bet.lift ?? 0) > (call.lift ?? 0))) call = bet
+    if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
-  return { call, nearest: call ?? nearest ?? longShot }
+  return { call, nearest: call ?? likeliest }
 }
 
-/** Where the dot sits, in points past the need: ours, or the record's figure when the record vetoes us. */
-export const shownGap = (bet: Bet) =>
-  bet.vetoed && bet.recordHappened !== null ? (bet.recordHappened - bet.need) * 100 : bet.gap
+/** Where a bet sits on the line, in steps of a tenth of the usual rate: 0 is usual, 3 is a bold 1.3 times. */
+export const lineAt = (bet: Bet) => (bet.times === null ? -2.2 : (bet.times - 1) * 10)
 
 /** Did the bet land? Goals are [home, visitor]; the second half is full time minus half time. */
 export function landed(kind: BetKind, result: { ft: Score; ht: Score }): boolean {
