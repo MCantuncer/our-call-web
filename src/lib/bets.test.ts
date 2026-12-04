@@ -214,14 +214,14 @@ describe('callOf', () => {
     expect(nearest?.key).toBe('result-1')
   })
 
-  it('picks the boldest call: the most points over usual', () => {
+  it('picks the boldest call: the most times its usual rate, not the most points', () => {
     const m = quietMatch()
-    m.ours.ft = [0.62, 0.22, 0.16]
-    m.usual!.ft = [0.43, 0.26, 0.31] // +19
+    m.ours.ft = [0.75, 0.14, 0.11]
+    m.usual!.ft = [0.43, 0.26, 0.31] // +32 points, 1.74 times
     m.ours.htft['1/1'] = 0.48
-    m.usual!.htft['1/1'] = 0.26 // +22, 1.85 times
+    m.usual!.htft['1/1'] = 0.26 // +22 points, 1.85 times
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('htft-1/1')
-    m.ours.ft = [0.8, 0.12, 0.08] // +37
+    m.ours.htft['1/1'] = 0.44 // 1.69 times
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('result-0')
   })
 

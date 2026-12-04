@@ -20,7 +20,7 @@ describe('Matchday', () => {
 
   it('shows a call with our chance, the usual rate and the price, and "No call" plainly', () => {
     show()
-    expect(screen.getByLabelText(/: ours 61%, usually 43%, 1\.46$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/: ours 41%, usually 26%, 2\.43$/)).toBeInTheDocument()
     expect(screen.getAllByText('No call').length).toBe(2)
   })
 
