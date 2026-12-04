@@ -10,6 +10,7 @@ import {
   type Match,
   type RecordRow,
   type Score,
+  type WhyNotRow,
 } from './football'
 
 /**
@@ -21,6 +22,9 @@ export const BOLD_TIMES = 1.3
 export const BOLD_FLOOR = 0.25
 /** A record band with fewer matches than this is too early to judge by. */
 export const RECORD_MIN_MATCHES = 200
+/** A "why not" belief: a usually-rare outcome (usual under WHY_NOT_USUAL) we give WHY_NOT_FLOOR to BOLD_FLOOR. */
+export const WHY_NOT_FLOOR = 0.12
+export const WHY_NOT_USUAL = 0.3
 
 /** Index into [home, draw, visitor]. */
 export type Side = 0 | 1 | 2
@@ -87,6 +91,18 @@ export interface Bet {
   outBelieved: boolean
   /** Held, and iddaa doesn't believe it more than we do. */
   isCall: boolean
+  /** A "why not": usually rare, we give it 12-25% and 1.3 times usual, its kind held up blind and in the older
+   * seasons, and iddaa doesn't believe it more than we do. */
+  isWhyNot: boolean
+  /** The record of "why not" beliefs like this one, when it is one. */
+  whyNot: WhyNotBand | null
+}
+
+/** How "why not" beliefs of one kind did: blind (2021-26) and in the older seasons (2014-21). Percent, 0 to 100. */
+export interface WhyNotBand extends BoldBand {
+  olderMatches: number
+  olderSaid: number | null
+  olderHappened: number | null
 }
 
 export interface MatchCall {
@@ -96,6 +112,8 @@ export interface MatchCall {
   nearest: Bet | null
   /** No call only because iddaa believes our boldest belief more than we do: the price is too short. */
   short: boolean
+  /** The boldest "why not": a more specific belief, likely enough and honest in both records. */
+  whyNot: Bet | null
 }
 
 // Small slack so a gap of exactly 3 points is not lost to floating point.
@@ -191,6 +209,37 @@ export function boldBandOf(times: number): string | null {
   return times < 1.6 ? '1.3-1.6' : times < 2 ? '1.6-2' : '2+'
 }
 
+/** Looks up the "why not" record for a bet key and how many times its usual rate we gave it. */
+export type WhyNotLookup = (key: string, times: number) => WhyNotBand | null
+
+export function whyNotLookup(rows: readonly WhyNotRow[] | undefined): WhyNotLookup {
+  const at = new Map((rows ?? []).map((r) => [`${r.bet}|${r.times}`, r]))
+  return (key, times) => {
+    const band = boldBandOf(times)
+    const r = band ? at.get(`${key}|${band}`) : undefined
+    return r
+      ? {
+          times: r.times,
+          matches: r.matches,
+          usual: r.usual,
+          said: r.said,
+          happened: r.happened,
+          olderMatches: r.older_matches,
+          olderSaid: r.older_said,
+          olderHappened: r.older_happened,
+        }
+      : null
+  }
+}
+
+/** A "why not" kind holds up: enough blind matches, and it happened at least as often as we said, blind and older. */
+const whyNotHeld = (b: WhyNotBand) =>
+  b.matches >= RECORD_MIN_MATCHES &&
+  b.happened >= b.said &&
+  b.olderSaid !== null &&
+  b.olderHappened !== null &&
+  b.olderHappened >= b.olderSaid
+
 export function boldLookup(rows: readonly BoldRow[] | undefined): BoldLookup {
   const at = new Map((rows ?? []).map((r) => [`${r.bet}|${r.times}`, r]))
   return (key, times) => {
@@ -218,9 +267,11 @@ export function usualOf(kind: BetKind, match: Match): number | null {
     case 'range':
       return u.range[kind.range]
     case 'score':
-      return null
+      return u.score?.[kind.home]?.[kind.away] ?? null
   }
 }
+
+const MIN_SCORE_CELLS = 20
 
 /** Sums 1 / price over a market's sides; null when a side is not offered, so the cut can't be taken out. */
 function bookOf(prices: readonly number[]): number | null {
@@ -228,7 +279,7 @@ function bookOf(prices: readonly number[]): number | null {
   return prices.reduce((sum, p) => sum + 1 / p, 0)
 }
 
-/** iddaa's chance for a bet without its cut: 1 / price over the market's 1 / price sum. Null for exact scores. */
+/** iddaa's chance for a bet without its cut: 1 / price over the market's 1 / price sum; exact scores use the 0-4 grid. */
 export function iddaaOf(kind: BetKind, odds: number, match: Match): number | null {
   const d = match.odds
   let book: number | null
@@ -251,13 +302,24 @@ export function iddaaOf(kind: BetKind, odds: number, match: Match): number | nul
     case 'range':
       book = bookOf(GOAL_RANGES.map((r) => d.range[r]))
       break
-    case 'score':
-      book = null
+    case 'score': {
+      // iddaa's exact-score market runs past 4 goals; the cells we keep give a smaller book, so iddaa's chance comes
+      // out a little high, never low: a "price too short" errs on the safe side. Too few cells and we don't judge.
+      const cells = d.score.flat().filter(offered)
+      book = cells.length >= MIN_SCORE_CELLS ? cells.reduce((sum, p) => sum + 1 / p, 0) : null
+      break
+    }
   }
   return book && offered(odds) ? 1 / odds / book : null
 }
 
-function judge(key: string, kind: BetKind, ours: number, odds: number, usual: number | null, iddaa: number | null, lookup: RecordLookup, bolds: BoldLookup): Bet {
+interface Records {
+  lookup: RecordLookup
+  bolds: BoldLookup
+  whyNots: WhyNotLookup
+}
+
+function judge(key: string, kind: BetKind, ours: number, odds: number, usual: number | null, iddaa: number | null, { lookup, bolds, whyNots }: Records): Bet {
   const ok = usual !== null && Number.isFinite(usual) && usual > 0
   const times = ok ? ours / usual : null
   const lift = ok ? (ours - usual) * 100 : null
@@ -265,6 +327,9 @@ function judge(key: string, kind: BetKind, ours: number, odds: number, usual: nu
   const bold = isBold && times !== null ? bolds(key, times) : null
   const held = isBold && bold !== null && bold.matches >= RECORD_MIN_MATCHES && bold.happened >= bold.said
   const outBelieved = iddaa === null || iddaa > ours + EPS
+  const rare =
+    ok && times !== null && times >= BOLD_TIMES - EPS && ours >= WHY_NOT_FLOOR - EPS && ours < BOLD_FLOOR - EPS && usual < WHY_NOT_USUAL
+  const whyNot = rare && times !== null ? whyNots(key, times) : null
   return {
     key,
     kind,
@@ -280,19 +345,22 @@ function judge(key: string, kind: BetKind, ours: number, odds: number, usual: nu
     held,
     outBelieved,
     isCall: held && !outBelieved,
+    whyNot,
+    isWhyNot: whyNot !== null && whyNotHeld(whyNot) && !outBelieved,
   }
 }
 
 const SIDES: readonly Side[] = [0, 1, 2]
 
 /** Every bet on the match that iddaa offers, judged against the league's usual rates and the bold record. */
-export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = () => null): Bet[] {
+export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = () => null, whyNots: WhyNotLookup = () => null): Bet[] {
+  const records = { lookup, bolds, whyNots }
   const o = match.ours
   const d = match.odds
   const bets: Bet[] = []
   const add = (key: string, kind: BetKind, ours: number | undefined, odds: number | undefined) => {
     if (ours === undefined || odds === undefined || !Number.isFinite(ours) || !offered(odds)) return
-    bets.push(judge(key, kind, ours, odds, usualOf(kind, match), iddaaOf(kind, odds, match), lookup, bolds))
+    bets.push(judge(key, kind, ours, odds, usualOf(kind, match), iddaaOf(kind, odds, match), records))
   }
 
   for (const side of SIDES) add(`result-${side}`, { group: 'result', side }, o.ft[side], d.ft[side])
@@ -324,12 +392,14 @@ export function callOf(bets: readonly Bet[]): MatchCall {
   let call: Bet | null = null
   let short: Bet | null = null
   let likeliest: Bet | null = null
+  let whyNot: Bet | null = null
   for (const bet of bets) {
     if (bet.isCall && (!call || boldestFirst(bet, call) < 0)) call = bet
+    if (bet.isWhyNot && (!whyNot || boldestFirst(bet, whyNot) < 0)) whyNot = bet
     if (bet.held && bet.outBelieved && (!short || boldestFirst(bet, short) < 0)) short = bet
     if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
-  return { call, nearest: call ?? short ?? likeliest, short: !call && short !== null }
+  return { call, nearest: call ?? short ?? likeliest, short: !call && short !== null, whyNot }
 }
 
 /** Where a bet sits on the line, in steps of a tenth of the usual rate: 0 is usual, 3 is a bold 1.3 times. */
