@@ -3,7 +3,8 @@
 //   #matchday/2026-11-29   the matchday on that day
 //   #match/<id>            one match's card
 //   #results/2026-11-29    the results of that day
-//   #record/<tab>/<option>[/<band>]   the record for one bet, a band lit (e.g. #record/goals/under2.5/70-75)
+//   #record/<tab>/<option>[/<band>[/<match>]]   the record for one bet, a band lit, and the match that sent you
+//                          (e.g. #record/goals/under2.5/70-75/arsenal-man-city)
 //   #record, #results
 export type Section = 'matchday' | 'record' | 'results'
 
@@ -16,7 +17,7 @@ export interface Route {
   /** The match whose card is open. */
   match?: string
   /** The record's tab, option and lit band, as they appear in the address. */
-  record?: { tab: string; option?: string; band?: string }
+  record?: { tab: string; option?: string; band?: string; match?: string }
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -35,8 +36,14 @@ export function parseRoute(hash: string): Route {
   const section = (SECTIONS as readonly string[]).includes(name) ? (name as Section) : 'matchday'
   if ((section === 'matchday' || section === 'results') && DATE.test(arg)) return { section, day: arg }
   if (section === 'record' && arg) {
-    const [option, band] = rest
-    return { section, record: { tab: arg, ...(option ? { option } : {}), ...(band ? { band } : {}) } }
+    const [option, band, match] = rest
+    let from: string | undefined
+    try {
+      from = match ? decodeURIComponent(match) : undefined
+    } catch {
+      from = undefined
+    }
+    return { section, record: { tab: arg, ...(option ? { option } : {}), ...(band ? { band } : {}), ...(from ? { match: from } : {}) } }
   }
   return { section }
 }
@@ -45,8 +52,8 @@ export function hrefOf(section: Section, day?: string): string {
   return (section === 'matchday' || section === 'results') && day ? `#${section}/${day}` : `#${section}`
 }
 
-export function recordHref(tab: string, option?: string, band?: string): string {
-  return ['#record', tab, option, band].filter(Boolean).join('/')
+export function recordHref(tab: string, option?: string, band?: string, match?: string): string {
+  return ['#record', tab, option, band, match && band ? encodeURIComponent(match) : undefined].filter(Boolean).join('/')
 }
 
 export function matchHref(id: string): string {

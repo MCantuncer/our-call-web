@@ -27,7 +27,7 @@ describe('Match', () => {
     expect(call).toHaveTextContent('54%ours')
     expect(within(call).getByRole('link', { name: /said 52\.5%, happened 50\.5% in 3,158 matches/ })).toHaveAttribute(
       'href',
-      '#record/goals/under2.5/50-55',
+      '#record/goals/under2.5/50-55/arsenal-man-city',
     )
   })
 
