@@ -6,7 +6,14 @@ export type GoalRange = '0-1' | '2-3' | '4-5' | '6+'
 /** Half-time / full-time in iddaa notation: 1 home, 0 draw, 2 visitor. */
 export type HtFt = '1/1' | '1/0' | '1/2' | '0/1' | '0/0' | '0/2' | '2/1' | '2/0' | '2/2'
 
+/** One side's own goals, over or under. */
+export type TeamLine = '0.5' | '1.5' | '2.5'
+/** iddaa's handicap result: the goals the home side starts with. -1 is iddaa's (0:1), +1 its (1:0). */
+export type HandicapLine = '-2' | '-1' | '+1' | '+2'
+
 export const GOAL_LINES: readonly GoalLine[] = ['0.5', '1.5', '2.5', '3.5', '4.5']
+export const TEAM_LINES: readonly TeamLine[] = ['0.5', '1.5', '2.5']
+export const HANDICAP_LINES: readonly HandicapLine[] = ['-2', '-1', '+1', '+2']
 export const GOAL_RANGES: readonly GoalRange[] = ['0-1', '2-3', '4-5', '6+']
 export const HT_FT: readonly HtFt[] = ['1/1', '1/0', '1/2', '0/1', '0/0', '0/2', '2/1', '2/0', '2/2']
 /** The exact-score grid runs 0 to 4 goals a side. */
@@ -28,6 +35,13 @@ export interface Chances {
   range: Record<GoalRange, number>
   /** Rows are home goals, columns visitor goals, 0 to 4. */
   score_grid_home_rows_away_cols_0to4: number[][]
+  /** Both teams score (missing from older files, as are the side bets below). */
+  btts?: number
+  /** Each side's own goals: the chance of over each line. */
+  home_goals?: Record<TeamLine, number>
+  away_goals?: Record<TeamLine, number>
+  /** Handicap result per line, [home, draw, visitor] once the start is counted. */
+  handicap?: Record<HandicapLine, Trio>
 }
 
 /** Decimal odds. 1.00 or less means the bet is not offered. */
@@ -40,6 +54,11 @@ export interface Odds {
   under: Record<GoalLine, number>
   range: Record<GoalRange, number>
   score: number[][]
+  /** [yes, no]. */
+  btts?: [number, number]
+  home_goals?: { over: Record<TeamLine, number>; under: Record<TeamLine, number> }
+  away_goals?: { over: Record<TeamLine, number>; under: Record<TeamLine, number> }
+  handicap?: Record<HandicapLine, Trio>
 }
 
 /** How often each outcome happened in the league's previous three seasons, 0 to 1: what any match there starts from. */
@@ -55,6 +74,10 @@ export interface Usual {
   range: Record<GoalRange, number>
   /** Exact scores, home goals by row and visitor goals by column, 0 to 4 (missing from older files). */
   score?: number[][]
+  btts?: number
+  home_goals?: Record<TeamLine, number>
+  away_goals?: Record<TeamLine, number>
+  handicap?: Record<HandicapLine, Trio>
 }
 
 /** Goals as [home, visitor]. */

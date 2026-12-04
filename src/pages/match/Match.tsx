@@ -34,6 +34,9 @@ const GROUP_TITLES: Record<BetGroup, string> = {
   secondHalf: 'Second half',
   htft: 'HT/FT',
   score: 'Exact score',
+  btts: 'Both score',
+  teamGoals: 'Team goals',
+  handicap: 'Handicap',
 }
 
 /** Exact scores show the likeliest few until asked for all 25. */
@@ -409,16 +412,13 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
             <b>{source}</b> · ours
           </span>
         </div>
-        {BET_GROUPS.map((g) => (
-          <Group
-            key={g}
-            group={g}
-            bets={bets.filter((b) => b.kind.group === g)}
-            view={view}
-            open={open.has(g)}
-            onToggle={() => toggle(g)}
-          />
-        ))}
+        {BET_GROUPS.map((g) => {
+          const inGroup = bets.filter((b) => b.kind.group === g)
+          // Older lines carry no side bets: no empty group for them.
+          return inGroup.length ? (
+            <Group key={g} group={g} bets={inGroup} view={view} open={open.has(g)} onToggle={() => toggle(g)} />
+          ) : null
+        })}
       </section>
     </article>
   )
