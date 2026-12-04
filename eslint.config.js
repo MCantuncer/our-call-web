@@ -25,4 +25,6 @@ export default tseslint.config(
       ],
     },
   },
+  // Vercel functions run on Node.
+  { files: ['api/**/*.ts'], languageOptions: { globals: globals.node } },
 )
