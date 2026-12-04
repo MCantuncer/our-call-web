@@ -21,7 +21,7 @@
 
 ## 🎯 Overview
 
-Our Call starts with football. For every match it shows our chance for each bet (1 / 0 / 2, exact score, halves, HT/FT, totals) against what the odds need to pay back (1 / odds). A bet is a call only when our chance clears that need. When nothing clears it, the match says **No bet**.
+Our Call starts with football. For every match it shows our chance for each bet (1 / 0 / 2, exact score, halves, HT/FT, totals) next to how often it usually happens in that league and iddaa's price. A call is a bold belief of ours: at least 1.3 times the league's usual rate, at least 25%, and of a kind our bold beliefs held up on in the blind record. The price never makes a call. When nothing is that bold, the match says **No call** and shows our likeliest result.
 
 The record sits one tap away from everywhere, always as **said X%, happened Y%**, including the bands where we are off.
 
@@ -36,7 +36,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | --- | --- | --- |
 | Shell | Top bar, phone dock, light and dark themes | ✅ |
 | Matchday | The day's matches on one timeline, the answer for each match at a glance | ✅ |
-| Match | The score lantern, our call against what the odds need with its record, every bet folded by group | ✅ |
+| Match | The score lantern, our call against the league's usual rate with how beliefs that bold did, every bet folded by group | ✅ |
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
 | Results | Scores, a green dot or coral cross for each call, what happened against what we said | ✅ |
@@ -51,10 +51,10 @@ The look follows COURT's **Hard Light** design system: a dark room lit by its da
 ```
 src/
   styles/      tokens.css (both themes), base.css, num-font.css (Court Numbers)
-  lib/         theme, hash routes, football types, bets.ts (every bet, what the odds need, the call rule, the record veto)
+  lib/         theme, hash routes, football types, bets.ts (every bet, the usual rate, the bold-belief call rule, the record)
   data/        sample match day, 28-30 Nov 2026 (real chances and results, illustrative odds) for development
 api/           matchday.ts: the Vercel function that serves the odds job's file
-  components/  Shell (top bar + phone dock), Mark, Crest, NeedLine, BetGlyph, BetName, Lantern, CallLine, Pen (marks.css)
+  components/  Shell (top bar + phone dock), Mark, Crest, UsualLine, BetGlyph, BetName, Lantern, CallLine, Pen (marks.css)
   pages/       one folder of styles per page, class names prefixed by page
 e2e/           Playwright UI checks (audit.ts finds covered, overlapping, cut-off and off-screen text)
   fixtures/    a real snapshot of the live file (4 Dec 2026, 48 matches)

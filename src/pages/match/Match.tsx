@@ -5,10 +5,9 @@ import { BetName } from '../../components/BetName'
 import { CallLine } from '../../components/CallLine'
 import { Crest } from '../../components/Crest'
 import { Lantern } from '../../components/Lantern'
-import { NeedLine } from '../../components/NeedLine'
-import { PenStrike } from '../../components/Pen'
+import { UsualLine } from '../../components/UsualLine'
 import { betWords } from '../../lib/betWords'
-import { BET_GROUPS, backs, regionOf, shownGap, type Bet, type BetGroup } from '../../lib/bets'
+import { BET_GROUPS, backs, lineAt, regionOf, type Bet, type BetGroup } from '../../lib/bets'
 import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { recordPlaceOf } from '../../lib/record'
@@ -52,8 +51,8 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
   const [allScores, setAllScores] = useState(false)
   const { match } = view
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
-  const best = bets.filter((b) => b.isCall).sort((a, b) => b.gap - a.gap)[0]
-  const nearest = [...bets].sort((a, b) => b.gap - a.gap)[0]
+  const best = bets.filter((b) => b.isCall).sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0))[0]
+  const nearest = [...bets].filter((b) => b.times !== null).sort((a, b) => lineAt(b) - lineAt(a))[0]
   const rows = group === 'score' && !allScores ? [...bets].sort((a, b) => b.ours - a.ours).slice(0, TOP_SCORES) : bets
   const id = `mt-group-${group}`
 
@@ -64,7 +63,7 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
           {GROUP_TITLES[group]}
           <CaretDown size={12} weight="bold" aria-hidden="true" />
         </span>
-        {best ? <NeedLine gap={best.gap} isCall /> : <NeedLine gap={nearest ? shownGap(nearest) : -2.2} isCall={false} />}
+        {best ? <UsualLine at={lineAt(best)} isCall /> : <UsualLine at={nearest ? lineAt(nearest) : -2.2} isCall={false} />}
         <span className="mt-group-answer">
           {best ? (
             <>
@@ -82,7 +81,7 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
               </span>
             </>
           ) : (
-            <span className="mt-nobet-small">No bet</span>
+            <span className="mt-nobet-small">No call</span>
           )}
         </span>
       </button>
@@ -95,11 +94,13 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
                 <span className="mt-bet-words">
                   <BetName kind={b.kind} match={match} short />
                 </span>
-                <small>
-                  needs <span className="num">{pct(b.need)}%</span>
-                </small>
+                {b.usual !== null ? (
+                  <small>
+                    usual <span className="num">{pct(b.usual)}%</span>
+                  </small>
+                ) : null}
               </span>
-              <NeedLine gap={shownGap(b)} isCall={b.isCall} />
+              <UsualLine at={lineAt(b)} isCall={b.isCall} />
               <span className="mt-fig mt-fig-row">
                 <span className="mt-odds num">{b.odds.toFixed(2)}</span>
                 <span className="mt-ours num">
@@ -122,7 +123,7 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
   )
 }
 
-/** One match: its lantern, our call drawn against what the odds need, its record, and every bet folded by group. */
+/** One match: its lantern, our call drawn against the league's usual rate, its record, and every bet folded by group. */
 export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; linesAsOf: string; source: string; timeZone?: string }) {
   const { codes } = useNotation()
   const { match, bets, answer } = view
@@ -142,8 +143,6 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
       else next.add(g)
       return next
     })
-
-  const corrected = !call && shown?.vetoed && shown.recordHappened !== null ? shown : null
 
   return (
     <article className="mt">
@@ -195,70 +194,61 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
           </span>
         </div>
         {call ? (
-          <>
-            <p className="mt-call-bet">
-              <BetGlyph kind={call.kind} grid={grid} size={28} />
-              <span>
-                <BetName kind={call.kind} match={match} />
-              </span>
-            </p>
-            <div className="mt-call-fig">
-              <div>
-                <b className="num">{call.odds.toFixed(2)}</b>
-                <span>{source}</span>
-              </div>
-              <div>
-                <b className="num">
-                  <Percent value={call.ours} />
-                </b>
-                <span>ours</span>
-              </div>
-            </div>
-          </>
+          <p className="mt-call-bet">
+            <BetGlyph kind={call.kind} grid={grid} size={28} />
+            <span>
+              <BetName kind={call.kind} match={match} />
+            </span>
+          </p>
         ) : (
           <>
-            <p className="mt-call-bet">No bet</p>
+            <p className="mt-call-bet">No call</p>
             {shown ? (
-              <>
-                <p className="mt-call-near">
-                  <BetGlyph kind={shown.kind} grid={grid} size={24} />
-                  <span>
-                    <BetName kind={shown.kind} match={match} />
-                  </span>
-                </p>
-                <div className="mt-call-fig">
-                  <div>
-                    <b className="num">{shown.odds.toFixed(2)}</b>
-                    <span>{source}</span>
-                  </div>
-                  <div>
-                    {corrected && corrected.recordHappened !== null ? (
-                      <b
-                        className="num mt-corr"
-                        aria-label={`ours ${pct(corrected.ours)}%, corrected by the record to ${pct(corrected.recordHappened)}%`}
-                      >
-                        <span className="mt-was" aria-hidden="true">
-                          <Percent value={corrected.ours} />
-                          <PenStrike width={58} />
-                        </span>
-                        <span className="mt-hand" aria-hidden="true">
-                          <Percent value={corrected.recordHappened} />
-                        </span>
-                      </b>
-                    ) : (
-                      <b className="num">
-                        <Percent value={shown.ours} />
-                      </b>
-                    )}
-                    <span>ours</span>
-                  </div>
-                </div>
-              </>
+              <p className="mt-call-near">
+                <BetGlyph kind={shown.kind} grid={grid} size={24} />
+                <span>
+                  <BetName kind={shown.kind} match={match} />
+                </span>
+              </p>
             ) : null}
           </>
         )}
+        {shown ? (
+          <div className="mt-call-fig">
+            <div>
+              <b className="num">
+                <Percent value={shown.ours} />
+              </b>
+              <span>ours</span>
+            </div>
+            {shown.usual !== null ? (
+              <div className="mt-fig-quiet">
+                <b className="num">
+                  <Percent value={shown.usual} />
+                </b>
+                <span>usual in the {match.league}</span>
+              </div>
+            ) : null}
+            <div className="mt-fig-quiet">
+              <b className="num">{shown.odds.toFixed(2)}</b>
+              <span>{source}</span>
+            </div>
+          </div>
+        ) : null}
         {shown ? <CallLine bet={shown} /> : null}
-        {shown?.record ? (
+        {call?.bold ? (
+          <p
+            className="mt-record"
+            aria-label={`Bets we believed this boldly: said ${call.bold.said.toFixed(1)}%, happened ${call.bold.happened.toFixed(1)}% in ${call.bold.matches.toLocaleString('en-US')} matches`}
+          >
+            <SealCheck size={18} aria-hidden="true" />
+            <span>
+              said <b className="num">{call.bold.said.toFixed(1)}%</b>, happened{' '}
+              <b className="num">{call.bold.happened.toFixed(1)}%</b> ·{' '}
+              <span className="num">{call.bold.matches.toLocaleString('en-US')}</span> beliefs this bold
+            </span>
+          </p>
+        ) : shown?.record ? (
           <a
             className="mt-record"
             href={recordLinkOf(shown)}
@@ -282,7 +272,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
       <section className="mt-every" aria-labelledby="mt-every-title">
         <h2 id="mt-every-title">Every bet</h2>
         <div className="mt-colhead mt-grid" aria-hidden="true">
-          <span className="need-line" />
+          <span className="usual-line" />
           <span className="mt-src">
             <b>{source}</b> · ours
           </span>

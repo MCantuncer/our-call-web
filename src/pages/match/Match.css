@@ -244,33 +244,10 @@
   white-space: nowrap;
 }
 
-/* The record's correction, written large. */
-.mt-corr {
-  position: relative;
-}
-
-.mt-was {
-  position: relative;
+/* Usual and iddaa's price: quieter than ours. */
+.mt-call-fig > .mt-fig-quiet > b {
+  font-size: 22px;
   color: var(--text-2);
-}
-
-.mt-was .pen-strike {
-  position: absolute;
-  left: -3px;
-  top: 50%;
-  margin-top: -4px;
-}
-
-.mt-hand {
-  position: absolute;
-  left: 64%;
-  top: -24px;
-  font-size: 26px;
-  transform: rotate(-6deg);
-  font-family: var(--font-ui);
-  font-weight: 650;
-  white-space: nowrap;
-  color: var(--text);
 }
 
 /* The call's line, drawn to scale. */
@@ -323,9 +300,29 @@
   font-weight: 650;
 }
 
+/* Right of its tick: the usual rate usually sits at the left edge of the scale. */
 .call-line-label-need {
-  transform: translateX(-100%);
-  padding-right: 6px;
+  padding-left: 6px;
+}
+
+/* What the lower track's marks are: a ring for what we said, a dot for what happened. */
+.call-line-legend {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.call-line-legend .call-line-ring,
+.call-line-legend .call-line-happened {
+  position: static;
+  margin: 0 0 0 6px;
+  display: inline-block;
 }
 
 .call-line-label-plus {
@@ -384,7 +381,7 @@
   background: var(--text-2);
 }
 
-/* A band that happened less often than the odds need: the dot speaks in full ink. */
+/* Bold beliefs that happened less often than we said: the dot speaks in full ink. */
 .call-line-happened-short {
   background: var(--text);
 }
@@ -422,12 +419,12 @@
   margin-top: 6px;
 }
 
-.mt-colhead .need-line {
+.mt-colhead .usual-line {
   grid-column: 3;
 }
 
-.mt-colhead .need-line::before,
-.mt-colhead .need-line::after {
+.mt-colhead .usual-line::before,
+.mt-colhead .usual-line::after {
   top: 16px;
 }
 
@@ -453,7 +450,7 @@
   padding: 4px 0;
 }
 
-.mt-group-head .need-line {
+.mt-group-head .usual-line {
   margin: -4px 0;
 }
 
@@ -547,7 +544,7 @@
   border-top: 1px solid var(--border);
 }
 
-.mt-bet .need-line {
+.mt-bet .usual-line {
   margin: -6px 0;
 }
 
