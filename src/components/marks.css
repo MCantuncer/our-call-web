@@ -1,0 +1,163 @@
+/* Shared marks: crests, the need line, bet glyphs and the pen. Used by every screen that shows bets. */
+
+/* ---------- crest ---------- */
+.crest {
+  position: relative;
+  width: var(--crest);
+  height: var(--crest);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.crest img {
+  width: calc(var(--crest) * 0.875);
+  height: var(--crest);
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+}
+
+/* Club light only on the side a bet backs. */
+.crest-lit::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--crest) * -0.42);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--cc) var(--halo), transparent), transparent);
+  z-index: 0;
+}
+
+/* ---------- the need line ----------
+   Geometry: --x0 is where the need line stands in its cell, --k is pixels per point. */
+.need-line {
+  position: relative;
+  align-self: stretch;
+  min-height: 20px;
+  --x0: 14px;
+  --k: 5.2px;
+}
+
+.need-line::before,
+.need-line::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+}
+
+/* What the odds need. */
+.need-line::before {
+  left: var(--x0);
+  background: var(--text-2);
+  opacity: 0.8;
+}
+
+/* +3: where a call starts. */
+.need-line::after {
+  left: calc(var(--x0) + 3 * var(--k));
+  background: var(--ghost);
+  opacity: 0.32;
+}
+
+.need-line i {
+  position: absolute;
+  top: 50%;
+  font-style: normal;
+}
+
+.need-line-thread {
+  height: 1px;
+  background: var(--ghost);
+  opacity: 0.75;
+  left: calc(var(--x0) + var(--a) * var(--k));
+  width: calc((var(--b) - var(--a)) * var(--k));
+}
+
+.need-line-beam {
+  height: 14px;
+  margin-top: -7px;
+  left: calc(var(--x0) + 3 * var(--k));
+  width: calc((var(--g) - 3) * var(--k));
+  transform-origin: left center;
+  background: linear-gradient(90deg, rgb(var(--lamp) / 0.05), rgb(var(--lamp) / 0.34));
+}
+
+:root[data-theme='light'] .need-line-beam {
+  background: linear-gradient(90deg, rgb(122 80 34 / 0.04), rgb(122 80 34 / 0.3));
+}
+
+.need-line-dot,
+.need-line-ring {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  left: calc(var(--x0) + var(--g) * var(--k));
+}
+
+/* Ours, when it clears: a filled dot lit by the lamp. */
+.need-line-dot {
+  background: var(--text);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 12px 2px rgb(var(--lamp) / 0.4);
+}
+
+:root[data-theme='light'] .need-line-dot {
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* Ours, when it does not: hollow. */
+.need-line-ring {
+  border: 1.5px solid var(--ghost);
+  background: var(--bg);
+}
+
+@media (max-width: 379px) {
+  .need-line {
+    --x0: 12px;
+    --k: 4.4px;
+  }
+}
+
+/* ---------- bet glyphs ---------- */
+.bet-glyph {
+  flex: none;
+  display: block;
+}
+
+.bet-glyph-tick {
+  stroke: var(--text-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.bet-glyph-path {
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.bet-glyph-on {
+  fill: var(--text);
+}
+
+.bet-glyph-off {
+  fill: var(--ghost);
+}
+
+/* ---------- the pen ---------- */
+.pen {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pen path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
