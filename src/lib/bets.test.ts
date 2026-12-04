@@ -151,12 +151,23 @@ describe('a call is a bold belief', () => {
     expect(home.isCall).toBe(true)
   })
 
-  it('never lets the price make or break a call', () => {
-    for (const price of [1.2, 1.6, 9]) {
-      const m = homeBelief()
-      m.odds.ft = [price, 4, 6]
-      expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(true)
-    }
+  it('drops a call when iddaa believes it more than we do, its cut taken out', () => {
+    const m = homeBelief()
+    m.odds.ft = [1.5, 4, 6] // 1/1.5 over a book of 1.083: iddaa 61.5%, ours 62%
+    const kept = byKey(betsOf(m, noRecord, bolds), 'result-0')
+    expect(kept.iddaa).toBeCloseTo(0.615, 3)
+    expect(kept.isCall).toBe(true)
+    m.odds.ft = [1.2, 4, 6] // iddaa 66.7%: a short price for what we believe
+    const short = byKey(betsOf(m, noRecord, bolds), 'result-0')
+    expect(short.outBelieved).toBe(true)
+    expect(short.isCall).toBe(false)
+    m.odds.ft = [9, 4, 6] // a long price never makes a call on its own
+    expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(true)
+    m.odds.ft = [1.2, 4, 6]
+    const answer = callOf(betsOf(m, noRecord, bolds))
+    expect(answer).toMatchObject({ call: null, short: true, nearest: { key: 'result-0' } })
+    m.odds.ft = [1.5, 0, 6] // a side not offered: iddaa's chance can't be known, so no call
+    expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(false)
   })
 
   it(`starts at ${BOLD_TIMES} times usual, and needs at least ${BOLD_FLOOR * 100}%`, () => {
@@ -214,19 +225,19 @@ describe('callOf', () => {
     expect(nearest?.key).toBe('result-1')
   })
 
-  it('picks the boldest call: the most points over usual', () => {
+  it('picks the boldest call: the most times its usual rate, not the most points', () => {
     const m = quietMatch()
-    m.ours.ft = [0.62, 0.22, 0.16]
-    m.usual!.ft = [0.43, 0.26, 0.31] // +19
+    m.ours.ft = [0.75, 0.14, 0.11]
+    m.usual!.ft = [0.43, 0.26, 0.31] // +32 points, 1.74 times
     m.ours.htft['1/1'] = 0.48
-    m.usual!.htft['1/1'] = 0.26 // +22, 1.85 times
+    m.usual!.htft['1/1'] = 0.26 // +22 points, 1.85 times
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('htft-1/1')
-    m.ours.ft = [0.8, 0.12, 0.08] // +37
+    m.ours.htft['1/1'] = 0.44 // 1.69 times
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('result-0')
   })
 
   it('returns nothing for a match with no offered bets', () => {
-    expect(callOf([])).toEqual({ call: null, nearest: null })
+    expect(callOf([])).toEqual({ call: null, nearest: null, short: false })
   })
 })
 
