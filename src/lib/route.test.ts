@@ -25,6 +25,7 @@ describe('parseRoute', () => {
     expect(parseRoute('#matchday/2026-11-29')).toEqual({ section: 'matchday', day: '2026-11-29' })
     expect(parseRoute(hrefOf('matchday', '2026-11-30'))).toEqual({ section: 'matchday', day: '2026-11-30' })
     expect(parseRoute('#matchday/tomorrow')).toEqual({ section: 'matchday' })
+    expect(parseRoute(hrefOf('results', '2026-11-28'))).toEqual({ section: 'results', day: '2026-11-28' })
   })
 
   it('opens the record on one bet, with a band lit', () => {
