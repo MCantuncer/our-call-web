@@ -9,6 +9,7 @@ import { backs, shownGap } from '../../lib/bets'
 import type { MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
+import { hrefOf, matchHref } from '../../lib/route'
 import type { MatchView } from '../../lib/sample'
 import '../../components/marks.css'
 import './Matchday.css'
@@ -68,6 +69,7 @@ function Row({ view, penOk }: { view: MatchView; penOk: boolean }) {
 
   return (
     <li className={call ? 'md-row md-grid' : 'md-row md-grid md-row-nobet'}>
+      <a className="md-open" href={matchHref(match.id)} aria-label={`${match.home.short} v ${match.away.short}`} />
       <span className="md-crests">
         <Crest club={match.home} lit={lit === 'home'} />
         <Crest club={match.away} lit={lit === 'away'} />
@@ -87,17 +89,19 @@ export function Matchday({
   data,
   views,
   now,
+  day: routeDay,
   timeZone,
 }: {
   data: MatchdayData
   views: Map<string, MatchView>
   now: number
+  /** The day in the address, when there is one. */
+  day?: string
   timeZone?: string
 }) {
   const days = useMemo(() => daysOf(data.matches, timeZone), [data, timeZone])
-  const [dayDate, setDayDate] = useState(() => openingDay(days, now, timeZone)?.date)
   const [league, setLeague] = useState<string | null>(null)
-  const day = days.find((d) => d.date === dayDate) ?? days[0]
+  const day = days.find((d) => d.date === routeDay) ?? openingDay(days, now, timeZone) ?? days[0]
 
   if (!day) return null
 
@@ -147,7 +151,8 @@ export function Matchday({
               aria-selected={selected}
               className="md-day"
               onClick={() => {
-                setDayDate(d.date)
+                // The day lives in the address (so Back from a match returns to it) without adding a history step.
+                window.location.replace(hrefOf('matchday', d.date))
                 setLeague(null)
               }}
             >
