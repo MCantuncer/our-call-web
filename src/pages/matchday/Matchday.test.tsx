@@ -13,14 +13,14 @@ describe('Matchday', () => {
     show()
     const sat = screen.getByRole('tab', { name: /Sat 28/ })
     expect(sat).toHaveAttribute('aria-selected', 'true')
-    expect(sat).toHaveTextContent('10 calls in 12')
+    expect(sat).toHaveAccessibleName('Sat 28, today: 10 Solid, 0 Why not, in 12 matches')
     expect(screen.getByText(/^Now/)).toHaveTextContent('Now 11:40')
     expect(screen.getByText('lines as of').parentElement).toHaveTextContent('lines as of 11:32')
   })
 
   it('shows a call with our chance, the usual rate and the price, and "No call" plainly', () => {
     show()
-    expect(screen.getByLabelText(/: ours 41%, usually 26%, 2\.43$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Solid: .*, ours 41%, usually 26%, 2\.43$/)).toBeInTheDocument()
     expect(screen.getAllByText('No call').length).toBe(2)
   })
 
@@ -47,20 +47,64 @@ describe('Matchday', () => {
     expect(rows).toHaveLength(2)
   })
 
-  it('shows only matches with a call when "Calls only" is on, and remembers it', () => {
+  it('shows only matches with a Solid call when the Solid plate is on, and remembers it', () => {
     window.localStorage.clear()
     const { unmount } = show()
     const rows = () => screen.getAllByRole('listitem').filter((li) => li.classList.contains('md-row'))
     expect(rows()).toHaveLength(12)
-    fireEvent.click(screen.getByRole('button', { name: 'Calls only' }))
-    expect(screen.getByRole('button', { name: 'Calls only' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /^Solid/ }))
+    expect(screen.getByRole('button', { name: /^Solid/ })).toHaveAttribute('aria-pressed', 'true')
     expect(rows()).toHaveLength(10)
     expect(screen.queryByText('No call')).toBeNull()
     expect(screen.getByRole('button', { name: /^All/ })).toHaveTextContent('All 10')
     unmount()
     show()
-    expect(screen.getByRole('button', { name: 'Calls only' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^Solid/ })).toHaveAttribute('aria-pressed', 'true')
     window.localStorage.clear()
+  })
+
+  it('reads the old "Calls only" setting as the Solid plate', () => {
+    window.localStorage.clear()
+    window.localStorage.setItem('oc-calls-only', '1')
+    show()
+    expect(screen.getByRole('button', { name: /^Solid/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^Why not/ })).toHaveAttribute('aria-pressed', 'false')
+    window.localStorage.clear()
+  })
+
+  describe('with a "why not"', () => {
+    // The sample predates "why not" calls: lend one match a why not from its own bets.
+    const withWhyNot = () => {
+      const lent = new Map(views)
+      const [id, view] = [...views].find(([, v]) => v.answer.call && v.match.date === '2026-11-28')!
+      const why = view.bets.find((b) => b.kind.group === 'htft' && b !== view.answer.call)!
+      lent.set(id, { ...view, answer: { ...view.answer, whyNot: why } })
+      return { lent }
+    }
+
+    it('names both kinds in the row, each once, and counts them on the day', () => {
+      window.localStorage.clear()
+      const { lent } = withWhyNot()
+      const { container } = render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+      expect(screen.getByRole('tab', { name: /Sat 28/ })).toHaveAccessibleName('Sat 28, today: 10 Solid, 1 Why not, in 12 matches')
+      const row = container.querySelector('.md-row-both')!
+      expect(row).toHaveTextContent('Solid')
+      expect(row).toHaveTextContent('Why not')
+      expect(row.querySelector('.usual-line-arc')).not.toBeNull()
+      expect(screen.getByLabelText(/^Why not, the sharper version: /)).toBeInTheDocument()
+    })
+
+    it('shows only matches with a why not when that plate is on, the Solid stepping back', () => {
+      window.localStorage.clear()
+      const { lent } = withWhyNot()
+      const { container } = render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+      fireEvent.click(screen.getByRole('button', { name: /^Why not/ }))
+      const rows = container.querySelectorAll('.md-row')
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).not.toHaveTextContent('Solid')
+      expect(rows[0].querySelector('.usual-line-ghost')).not.toBeNull()
+      window.localStorage.clear()
+    })
   })
 
   it('heads the line with the usual rate and where a bold belief starts', () => {

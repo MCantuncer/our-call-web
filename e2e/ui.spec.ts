@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'down'
 }
 
 // The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
@@ -18,8 +18,10 @@ interface PageSpec {
 const FILES = {
   sample: new URL('../src/data/sample-matchday.json', import.meta.url),
   live: new URL('./fixtures/live-matchday.json', import.meta.url),
+  // Lines of 4-7 Dec 2026, the first with "why not" calls beside the Solid ones.
+  whynot: new URL('./fixtures/whynot-matchday.json', import.meta.url),
 }
-const NOW = { sample: '2026-11-28T08:40:00Z', live: '2026-12-04T13:28:00Z' }
+const NOW = { sample: '2026-11-28T08:40:00Z', live: '2026-12-04T13:28:00Z', whynot: '2026-12-04T22:52:00Z' }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
 
@@ -103,7 +105,7 @@ for (const spec of pages) {
         ? route.fulfill({ status: 503, json: { error: 'data token not configured' } })
         : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
     )
-    await page.clock.setFixedTime(new Date(NOW[data === 'live' ? 'live' : 'sample']))
+    await page.clock.setFixedTime(new Date(NOW[data === 'down' ? 'sample' : data]))
     await page.goto(spec.path)
     await page.getByRole(data === 'down' ? 'alert' : 'heading', { level: data === 'down' ? undefined : 1 }).first().waitFor()
     await page.evaluate(() => document.fonts.ready)

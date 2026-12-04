@@ -15,5 +15,8 @@
   {"name": "live-match", "path": "/#match/leverkusen-gladbach", "data": "live"},
   {"name": "live-match-turkey", "path": "/#match/basaksehir-fenerbahce", "data": "live"},
   {"name": "live-results-none-yet", "path": "/#results", "data": "live"},
+  {"name": "whynot-sunday", "path": "/#matchday/2026-12-06", "data": "whynot"},
+  {"name": "whynot-spurs", "path": "/#match/spurs-arsenal", "data": "whynot"},
+  {"name": "whynot-monza", "path": "/#match/monza-como", "data": "whynot"},
   {"name": "lines-unavailable", "path": "/#matchday", "data": "down"}
 ]

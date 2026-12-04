@@ -17,33 +17,63 @@ export function UsualLine({
   at,
   isCall,
   outcome,
+  air,
+  ghost = false,
+  mark = true,
   children,
 }: {
   /** From `lineAt`: 0 on the usual line, 3 at 1.3 times usual. */
   at: number
   isCall: boolean
   outcome?: 'landed' | 'missed'
+  /** A "why not": where it lands (`at`), played from `from` (the Solid's place, or 1.3 times usual). */
+  air?: { at: number; from: number; outcome?: 'landed' | 'missed' }
+  /** The Solid is hidden: a small dot keeps its place. */
+  ghost?: boolean
+  /** False leaves the ground bare: a "why not" with no Solid and no price-too-short belief under it. */
+  mark?: boolean
   children?: ReactNode
 }) {
   const g = clamp(at)
   const thread: CSSProperties = isCall
     ? ({ '--a': 0, '--b': 3 } as CSSProperties)
     : ({ '--a': Math.min(g, 0), '--b': Math.max(g, 0) } as CSSProperties)
-  let mark
-  if (!isCall) mark = <i className="usual-line-ring" />
-  else if (outcome === 'landed') mark = <i className="usual-line-landed" />
+  let dot
+  if (ghost) dot = <i className="usual-line-ghost" />
+  else if (!mark) dot = null
+  else if (!isCall) dot = <i className="usual-line-ring" />
+  else if (outcome === 'landed') dot = <i className="usual-line-landed" />
   else if (outcome === 'missed')
-    mark = (
+    dot = (
       <i className="usual-line-missed">
         <X size={13} weight="bold" />
       </i>
     )
-  else mark = <i className="usual-line-dot" />
+  else dot = <i className="usual-line-dot" />
+  let lob = null
+  if (air) {
+    const from = clamp(air.from)
+    const to = clamp(air.at)
+    const back = to < from
+    const arc = { '--from': from, '--span': Math.abs(to - from) } as CSSProperties
+    lob = (
+      <>
+        <svg className={back ? 'usual-line-arc usual-line-arc-back' : 'usual-line-arc'} style={arc} viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path d="M0 100C18 -8 52 0 96 0" pathLength={1} vectorEffect="non-scaling-stroke" />
+        </svg>
+        <i
+          className={air.outcome ? `usual-line-air usual-line-air-${air.outcome}` : 'usual-line-air'}
+          style={{ '--t': to } as CSSProperties}
+        />
+      </>
+    )
+  }
   return (
     <span className={outcome ? 'usual-line usual-line-settled' : 'usual-line'} style={{ '--g': g } as CSSProperties} aria-hidden="true">
       <i className="usual-line-thread" style={thread} />
-      {isCall ? <i className="usual-line-beam" /> : null}
-      {mark}
+      {isCall && !ghost ? <i className="usual-line-beam" /> : null}
+      {dot}
+      {lob}
       {children}
     </span>
   )
