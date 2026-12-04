@@ -35,7 +35,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Area | What it does | Status |
 | --- | --- | --- |
 | Shell | Top bar, phone dock, light and dark themes | ✅ |
-| Matchday | The day's matches on one timeline, the answer for each match at a glance | 🛠️ |
+| Matchday | The day's matches on one timeline, the answer for each match at a glance | ✅ |
 | Match | Every bet with our chance, the odds and what they need | 🛠️ |
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band | 🛠️ |
@@ -52,7 +52,7 @@ src/
   styles/      tokens.css (both themes), base.css, num-font.css (Court Numbers)
   lib/         theme, hash routes, football types, bets.ts (every bet, what the odds need, the call rule, the record veto)
   data/        sample match day, 28-30 Nov 2026 (real chances and results, illustrative odds) until the API serves football
-  components/  Shell (top bar + phone dock), Mark
+  components/  Shell (top bar + phone dock), Mark, Crest, NeedLine, BetGlyph, BetName, Pen (marks.css)
   pages/       one folder of styles per page, class names prefixed by page
 e2e/           Playwright UI checks (audit.ts finds covered, overlapping, cut-off and off-screen text)
 ```
