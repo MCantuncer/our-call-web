@@ -1,0 +1,5 @@
+[
+  { "name": "matchday", "path": "/#matchday" },
+  { "name": "record", "path": "/#record" },
+  { "name": "results", "path": "/#results" }
+]
