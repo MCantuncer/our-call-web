@@ -979,3 +979,29 @@
     transform: translateY(0);
   }
 }
+
+/* A played leg: how a lost one was lost under it, and its 0–90′ strip on tap, both inked on the paper. */
+.kp-legs .lx-line,
+.kp-legs .hw {
+  --text: var(--kp-ink);
+  --text-2: var(--kp-ink-2);
+  --muted: var(--kp-ghost);
+  --faint: var(--kp-ghost);
+  --ghost: var(--kp-rule);
+  --border: var(--kp-rule);
+  --bad: var(--kp-bad);
+  --good: var(--kp-good);
+  --accent-text: var(--kp-gold-text);
+  --floor: color-mix(in srgb, var(--kp-paper-hi) 94%, var(--kp-ink));
+  --surface: var(--kp-paper-hi);
+}
+
+.kp-loss {
+  margin: -3px 0 8px;
+  padding-left: 26px;
+}
+
+.kp-legs .hw {
+  z-index: auto;
+  margin: 0 0 10px;
+}

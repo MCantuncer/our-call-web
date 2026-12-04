@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { MatchdayData } from '../../lib/football'
+import { landed } from '../../lib/bets'
 import { kuponOf, legOf } from '../../lib/kupons'
 import { SAMPLE, SAMPLE_NOW } from '../../lib/sample'
 import { viewsOf } from '../../lib/views'
@@ -94,5 +95,34 @@ describe('Kupons on Matchday', () => {
     render(<Matchday data={SAMPLE} views={viewsOf(SAMPLE)} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
     expect(screen.queryByRole('region', { name: 'Kupon' })).toBeNull()
     expect(document.querySelector('.md-call-kp')).toBeNull()
+  })
+
+  it('shows how a played slip went: the losing leg opens with its line and strip, a tap opens any played leg', () => {
+    const { data } = withKupons()
+    const k = data.kupons![0]
+    const scores: [number, number][] = [[0, 0], [1, 0], [0, 1], [2, 1], [1, 2], [3, 0], [0, 3], [1, 1], [3, 2]]
+    const results = scores.flatMap((ft) => scores.filter(([h, a]) => h <= ft[0] && a <= ft[1]).map((ht) => ({ ft, ht })))
+    k.legs.forEach((leg, i) => {
+      const m = data.matches.find((x) => x.id === leg.match)!
+      m.result = results.find((r) => landed(leg.kind, r) === (i !== 0))!
+      m.facts = { xg: [1.4, 0.6], shots_on: [5, 2], reds: [], pens: [] }
+    })
+    const later = Date.parse('2026-11-29T09:00:00Z')
+    render(<Matchday data={data} views={viewsOf(data)} now={later} day="2026-11-28" timeZone="Europe/Istanbul" />)
+    const stub = screen.getByRole('button', { name: /^Kupon 5\+/ })
+    if (stub.getAttribute('aria-expanded') !== 'true') fireEvent.click(stub)
+    const sheet = screen.getAllByRole('region', { name: 'Kupon' })[0]
+    const [lost, won] = within(sheet).getAllByRole('link').filter((a) => a.classList.contains('kp-leg'))
+    expect(lost).toHaveAttribute('aria-expanded', 'true')
+    const lostRow = lost.closest('li')!
+    expect(within(lostRow).getByRole('note', { name: /^How it was lost: / })).toBeInTheDocument()
+    expect(within(lostRow).getByRole('img', { name: /, half time \d-\d/ })).toBeInTheDocument()
+    expect(won).toHaveAttribute('aria-expanded', 'false')
+    expect(within(won.closest('li')!).queryByRole('note')).toBeNull()
+    fireEvent.click(won)
+    expect(won).toHaveAttribute('aria-expanded', 'true')
+    expect(within(won.closest('li')!).getByRole('link', { name: /Open match/ })).toBeInTheDocument()
+    fireEvent.click(won)
+    expect(won).toHaveAttribute('aria-expanded', 'false')
   })
 })
