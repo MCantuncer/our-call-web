@@ -116,6 +116,41 @@
   background: var(--bg);
 }
 
+/* Settled: what happened, in the outcome colours, only ever with a form (a dot or a cross). */
+.need-line-settled .need-line-beam {
+  opacity: 0.35;
+}
+
+.need-line-landed {
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 2px var(--bg);
+  left: calc(var(--x0) + var(--g) * var(--k));
+}
+
+.need-line-missed {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  left: calc(var(--x0) + var(--g) * var(--k));
+  color: var(--bad);
+}
+
+.need-line-missed svg {
+  display: block;
+}
+
+/* The pen's ring around a mark on the line. */
+.need-line .pen-ring {
+  position: absolute;
+  left: calc(var(--x0) + var(--g) * var(--k));
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
 @media (max-width: 379px) {
   .need-line {
     --x0: 12px;
@@ -160,4 +195,8 @@
   stroke: var(--pen);
   stroke-width: 1.8;
   stroke-linecap: round;
+}
+
+.pen-ring path {
+  stroke-width: 1.7;
 }

@@ -13,7 +13,7 @@
 [![Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
 [![Playwright](https://img.shields.io/badge/UI_checks-Playwright-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev)
 
-[Backend](https://github.com/MCantuncer/our-call-api) · [Report a bug](https://github.com/MCantuncer/our-call-web/issues)
+[Live app](https://our-call-web.vercel.app) · [Backend](https://github.com/MCantuncer/our-call-api) · [Report a bug](https://github.com/MCantuncer/our-call-web/issues)
 
 </div>
 
@@ -39,7 +39,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Match | The score lantern, our call against what the odds need with its record, every bet folded by group | ✅ |
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
-| Results | What we called and what happened | 🛠️ |
+| Results | Scores, a green dot or coral cross for each call, what happened against what we said | ✅ |
 
 ## 🎨 Design
 
