@@ -16,6 +16,26 @@ import './Matchday.css'
 
 const pct = (x: number) => Math.round(x * 100)
 
+const CALLS_ONLY_KEY = 'oc-calls-only'
+
+/** "Calls only" is remembered per browser; storage can be missing or blocked, so it falls back to off. */
+function readCallsOnly(): boolean {
+  try {
+    return window.localStorage.getItem(CALLS_ONLY_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function saveCallsOnly(on: boolean) {
+  try {
+    if (on) window.localStorage.setItem(CALLS_ONLY_KEY, '1')
+    else window.localStorage.removeItem(CALLS_ONLY_KEY)
+  } catch {
+    // Not remembered; the filter still works for this visit.
+  }
+}
+
 /** Did the call land? Null until the match has a result. */
 const outcomeOf = (call: Bet | null, match: Match) =>
   call && match.result ? (landed(call.kind, match.result) ? 'landed' : 'missed') : undefined
@@ -117,6 +137,12 @@ export function Matchday({
     [data, timeZone, settled],
   )
   const [league, setLeague] = useState<string | null>(null)
+  const [callsOnly, setCallsOnly] = useState(readCallsOnly)
+  const toggleCallsOnly = () => {
+    const next = !callsOnly
+    setCallsOnly(next)
+    saveCallsOnly(next)
+  }
   const day =
     days.find((d) => d.date === routeDay) ?? (settled ? days.at(-1) : (openingDay(days, now, timeZone) ?? days[0]))
 
@@ -135,8 +161,12 @@ export function Matchday({
     )
   }
 
-  const leagues = leaguesOf(day.matches)
-  const shown = league ? day.matches.filter((m) => m.league === league) : day.matches
+  const hasCall = (m: (typeof day.matches)[number]) => Boolean(views.get(m.id)?.answer.call)
+  const pool = callsOnly ? day.matches.filter(hasCall) : day.matches
+  const leagues = leaguesOf(pool)
+  // A league picked before "Calls only" may have no calls left: fall back to every league.
+  const pickedLeague = league && leagues.some((l) => l.league === league) ? league : null
+  const shown = pickedLeague ? pool.filter((m) => m.league === pickedLeague) : pool
   const groups = kickoffGroups(shown)
   const slot = settled ? null : nowSlot(groups, day, now, timeZone)
   const today = dateOf(now, timeZone)
@@ -207,11 +237,21 @@ export function Matchday({
       </div>
 
       <div className="md-leagues" role="group" aria-label="Leagues">
-        <button type="button" aria-pressed={league === null} onClick={() => setLeague(null)}>
-          All <span className="num">{day.matches.length}</span>
+        <button type="button" className="md-calls-only" aria-pressed={callsOnly} onClick={toggleCallsOnly}>
+          <i aria-hidden="true" />
+          Calls only
+        </button>
+        <span className="md-filter-rule" aria-hidden="true" />
+        <button type="button" aria-pressed={pickedLeague === null} onClick={() => setLeague(null)}>
+          All <span className="num">{pool.length}</span>
         </button>
         {leagues.map((l) => (
-          <button key={l.league} type="button" aria-pressed={league === l.league} onClick={() => setLeague(l.league)}>
+          <button
+            key={l.league}
+            type="button"
+            aria-pressed={pickedLeague === l.league}
+            onClick={() => setLeague(l.league)}
+          >
             {l.league} <span className="num">{l.count}</span>
           </button>
         ))}
@@ -229,29 +269,38 @@ export function Matchday({
         </span>
       </div>
 
-      <ol className="md-list">
-        {groups.flatMap((g, i) => [
-          ...(slot === i ? [nowLine] : []),
-          <li className="md-channel md-grid" key={`ko-${g.kickoff}`}>
-            <span className="md-ko num">{clockOf(g.kickoff, timeZone)}</span>
-            <span className="usual-line md-line-only" aria-hidden="true" />
-          </li>,
-          ...g.matches.map((m) => {
-            const view = views.get(m.id)
-            return view ? <Row key={m.id} view={view} penOk={settled && m.id === ringFor} settled={settled} /> : null
-          }),
-        ])}
-        {slot === groups.length ? nowLine : null}
-        {settled && shown.length ? (
-          <li className="md-now md-now-final md-grid" key="final">
-            <span className="md-now-label">
-              Final · all <span className="num">{shown.length}</span> played
-            </span>
-            <span className="md-now-rule" aria-hidden="true" />
-            <span className="usual-line md-line-only" aria-hidden="true" />
-          </li>
-        ) : null}
-      </ol>
+      {shown.length ? (
+        <ol className="md-list">
+          {groups.flatMap((g, i) => [
+            ...(slot === i ? [nowLine] : []),
+            <li className="md-channel md-grid" key={`ko-${g.kickoff}`}>
+              <span className="md-ko num">{clockOf(g.kickoff, timeZone)}</span>
+              <span className="usual-line md-line-only" aria-hidden="true" />
+            </li>,
+            ...g.matches.map((m) => {
+              const view = views.get(m.id)
+              return view ? <Row key={m.id} view={view} penOk={settled && m.id === ringFor} settled={settled} /> : null
+            }),
+          ])}
+          {slot === groups.length ? nowLine : null}
+          {settled && shown.length ? (
+            <li className="md-now md-now-final md-grid" key="final">
+              <span className="md-now-label">
+                Final · all <span className="num">{shown.length}</span> played
+              </span>
+              <span className="md-now-rule" aria-hidden="true" />
+              <span className="usual-line md-line-only" aria-hidden="true" />
+            </li>
+          ) : null}
+        </ol>
+      ) : (
+        <p className="md-empty">
+          No calls on this day.{' '}
+          <button type="button" className="md-empty-all" onClick={toggleCallsOnly}>
+            Show all <span className="num">{day.matches.length}</span> matches
+          </button>
+        </p>
+      )}
     </div>
   )
 }
@@ -270,9 +319,12 @@ function ResultsHead({ data, views, timeZone }: { data: MatchdayData; views: Map
   const range = (() => {
     if (!days.length) return ''
     const label = (d: (typeof days)[number]) =>
-      new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(
-        Date.parse(`${d.date}T12:00:00Z`),
-      )
+      new Intl.DateTimeFormat('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone,
+      }).format(Date.parse(`${d.date}T12:00:00Z`))
     const first = label(days[0])
     const last = label(days[days.length - 1])
     return first === last ? first : `${first.replace(/ \w+$/, '')} – ${last}`
