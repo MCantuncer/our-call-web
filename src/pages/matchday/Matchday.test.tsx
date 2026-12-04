@@ -4,7 +4,8 @@ import { SAMPLE, SAMPLE_NOW, viewsOf } from '../../lib/sample'
 import { Matchday } from './Matchday'
 
 const views = viewsOf(SAMPLE)
-const show = () => render(<Matchday data={SAMPLE} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+const show = (day?: string) =>
+  render(<Matchday data={SAMPLE} views={views} now={SAMPLE_NOW} day={day} timeZone="Europe/Istanbul" />)
 
 describe('Matchday', () => {
   it('opens on Saturday with its count of calls, Now before the first kickoff', () => {
@@ -22,6 +23,17 @@ describe('Matchday', () => {
     expect(screen.getAllByText('No bet').length).toBe(5)
   })
 
+  it('puts the chosen day in the address, so Back from a match returns to it', () => {
+    show()
+    fireEvent.click(screen.getByRole('tab', { name: /Sun 29/ }))
+    expect(window.location.hash).toBe('#matchday/2026-11-29')
+  })
+
+  it('opens a match from its row', () => {
+    show()
+    expect(screen.getByRole('link', { name: 'Betis v Rayo' })).toHaveAttribute('href', '#match/betis-vallecano')
+  })
+
   it('filters by league', () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: /Süper Lig/ }))
@@ -30,8 +42,8 @@ describe('Matchday', () => {
   })
 
   it('strikes the call the record corrects: Espanyol–Getafe on Monday', () => {
-    show()
-    fireEvent.click(screen.getByRole('tab', { name: /Mon 30/ }))
+    show('2026-11-30')
+    expect(screen.getByRole('tab', { name: /Mon 30/ })).toHaveAttribute('aria-selected', 'true')
     const corrected = screen.getByLabelText(/No bet\. Under 2\.5: ours 73%, but bets like it happened 60%, under the 65%/)
     expect(within(corrected).getByText('60%')).toBeInTheDocument()
   })

@@ -237,6 +237,17 @@
   min-height: 74px;
 }
 
+/* The whole row opens the match; the answer stays readable above it. */
+.md-open {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.md-row:hover {
+  background: linear-gradient(90deg, transparent, rgb(var(--lamp) / 0.035), transparent);
+}
+
 .md-row .need-line {
   margin: -10px 0;
 }
@@ -265,6 +276,8 @@
 }
 
 .md-answer {
+  position: relative;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
