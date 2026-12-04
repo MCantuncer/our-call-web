@@ -21,7 +21,7 @@
 
 ## 🎯 Overview
 
-Our Call starts with football. For every match it shows our chance for each bet (1 / 0 / 2, exact score, halves, HT/FT, totals) next to how often it usually happens in that league and iddaa's price. A call is a bold belief of ours: at least 1.3 times the league's usual rate, at least 25%, and of a kind our bold beliefs held up on in the blind record. The price never makes a call. When nothing is that bold, the match says **No call** and shows our likeliest result.
+Our Call starts with football. For every match it shows our chance for each bet (1 / 0 / 2, exact score, halves, HT/FT, totals) next to how often it usually happens in that league and iddaa's price. A call is a bold belief of ours: at least 1.3 times the league's usual rate, at least 25%, and of a kind our bold beliefs held up on in the blind record. Of those, the call is the boldest: the most times its usual rate. A long price never makes a call, but a short one can break it: when iddaa believes the bet more than we do (its chance with its cut taken out), it is not a call. When nothing passes, the match says **No call** and shows our likeliest result.
 
 The record sits one tap away from everywhere, always as **said X%, happened Y%**, including the bands where we are off.
 

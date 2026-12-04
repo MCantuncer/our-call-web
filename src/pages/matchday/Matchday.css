@@ -402,10 +402,20 @@
 }
 
 .md-nobet {
+  text-align: right;
   font-size: 15px;
   font-weight: 650;
   color: var(--text-2);
   white-space: nowrap;
+}
+
+.md-nobet small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+  text-align: right;
 }
 
 /* The record's correction: ours struck, the record's figure in the house's hand. */

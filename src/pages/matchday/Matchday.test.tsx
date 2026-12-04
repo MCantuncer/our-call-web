@@ -24,6 +24,11 @@ describe('Matchday', () => {
     expect(screen.getAllByText('No call').length).toBe(2)
   })
 
+  it('marks a No call that only a short price stopped', () => {
+    show('2026-11-29')
+    expect(screen.getAllByText('price too short')).toHaveLength(1)
+  })
+
   it('puts the chosen day in the address, so Back from a match returns to it', () => {
     show()
     fireEvent.click(screen.getByRole('tab', { name: /Sun 29/ }))

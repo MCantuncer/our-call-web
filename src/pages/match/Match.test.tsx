@@ -28,6 +28,14 @@ describe('Match', () => {
     expect(within(call).getByLabelText(/believed this boldly: said 58\.1%, happened 58\.9% in 842 matches/)).toBeInTheDocument()
   })
 
+  it("says the price is too short when iddaa believes our boldest belief more than we do", () => {
+    show('everton-liverpool')
+    const call = screen.getByRole('region', { name: 'Our call' })
+    expect(call).toHaveTextContent('No call · price too short')
+    expect(call).toHaveTextContent('43%ours')
+    expect(within(call).getByLabelText('iddaa without its cut: 52%')).toHaveTextContent('iddaa 52%')
+  })
+
   it('says No call with our likeliest result and its record', () => {
     show('arsenal-man-city')
     const call = screen.getByRole('region', { name: 'Our call' })

@@ -151,12 +151,23 @@ describe('a call is a bold belief', () => {
     expect(home.isCall).toBe(true)
   })
 
-  it('never lets the price make or break a call', () => {
-    for (const price of [1.2, 1.6, 9]) {
-      const m = homeBelief()
-      m.odds.ft = [price, 4, 6]
-      expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(true)
-    }
+  it('drops a call when iddaa believes it more than we do, its cut taken out', () => {
+    const m = homeBelief()
+    m.odds.ft = [1.5, 4, 6] // 1/1.5 over a book of 1.083: iddaa 61.5%, ours 62%
+    const kept = byKey(betsOf(m, noRecord, bolds), 'result-0')
+    expect(kept.iddaa).toBeCloseTo(0.615, 3)
+    expect(kept.isCall).toBe(true)
+    m.odds.ft = [1.2, 4, 6] // iddaa 66.7%: a short price for what we believe
+    const short = byKey(betsOf(m, noRecord, bolds), 'result-0')
+    expect(short.outBelieved).toBe(true)
+    expect(short.isCall).toBe(false)
+    m.odds.ft = [9, 4, 6] // a long price never makes a call on its own
+    expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(true)
+    m.odds.ft = [1.2, 4, 6]
+    const answer = callOf(betsOf(m, noRecord, bolds))
+    expect(answer).toMatchObject({ call: null, short: true, nearest: { key: 'result-0' } })
+    m.odds.ft = [1.5, 0, 6] // a side not offered: iddaa's chance can't be known, so no call
+    expect(byKey(betsOf(m, noRecord, bolds), 'result-0').isCall).toBe(false)
   })
 
   it(`starts at ${BOLD_TIMES} times usual, and needs at least ${BOLD_FLOOR * 100}%`, () => {
@@ -226,7 +237,7 @@ describe('callOf', () => {
   })
 
   it('returns nothing for a match with no offered bets', () => {
-    expect(callOf([])).toEqual({ call: null, nearest: null })
+    expect(callOf([])).toEqual({ call: null, nearest: null, short: false })
   })
 })
 
