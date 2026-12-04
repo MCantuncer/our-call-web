@@ -13,7 +13,7 @@ import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { recordPlaceOf } from '../../lib/record'
 import { hrefOf, recordHref } from '../../lib/route'
-import type { MatchView } from '../../lib/sample'
+import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Match.css'
 
@@ -134,7 +134,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
   const kickoff = kickoffOf(match)
   const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(kickoff)
   const ft = match.ours.ft
-  const odds = match.odds_illustrative.ft
+  const odds = match.odds.ft
   const toggle = (g: BetGroup) =>
     setOpen((prev) => {
       const next = new Set(prev)
@@ -191,7 +191,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
         <div className="mt-call-who">
           <h2 id="mt-call-title">Our call</h2>
           <span>
-            as of <span className="num">{clockOf(Date.parse(linesAsOf), timeZone)}</span>
+            as of <span className="num">{clockOf(Date.parse(match.lines_as_of ?? linesAsOf), timeZone)}</span>
           </span>
         </div>
         {call ? (

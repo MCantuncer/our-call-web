@@ -54,8 +54,13 @@ export interface Match {
   away: Club
   goals_expected: [number, number]
   ours: Chances
-  odds_illustrative: Odds
+  /** iddaa's prices for the same bets, from the same run as `ours`. */
+  odds: Odds
   result?: { ft: Score; ht: Score }
+  /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
+  event_id?: number
+  kickoff_utc?: string
+  lines_as_of?: string
 }
 
 /** One band of the record: when we said about `said`%, it happened `happened`% of the time. */
@@ -71,6 +76,8 @@ export interface RecordRow {
 }
 
 export interface MatchdayData {
+  /** When the file was written, ISO 8601 (live data only). */
+  generated_at?: string
   /** When our lines were last run, ISO 8601. */
   lines_as_of: string
   /** Who the odds are from, named on screen (in Turkey: iddaa only). */

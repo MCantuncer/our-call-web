@@ -7,16 +7,18 @@ afterEach(() => {
 })
 
 describe('App', () => {
-  it('opens on the matchday, with the section marked in both navs', () => {
+  it('loads the lines, then opens on the matchday, with the section marked in both navs', async () => {
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Matchday')
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the lines')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Matchday')
     const current = screen.getAllByRole('link', { current: 'page' })
     expect(current).toHaveLength(2)
     current.forEach((a) => expect(a).toHaveTextContent('Matchday'))
   })
 
-  it('follows the address to another section', () => {
+  it('follows the address to another section', async () => {
     render(<App />)
+    await screen.findByRole('heading', { level: 1 })
     act(() => {
       window.location.hash = '#record'
       window.dispatchEvent(new HashChangeEvent('hashchange'))

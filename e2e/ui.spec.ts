@@ -9,7 +9,17 @@ import { auditPage, type Issue } from './audit'
 interface PageSpec {
   name: string
   path: string
+  /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
+  data?: 'sample' | 'live' | 'down'
 }
+
+// The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
+// fixed a few minutes after that file's lines were run, so the Now line always falls in the same place.
+const FILES = {
+  sample: new URL('../src/data/sample-matchday.json', import.meta.url),
+  live: new URL('./fixtures/live-matchday.json', import.meta.url),
+}
+const NOW = { sample: '2026-11-28T08:40:00Z', live: '2026-12-04T13:28:00Z' }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
 
@@ -81,10 +91,21 @@ for (const spec of pages) {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(`page error: ${e.message}`))
     page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 160)}`)
+      // The "down" page's failed load is the point of that page, not a fault.
+      if (m.type() === 'error' && !(spec.data === 'down' && m.text().includes('503'))) {
+        errors.push(`console: ${m.text().slice(0, 160)}`)
+      }
     })
     await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
+    const data = spec.data ?? 'sample'
+    await page.route('**/api/matchday', (route) =>
+      data === 'down'
+        ? route.fulfill({ status: 503, json: { error: 'data token not configured' } })
+        : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
+    )
+    await page.clock.setFixedTime(new Date(NOW[data === 'live' ? 'live' : 'sample']))
     await page.goto(spec.path)
+    await page.getByRole(data === 'down' ? 'alert' : 'heading', { level: data === 'down' ? undefined : 1 }).first().waitFor()
     await page.evaluate(() => document.fonts.ready)
 
     const project = info.project.name
