@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
-import { NeedLine } from '../../components/NeedLine'
-import { PEN_BUDGET, PenRing, PenStrike } from '../../components/Pen'
+import { UsualLine } from '../../components/UsualLine'
+import { PenRing } from '../../components/Pen'
 import { betWords } from '../../lib/betWords'
-import { backs, landed, shownGap, type Bet } from '../../lib/bets'
+import { backs, landed, lineAt, type Bet } from '../../lib/bets'
 import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
@@ -37,7 +37,7 @@ function Row({ view, penOk, settled }: { view: MatchView; penOk: boolean; settle
     answerCell = (
       <span
         className="md-call"
-        aria-label={`${words} at ${call.odds.toFixed(2)}, ours ${pct(call.ours)}%${outcome ? `, ${outcome === 'landed' ? 'happened' : 'did not happen'}` : ''}`}
+        aria-label={`${words}: ours ${pct(call.ours)}%${call.usual !== null ? `, usually ${pct(call.usual)}%` : ''}, ${call.odds.toFixed(2)}${outcome ? `, ${outcome === 'landed' ? 'happened' : 'did not happen'}` : ''}`}
       >
         <span className="md-bet">
           <BetGlyph kind={call.kind} grid={grid} size={24} />
@@ -54,27 +54,8 @@ function Row({ view, penOk, settled }: { view: MatchView; penOk: boolean; settle
         </span>
       </span>
     )
-  } else if (!settled && near?.vetoed && penOk && near.recordHappened !== null) {
-    // The record corrects us: ours struck through, what happened to bets like it written by hand.
-    answerCell = (
-      <span
-        className="md-call"
-        aria-label={`No bet. ${betWords(near.kind, match, codes)}: ours ${pct(near.ours)}%, but bets like it happened ${pct(near.recordHappened)}%, under the ${pct(near.need)}% the odds need`}
-      >
-        <span className="md-nobet">No bet</span>
-        <span className="md-bet">
-          <BetName kind={near.kind} match={match} />
-          <span className="md-corr">
-            <span className="md-was num">
-              {pct(near.ours)}%<PenStrike width={26} />
-            </span>
-            <span className="md-hand num">{pct(near.recordHappened)}%</span>
-          </span>
-        </span>
-      </span>
-    )
   } else {
-    answerCell = <span className="md-nobet">No bet</span>
+    answerCell = <span className="md-nobet">No call</span>
   }
 
   return (
@@ -97,11 +78,11 @@ function Row({ view, penOk, settled }: { view: MatchView; penOk: boolean; settle
         ))}
       </span>
       {call ? (
-        <NeedLine gap={call.gap} isCall outcome={outcome}>
+        <UsualLine at={lineAt(call)} isCall outcome={outcome}>
           {penOk && outcome === 'landed' ? <PenRing /> : null}
-        </NeedLine>
+        </UsualLine>
       ) : (
-        <NeedLine gap={near ? shownGap(near) : -2.2} isCall={false} />
+        <UsualLine at={near ? lineAt(near) : -2.2} isCall={false} />
       )}
       <span className="md-answer">{answerCell}</span>
     </li>
@@ -161,8 +142,7 @@ export function Matchday({
   const today = dateOf(now, timeZone)
   const callsOn = (matches: typeof day.matches) => matches.filter((m) => views.get(m.id)?.answer.call).length
 
-  // Before kickoff the pen corrects at most PEN_BUDGET figures, top to bottom. After, it rings one mark: the
-  // best-priced call of the day that landed.
+  // After kickoff the pen rings one mark: the best-priced call of the day that landed.
   let ringFor: string | undefined
   if (settled) {
     let best: Bet | null = null
@@ -174,14 +154,6 @@ export function Matchday({
       }
     }
   }
-  let pens = 0
-  const penFor = (view: MatchView) => {
-    if (settled) return view.match.id === ringFor
-    const wants = !view.answer.call && Boolean(view.answer.nearest?.vetoed)
-    if (!wants || pens >= PEN_BUDGET) return false
-    pens++
-    return true
-  }
 
   const nowLine = (
     <li className="md-now md-grid" key="now">
@@ -189,7 +161,7 @@ export function Matchday({
         Now <b className="num">{clockOf(now, timeZone)}</b>
       </span>
       <span className="md-now-rule" aria-hidden="true" />
-      <span className="need-line md-line-only" aria-hidden="true" />
+      <span className="usual-line md-line-only" aria-hidden="true" />
     </li>
   )
 
@@ -227,7 +199,7 @@ export function Matchday({
                 {d.weekday} <span className="num">{d.day}</span>
               </span>
               <small>
-                <span className="num">{callsOn(d.matches)}</span> bets in <span className="num">{d.matches.length}</span>
+                <span className="num">{callsOn(d.matches)}</span> {callsOn(d.matches) === 1 ? 'call' : 'calls'} in <span className="num">{d.matches.length}</span>
               </small>
             </button>
           )
@@ -248,9 +220,9 @@ export function Matchday({
       <div className="md-colhead md-grid" aria-hidden="true">
         <span />
         <span />
-        <span className="need-line md-line-only">
-          <span className="md-needs">needs</span>
-          <span className="md-plus3 num">+3</span>
+        <span className="usual-line md-line-only">
+          <span className="md-needs">usual</span>
+          <span className="md-plus3 num">×1.3</span>
         </span>
         <span className="md-src">
           <b>{data.odds_source}</b> · ours
@@ -262,11 +234,11 @@ export function Matchday({
           ...(slot === i ? [nowLine] : []),
           <li className="md-channel md-grid" key={`ko-${g.kickoff}`}>
             <span className="md-ko num">{clockOf(g.kickoff, timeZone)}</span>
-            <span className="need-line md-line-only" aria-hidden="true" />
+            <span className="usual-line md-line-only" aria-hidden="true" />
           </li>,
           ...g.matches.map((m) => {
             const view = views.get(m.id)
-            return view ? <Row key={m.id} view={view} penOk={penFor(view)} settled={settled} /> : null
+            return view ? <Row key={m.id} view={view} penOk={settled && m.id === ringFor} settled={settled} /> : null
           }),
         ])}
         {slot === groups.length ? nowLine : null}
@@ -276,7 +248,7 @@ export function Matchday({
               Final · all <span className="num">{shown.length}</span> played
             </span>
             <span className="md-now-rule" aria-hidden="true" />
-            <span className="need-line md-line-only" aria-hidden="true" />
+            <span className="usual-line md-line-only" aria-hidden="true" />
           </li>
         ) : null}
       </ol>
