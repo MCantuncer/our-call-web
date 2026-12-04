@@ -167,7 +167,7 @@
   width: 7px;
   height: 10px;
   border-radius: 1.5px;
-  background: var(--text);
+  background: var(--card-red);
   rotate: 9deg;
 }
 
