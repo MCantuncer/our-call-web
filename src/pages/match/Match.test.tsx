@@ -36,7 +36,7 @@ describe('Match', () => {
     expect(call).toHaveTextContent('43%usual in the Premier League')
     expect(within(call).getByRole('link', { name: /said .*%, happened .*% in .* matches like this/ })).toHaveAttribute(
       'href',
-      '#record/result/home/45-50',
+      '#record/result/home/45-50/arsenal-man-city',
     )
   })
 

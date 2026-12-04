@@ -19,10 +19,10 @@ import './Match.css'
 const pct = (x: number) => Math.round(x * 100)
 
 /** The record page on this bet, its band lit. */
-function recordLinkOf(bet: Bet): string {
+function recordLinkOf(bet: Bet, matchId: string): string {
   const place = recordPlaceOf(bet.kind)
   if (!place) return hrefOf('record')
-  return recordHref(place.tab, place.option, bet.record?.band.replace('%', ''))
+  return recordHref(place.tab, place.option, bet.record?.band.replace('%', ''), matchId)
 }
 
 const GROUP_TITLES: Record<BetGroup, string> = {
@@ -251,7 +251,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
         ) : shown?.record ? (
           <a
             className="mt-record"
-            href={recordLinkOf(shown)}
+            href={recordLinkOf(shown, match.id)}
             aria-label={`${betWords(shown.kind, match, codes)}: said ${shown.record.said.toFixed(1)}%, happened ${shown.record.happened.toFixed(1)}% in ${shown.record.matches.toLocaleString('en-US')} matches like this`}
           >
             <SealCheck size={18} aria-hidden="true" />
