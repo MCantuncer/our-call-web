@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
+import { KindGlyph } from '../../components/KindGlyph'
 import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
 import { betWords } from '../../lib/betWords'
@@ -10,81 +11,121 @@ import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { hrefOf, matchHref } from '../../lib/route'
+import type { MatchCall } from '../../lib/bets'
 import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Matchday.css'
 
 const pct = (x: number) => Math.round(x * 100)
 
-const CALLS_ONLY_KEY = 'oc-calls-only'
-
-/** "Calls only" is remembered per browser; storage can be missing or blocked, so it falls back to off. */
-function readCallsOnly(): boolean {
-  try {
-    return window.localStorage.getItem(CALLS_ONLY_KEY) === '1'
-  } catch {
-    return false
-  }
+/** Which kinds of call to show: none picked shows every match. */
+export interface Kinds {
+  solid: boolean
+  why: boolean
 }
 
-function saveCallsOnly(on: boolean) {
+const KINDS_KEY = 'oc-kinds'
+const OLD_CALLS_ONLY_KEY = 'oc-calls-only'
+
+/** The kinds are remembered per browser; storage can be missing or blocked, so it falls back to every match. */
+function readKinds(): Kinds {
   try {
-    if (on) window.localStorage.setItem(CALLS_ONLY_KEY, '1')
-    else window.localStorage.removeItem(CALLS_ONLY_KEY)
+    const saved = window.localStorage.getItem(KINDS_KEY)
+    if (saved) return { solid: saved !== 'why', why: saved !== 'solid' }
+    // "Calls only", before "why not" calls came: the Solid plate.
+    if (window.localStorage.getItem(OLD_CALLS_ONLY_KEY) === '1') return { solid: true, why: false }
+  } catch {
+    // fall through
+  }
+  return { solid: false, why: false }
+}
+
+function saveKinds(k: Kinds) {
+  try {
+    window.localStorage.removeItem(OLD_CALLS_ONLY_KEY)
+    if (k.solid || k.why) window.localStorage.setItem(KINDS_KEY, k.solid && k.why ? 'both' : k.solid ? 'solid' : 'why')
+    else window.localStorage.removeItem(KINDS_KEY)
   } catch {
     // Not remembered; the filter still works for this visit.
   }
 }
 
+/** A match passes the plates when it has a call of a picked kind; with none picked, every match does. */
+const passes = (answer: MatchCall | undefined, k: Kinds) =>
+  (!k.solid && !k.why) || Boolean(answer && ((k.solid && answer.call) || (k.why && answer.whyNot)))
+
 /** Did the call land? Null until the match has a result. */
 const outcomeOf = (call: Bet | null, match: Match) =>
   call && match.result ? (landed(call.kind, match.result) ? 'landed' : 'missed') : undefined
 
-function Row({ view, penOk, settled }: { view: MatchView; penOk: boolean; settled: boolean }) {
+function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean; settled: boolean; kinds: Kinds }) {
   const { codes } = useNotation()
   const { match, answer } = view
   const call = answer.call
   const near = answer.nearest
-  const lit = call ? backs(call.kind) : null
+  // With one plate on, the other kind steps back: hidden, its place kept by a small dot.
+  const showSolid = !(kinds.why && !kinds.solid)
+  const whyNot = kinds.solid && !kinds.why ? null : answer.whyNot
+  const lit = call ? backs(call.kind) : whyNot ? backs(whyNot.kind) : null
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
   const score = settled ? match.result?.ft : undefined
   const outcome = settled ? outcomeOf(call, match) : undefined
+  const whyOutcome = settled ? outcomeOf(whyNot, match) : undefined
   const winner = score ? (score[0] > score[1] ? 0 : score[0] < score[1] ? 1 : -1) : -1
 
-  let answerCell
-  if (call) {
-    const words = betWords(call.kind, match, codes)
-    answerCell = (
-      <span
-        className="md-call"
-        aria-label={`${words}: ours ${pct(call.ours)}%${call.usual !== null ? `, usually ${pct(call.usual)}%` : ''}, ${call.odds.toFixed(2)}${outcome ? `, ${outcome === 'landed' ? 'happened' : 'did not happen'}` : ''}`}
-      >
-        <span className="md-bet">
-          <BetGlyph kind={call.kind} grid={grid} size={24} />
-          <span>
-            <BetName kind={call.kind} match={match} />
-          </span>
-        </span>
-        <span className="md-fig">
-          <span className="md-odds num">{call.odds.toFixed(2)}</span>
-          <span className="md-ours num">
-            {pct(call.ours)}
-            <span className="md-pc">%</span>
-          </span>
+  const said = (bet: Bet, kind: string, out?: 'landed' | 'missed') =>
+    `${kind}: ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%${bet.usual !== null ? `, usually ${pct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
+
+  const callCell = (bet: Bet, kind: 'solid' | 'why', out?: 'landed' | 'missed') => (
+    <span
+      className={kind === 'why' ? 'md-call md-call-air' : 'md-call md-call-solid'}
+      aria-label={kind === 'why' ? said(bet, call ? 'Why not, the sharper version' : 'Why not', out) : said(bet, 'Solid', out)}
+    >
+      <span className="md-bet">
+        <BetGlyph kind={bet.kind} grid={grid} size={24} />
+        <span>
+          <BetName kind={bet.kind} match={match} />
         </span>
       </span>
-    )
-  } else {
-    answerCell = (
-      <span className="md-nobet">
-        No call
-        {answer.short ? <small>price too short</small> : null}
+      <span className="md-fig">
+        <span className="md-kind">{kind === 'why' ? 'Why not' : 'Solid'}</span>
+        <span className="md-odds num">{bet.odds.toFixed(2)}</span>
+        <span className="md-ours num">
+          {pct(bet.ours)}
+          <span className="md-pc">%</span>
+        </span>
       </span>
+    </span>
+  )
+
+  const cells = []
+  if (call && showSolid) cells.push(<span key="solid">{callCell(call, 'solid', outcome)}</span>)
+  else if (!call && whyNot && answer.short && showSolid)
+    cells.push(
+      <span key="dead" className="md-call md-call-dead" aria-label="Solid: no call, price too short">
+        <span className="md-kind">Solid</span> <span className="md-short">price too short</span>
+      </span>,
     )
-  }
+  if (whyNot) cells.push(<span key="why">{callCell(whyNot, 'why', whyOutcome)}</span>)
+  const answerCell = cells.length ? (
+    cells
+  ) : (
+    <span className="md-nobet">
+      No call
+      {answer.short ? <small>price too short</small> : null}
+    </span>
+  )
+
+  // The "why not" is played from the Solid's place, or from the price-too-short ring, else from 1.3 times usual.
+  const ground = call ? lineAt(call) : near ? lineAt(near) : -2.2
+  const from = call || answer.short ? ground : 3
+  const both = cells.length > 1
+  const classes = ['md-row', 'md-grid']
+  if (!call && !whyNot) classes.push('md-row-nobet')
+  if (both) classes.push('md-row-both')
 
   return (
-    <li className={call ? 'md-row md-grid' : 'md-row md-grid md-row-nobet'}>
+    <li className={classes.join(' ')}>
       <a
         className="md-open"
         href={matchHref(match.id)}
@@ -102,13 +143,16 @@ function Row({ view, penOk, settled }: { view: MatchView; penOk: boolean; settle
           </span>
         ))}
       </span>
-      {call ? (
-        <UsualLine at={lineAt(call)} isCall outcome={outcome}>
-          {penOk && outcome === 'landed' ? <PenRing /> : null}
-        </UsualLine>
-      ) : (
-        <UsualLine at={near ? lineAt(near) : -2.2} isCall={false} />
-      )}
+      <UsualLine
+        at={ground}
+        isCall={Boolean(call)}
+        ghost={Boolean(call) && !showSolid}
+        mark={Boolean(call || !whyNot || answer.short)}
+        outcome={outcome}
+        air={whyNot ? { at: lineAt(whyNot), from, outcome: whyOutcome } : undefined}
+      >
+        {penOk && outcome === 'landed' ? <PenRing /> : null}
+      </UsualLine>
       <span className="md-answer">{answerCell}</span>
     </li>
   )
@@ -142,11 +186,10 @@ export function Matchday({
     [data, timeZone, settled],
   )
   const [league, setLeague] = useState<string | null>(null)
-  const [callsOnly, setCallsOnly] = useState(readCallsOnly)
-  const toggleCallsOnly = () => {
-    const next = !callsOnly
-    setCallsOnly(next)
-    saveCallsOnly(next)
+  const [kinds, setKinds] = useState(readKinds)
+  const pickKinds = (next: Kinds) => {
+    setKinds(next)
+    saveKinds(next)
   }
   const day =
     days.find((d) => d.date === routeDay) ?? (settled ? days.at(-1) : (openingDay(days, now, timeZone) ?? days[0]))
@@ -166,16 +209,17 @@ export function Matchday({
     )
   }
 
-  const hasCall = (m: (typeof day.matches)[number]) => Boolean(views.get(m.id)?.answer.call)
-  const pool = callsOnly ? day.matches.filter(hasCall) : day.matches
+  const pool = day.matches.filter((m) => passes(views.get(m.id)?.answer, kinds))
   const leagues = leaguesOf(pool)
-  // A league picked before "Calls only" may have no calls left: fall back to every league.
+  // A league picked before a plate may have no calls of that kind left: fall back to every league.
   const pickedLeague = league && leagues.some((l) => l.league === league) ? league : null
   const shown = pickedLeague ? pool.filter((m) => m.league === pickedLeague) : pool
   const groups = kickoffGroups(shown)
   const slot = settled ? null : nowSlot(groups, day, now, timeZone)
   const today = dateOf(now, timeZone)
-  const callsOn = (matches: typeof day.matches) => matches.filter((m) => views.get(m.id)?.answer.call).length
+  const count = (matches: typeof day.matches, kind: 'call' | 'whyNot') => matches.filter((m) => views.get(m.id)?.answer[kind]).length
+  const solids = count(day.matches, 'call')
+  const whyNots = count(day.matches, 'whyNot')
 
   // After kickoff the pen rings one mark: the best-priced call of the day that landed.
   let ringFor: string | undefined
@@ -216,12 +260,15 @@ export function Matchday({
       <div className="md-days" role="tablist" aria-label={settled ? 'Result days' : 'Match days'}>
         {days.map((d) => {
           const selected = d.date === day.date
+          const s = count(d.matches, 'call')
+          const w = count(d.matches, 'whyNot')
           return (
             <button
               key={d.date}
               type="button"
               role="tab"
               aria-selected={selected}
+              aria-label={`${d.weekday} ${d.day}${!settled && d.date === today ? ', today' : ''}: ${s} Solid, ${w} Why not, in ${d.matches.length} matches`}
               className="md-day"
               onClick={() => {
                 // The day lives in the address (so Back from a match returns to it) without adding a history step.
@@ -230,11 +277,21 @@ export function Matchday({
               }}
             >
               <span className="md-day-name">
-                {!settled && d.date === today ? <i className="md-today" aria-label="Today" /> : null}
+                {!settled && d.date === today ? <i className="md-today" /> : null}
                 {d.weekday} <span className="num">{d.day}</span>
               </span>
-              <small>
-                <span className="num">{callsOn(d.matches)}</span> {callsOn(d.matches) === 1 ? 'call' : 'calls'} in <span className="num">{d.matches.length}</span>
+              <small aria-hidden="true">
+                <span className={s ? 'md-dk' : 'md-dk md-dk-zero'}>
+                  <KindGlyph kind="solid" size={12} />
+                  <span className="num">{s}</span>
+                </span>
+                <span className={w ? 'md-dk' : 'md-dk md-dk-zero'}>
+                  <KindGlyph kind="why" size={12} />
+                  <span className="num">{w}</span>
+                </span>
+                <span>
+                  in <span className="num">{d.matches.length}</span>
+                </span>
               </small>
             </button>
           )
@@ -242,9 +299,13 @@ export function Matchday({
       </div>
 
       <div className="md-leagues" role="group" aria-label="Leagues">
-        <button type="button" className="md-calls-only" aria-pressed={callsOnly} onClick={toggleCallsOnly}>
-          <i aria-hidden="true" />
-          Calls only
+        <button type="button" className="md-plate" aria-pressed={kinds.solid} onClick={() => pickKinds({ ...kinds, solid: !kinds.solid })}>
+          <KindGlyph kind="solid" />
+          Solid <span className="num">{solids}</span>
+        </button>
+        <button type="button" className="md-plate" aria-pressed={kinds.why} onClick={() => pickKinds({ ...kinds, why: !kinds.why })}>
+          <KindGlyph kind="why" />
+          Why not <span className="num">{whyNots}</span>
         </button>
         <span className="md-filter-rule" aria-hidden="true" />
         <button type="button" aria-pressed={pickedLeague === null} onClick={() => setLeague(null)}>
@@ -268,6 +329,7 @@ export function Matchday({
         <span className="usual-line md-line-only">
           <span className="md-needs">usual</span>
           <span className="md-plus3 num">×1.3</span>
+          <span className="md-x2 num">×2</span>
         </span>
         <span className="md-src">
           <b>{data.odds_source}</b> · ours
@@ -284,7 +346,7 @@ export function Matchday({
             </li>,
             ...g.matches.map((m) => {
               const view = views.get(m.id)
-              return view ? <Row key={m.id} view={view} penOk={settled && m.id === ringFor} settled={settled} /> : null
+              return view ? <Row key={m.id} view={view} penOk={settled && m.id === ringFor} settled={settled} kinds={kinds} /> : null
             }),
           ])}
           {slot === groups.length ? nowLine : null}
@@ -301,7 +363,7 @@ export function Matchday({
       ) : (
         <p className="md-empty">
           No calls on this day.{' '}
-          <button type="button" className="md-empty-all" onClick={toggleCallsOnly}>
+          <button type="button" className="md-empty-all" onClick={() => pickKinds({ solid: false, why: false })}>
             Show all <span className="num">{day.matches.length}</span> matches
           </button>
         </p>

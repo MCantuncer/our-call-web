@@ -4,10 +4,11 @@ import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { CallLine } from '../../components/CallLine'
 import { Crest } from '../../components/Crest'
+import { KindGlyph } from '../../components/KindGlyph'
 import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
 import { betWords } from '../../lib/betWords'
-import { BET_GROUPS, backs, boldestFirst, lineAt, regionOf, type Bet, type BetGroup } from '../../lib/bets'
+import { BET_GROUPS, backs, boldestFirst, lineAt, regionOf, type Bet, type BetGroup, type MatchCall } from '../../lib/bets'
 import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { recordPlaceOf } from '../../lib/record'
@@ -123,6 +124,123 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
   )
 }
 
+/** One kind's column on the call card: the bet, ours big, the price and the league's usual rate. */
+function Kind({ kind, bet, short, view, source }: { kind: 'solid' | 'why'; bet: Bet | null; short: boolean; view: MatchView; source: string }) {
+  const { codes } = useNotation()
+  const { match } = view
+  const grid = match.ours.score_grid_home_rows_away_cols_0to4
+  const name = kind === 'why' ? 'Why not' : 'Solid'
+  const head = (
+    <p className="mt-kind-name">
+      <KindGlyph kind={kind} />
+      {name}
+    </p>
+  )
+  if (!bet || short) {
+    return (
+      <div className="mt-kind mt-kind-dead" aria-label={bet && short ? `${name}: no call, price too short. ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%${bet.iddaa !== null ? `, ${source} ${pct(bet.iddaa)}%` : ''}` : `${name}: no call`}>
+        {head}
+        {bet ? (
+          <p className="mt-kind-bet">
+            <BetGlyph kind={bet.kind} grid={grid} size={22} />
+            <span>
+              <BetName kind={bet.kind} match={match} short />
+            </span>
+          </p>
+        ) : null}
+        <p className="mt-nocall">
+          No call{short ? <small>price too short</small> : null}
+        </p>
+        {bet && short ? (
+          <>
+            <p className="mt-kind-row">
+              <b className="num">
+                <Percent value={bet.ours} />
+              </b>{' '}
+              ours
+            </p>
+            {bet.iddaa !== null ? (
+              <p className="mt-kind-row">
+                <b className="num">
+                  <Percent value={bet.iddaa} />
+                </b>{' '}
+                {source} <span className="num">{bet.odds.toFixed(2)}</span>
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    )
+  }
+  return (
+    <div
+      className={`mt-kind mt-kind-${kind}`}
+      aria-label={`${name}: ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%, ${source} ${bet.odds.toFixed(2)}${bet.usual !== null ? `, usually ${pct(bet.usual)}%` : ''}`}
+    >
+      {head}
+      <p className="mt-kind-bet">
+        <BetGlyph kind={bet.kind} grid={grid} size={22} />
+        <span>
+          <BetName kind={bet.kind} match={match} short />
+        </span>
+      </p>
+      <p className="mt-kind-hero num">
+        <Percent value={bet.ours} />
+      </p>
+      <p className="mt-kind-row">
+        <b className="num">{bet.odds.toFixed(2)}</b> {source}
+      </p>
+      {bet.usual !== null ? (
+        <p className="mt-kind-row">
+          usual <span className="num">{pct(bet.usual)}%</span>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** A Solid and the "why not" that backs it, side by side over one ruler of times-usual, then each kind's record. */
+function Pair({ answer, view, source }: { answer: MatchCall; view: MatchView; source: string }) {
+  const why = answer.whyNot as Bet
+  const call = answer.call
+  const solid = call ?? (answer.short ? answer.nearest : null)
+  const ground = solid ? lineAt(solid) : 3
+  return (
+    <>
+      <div className="mt-pair">
+        <Kind kind="solid" bet={solid} short={!call && answer.short} view={view} source={source} />
+        <Kind kind="why" bet={why} short={false} view={view} source={source} />
+      </div>
+      <div className="mt-ruler-wrap" aria-hidden="true">
+        <span className="mt-tick mt-tick-usual">usual</span>
+        <span className="mt-tick mt-tick-bold num">×1.3</span>
+        <span className="mt-tick mt-tick-x2 num">×2</span>
+        <UsualLine at={ground} isCall={Boolean(call)} mark={Boolean(solid)} air={{ at: lineAt(why), from: ground }} />
+      </div>
+      <ul className="mt-records">
+        {call?.bold ? (
+          <li aria-label={`Solid calls this bold: said ${call.bold.said.toFixed(1)}%, happened ${call.bold.happened.toFixed(1)}% in ${call.bold.matches.toLocaleString('en-US')} matches`}>
+            <KindGlyph kind="solid" />
+            <span>
+              said <b className="num">{call.bold.said.toFixed(1)}%</b>, happened <b className="num">{call.bold.happened.toFixed(1)}%</b> ·{' '}
+              <span className="num">{call.bold.matches.toLocaleString('en-US')}</span> this bold
+            </span>
+          </li>
+        ) : null}
+        {why.whyNot ? (
+          <li aria-label={`Why not calls like this: said ${why.whyNot.said.toFixed(1)}%, happened ${why.whyNot.happened.toFixed(1)}% in ${why.whyNot.matches.toLocaleString('en-US')} matches`}>
+            <KindGlyph kind="why" />
+            <span>
+              said <b className="num">{why.whyNot.said.toFixed(1)}%</b>, happened <b className="num">{why.whyNot.happened.toFixed(1)}%</b> ·{' '}
+              <span className="num">{why.whyNot.matches.toLocaleString('en-US')}</span> like this
+            </span>
+          </li>
+        ) : null}
+      </ul>
+    </>
+  )
+}
+
 /** One match: its lantern, our call drawn against the league's usual rate, its record, and every bet folded by group. */
 export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; linesAsOf: string; source: string; timeZone?: string }) {
   const { codes } = useNotation()
@@ -130,7 +248,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
   const [open, setOpen] = useState<Set<BetGroup>>(() => new Set<BetGroup>(['result']))
   const call = answer.call
   const shown = call ?? answer.nearest
-  const lit = call ? backs(call.kind) : null
+  const lit = call ? backs(call.kind) : answer.whyNot ? backs(answer.whyNot.kind) : null
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
   const kickoff = kickoffOf(match)
   const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(kickoff)
@@ -193,87 +311,93 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
             as of <span className="num">{clockOf(Date.parse(match.lines_as_of ?? linesAsOf), timeZone)}</span>
           </span>
         </div>
-        {call ? (
-          <p className="mt-call-bet">
-            <BetGlyph kind={call.kind} grid={grid} size={28} />
-            <span>
-              <BetName kind={call.kind} match={match} />
-            </span>
-          </p>
+        {answer.whyNot ? (
+          <Pair answer={answer} view={view} source={source} />
         ) : (
           <>
-            <p className="mt-call-bet">
-              No call{answer.short ? <small> · price too short</small> : null}
-            </p>
-            {shown ? (
-              <p className="mt-call-near">
-                <BetGlyph kind={shown.kind} grid={grid} size={24} />
+            {call ? (
+              <p className="mt-call-bet">
+                <BetGlyph kind={call.kind} grid={grid} size={28} />
                 <span>
-                  <BetName kind={shown.kind} match={match} />
+                  <BetName kind={call.kind} match={match} />
                 </span>
               </p>
-            ) : null}
-          </>
-        )}
-        {shown ? (
-          <div className="mt-call-fig">
-            <div>
-              <b className="num">
-                <Percent value={shown.ours} />
-              </b>
-              <span>ours</span>
-            </div>
-            {shown.usual !== null ? (
-              <div className="mt-fig-quiet">
-                <b className="num">
-                  <Percent value={shown.usual} />
-                </b>
-                <span>usual in the {match.league}</span>
+            ) : (
+              <>
+                <p className="mt-call-bet">
+                  No call{answer.short ? <small> · price too short</small> : null}
+                </p>
+                {shown ? (
+                  <p className="mt-call-near">
+                    <BetGlyph kind={shown.kind} grid={grid} size={24} />
+                    <span>
+                      <BetName kind={shown.kind} match={match} />
+                    </span>
+                  </p>
+                ) : null}
+              </>
+            )}
+            {shown ? (
+              <div className="mt-call-fig">
+                <div>
+                  <b className="num">
+                    <Percent value={shown.ours} />
+                  </b>
+                  <span>ours</span>
+                </div>
+                {shown.usual !== null ? (
+                  <div className="mt-fig-quiet">
+                    <b className="num">
+                      <Percent value={shown.usual} />
+                    </b>
+                    <span>usual in the {match.league}</span>
+                  </div>
+                ) : null}
+                <div className="mt-fig-quiet">
+                  <b className="num">{shown.odds.toFixed(2)}</b>
+                  {answer.short && shown.iddaa !== null ? (
+                    <span aria-label={`${source} without its cut: ${Math.round(shown.iddaa * 100)}%`}>
+                      {source} <span className="num">{Math.round(shown.iddaa * 100)}%</span>
+                    </span>
+                  ) : (
+                    <span>{source}</span>
+                  )}
+                </div>
               </div>
             ) : null}
-            <div className="mt-fig-quiet">
-              <b className="num">{shown.odds.toFixed(2)}</b>
-              {answer.short && shown.iddaa !== null ? (
-                <span aria-label={`${source} without its cut: ${Math.round(shown.iddaa * 100)}%`}>
-                  {source} <span className="num">{Math.round(shown.iddaa * 100)}%</span>
+            {shown ? <CallLine bet={shown} /> : null}
+            {call?.bold ? (
+              <p
+                className="mt-record"
+                aria-label={`Bets we believed this boldly: said ${call.bold.said.toFixed(1)}%, happened ${call.bold.happened.toFixed(1)}% in ${call.bold.matches.toLocaleString('en-US')} matches`}
+              >
+                <SealCheck size={18} aria-hidden="true" />
+                <span>
+                  said <b className="num">{call.bold.said.toFixed(1)}%</b>, happened{' '}
+                  <b className="num">{call.bold.happened.toFixed(1)}%</b> ·{' '}
+                  <span className="num">{call.bold.matches.toLocaleString('en-US')}</span> beliefs this bold
                 </span>
-              ) : (
-                <span>{source}</span>
-              )}
-            </div>
-          </div>
-        ) : null}
-        {shown ? <CallLine bet={shown} /> : null}
-        {call?.bold ? (
-          <p
-            className="mt-record"
-            aria-label={`Bets we believed this boldly: said ${call.bold.said.toFixed(1)}%, happened ${call.bold.happened.toFixed(1)}% in ${call.bold.matches.toLocaleString('en-US')} matches`}
-          >
-            <SealCheck size={18} aria-hidden="true" />
-            <span>
-              said <b className="num">{call.bold.said.toFixed(1)}%</b>, happened{' '}
-              <b className="num">{call.bold.happened.toFixed(1)}%</b> ·{' '}
-              <span className="num">{call.bold.matches.toLocaleString('en-US')}</span> beliefs this bold
-            </span>
-          </p>
-        ) : shown?.record ? (
-          <a
-            className="mt-record"
-            href={recordLinkOf(shown, match.id)}
-            aria-label={`${betWords(shown.kind, match, codes)}: said ${shown.record.said.toFixed(1)}%, happened ${shown.record.happened.toFixed(1)}% in ${shown.record.matches.toLocaleString('en-US')} matches like this`}
-          >
-            <SealCheck size={18} aria-hidden="true" />
-            <span>
-              said <b className="num">{shown.record.said.toFixed(1)}%</b>, happened{' '}
-              <b className="num">{shown.record.happened.toFixed(1)}%</b> ·{' '}
-              <span className="num">{shown.record.matches.toLocaleString('en-US')}</span> like this
-            </span>
-          </a>
-        ) : (
-          <p className="mt-record">
-            <SealCheck size={18} aria-hidden="true" />
-            <span>No record for this line yet</span>
-          </p>
+              </p>
+            ) : shown?.record ? (
+              <a
+                className="mt-record"
+                href={recordLinkOf(shown, match.id)}
+                aria-label={`${betWords(shown.kind, match, codes)}: said ${shown.record.said.toFixed(1)}%, happened ${shown.record.happened.toFixed(1)}% in ${shown.record.matches.toLocaleString('en-US')} matches like this`}
+              >
+                <SealCheck size={18} aria-hidden="true" />
+                <span>
+                  said <b className="num">{shown.record.said.toFixed(1)}%</b>, happened{' '}
+                  <b className="num">{shown.record.happened.toFixed(1)}%</b> ·{' '}
+                  <span className="num">{shown.record.matches.toLocaleString('en-US')}</span> like this
+                </span>
+              </a>
+            ) : (
+              <p className="mt-record">
+                <SealCheck size={18} aria-hidden="true" />
+                <span>No record for this line yet</span>
+              </p>
+            )}
+          </>
         )}
       </section>
 

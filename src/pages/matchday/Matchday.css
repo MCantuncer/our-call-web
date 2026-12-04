@@ -88,10 +88,29 @@
 }
 
 .md-day small {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 500;
   color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Each kind's count with its mark: ball on the ground, ball in the air. */
+.md-dk {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-2);
+}
+
+.md-dk-zero {
+  color: var(--faint);
+}
+
+.md-day[aria-selected='true'] .md-dk:not(.md-dk-zero) {
+  color: var(--text);
 }
 
 .md-today {
@@ -170,6 +189,10 @@
 
 /* ---------- column head ---------- */
 .md-colhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
   margin-top: 10px;
   height: 30px;
   font-size: 12px;
@@ -196,6 +219,21 @@
 .md-plus3 {
   left: calc(var(--x0) + 3 * var(--k) + 4px);
   color: var(--faint);
+}
+
+.md-x2 {
+  left: calc(var(--x0) + 10 * var(--k) - 6px);
+  color: var(--faint);
+}
+
+/* Twice usual: a third, fainter rule, where "why not" calls tend to land. */
+.md .usual-line {
+  background: linear-gradient(color-mix(in srgb, var(--ghost) 22%, transparent), color-mix(in srgb, var(--ghost) 22%, transparent))
+    no-repeat calc(var(--x0) + 10 * var(--k) - 0.5px) 0 / 1px 100%;
+}
+
+.md-colhead .usual-line {
+  background-position-y: 18px;
 }
 
 .md-src {
@@ -401,6 +439,44 @@
   font-weight: 600;
 }
 
+/* The kind, named once per call: the scan word and the word a screen reader says. */
+.md-kind {
+  align-self: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.md-call-air .md-kind {
+  color: var(--accent-text);
+}
+
+.md-call-dead {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.md-short {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+/* Both calls in one row: tighter, so a full day stays short. */
+.md-row-both {
+  padding: 6px 0;
+}
+
+.md-row-both .md-answer {
+  gap: 4px;
+}
+
+.md-row-both .usual-line {
+  margin: -6px 0;
+}
+
 .md-nobet {
   text-align: right;
   font-size: 15px;
@@ -451,6 +527,11 @@
     --aw: 104px;
   }
 
+  /* Too close to ×1.3 to label here; its rule still runs down the day. */
+  .md-x2 {
+    display: none;
+  }
+
   .md-name {
     font-size: 13px;
     gap: 4px;
@@ -469,29 +550,40 @@
   padding: 32px 0;
 }
 
-/* ---------- "Calls only" ---------- */
-/* A square switch in the filter row: hollow when off, gold when on (gold = you choosing). */
-.md-leagues .md-calls-only {
+/* ---------- the kinds: two squared plates, Solid and Why not ---------- */
+/* Both off shows every match. On is a cream edge with the lamp behind it, never gold (gold is you and now). */
+.md-leagues .md-plate {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  height: 44px;
+  margin: 0 4px 0 0;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--wall-edge);
+  border-radius: 4px;
 }
 
-.md-calls-only i {
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid var(--faint);
-  border-radius: 2px;
+.md-leagues .md-plate:first-child {
+  margin-left: 10px;
 }
 
-.md-calls-only[aria-pressed='true'] i {
-  border-color: var(--gold);
-  background: var(--gold);
+.md-leagues .md-plate[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: rgb(var(--lamp) / 0.09);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.md-leagues .md-calls-only[aria-pressed='true']::after {
-  left: 27px;
-  background: var(--gold);
+:root[data-theme='light'] .md-leagues .md-plate[aria-pressed='true'] {
+  background: var(--surface);
+}
+
+.md-leagues .md-plate[aria-pressed='true']::after {
+  content: none;
+}
+
+.md-leagues .md-plate[aria-pressed='true'] .num {
+  color: var(--text);
 }
 
 .md-filter-rule {

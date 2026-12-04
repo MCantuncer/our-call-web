@@ -614,3 +614,193 @@
   color: var(--faint);
   letter-spacing: 0;
 }
+
+/* ---------- a Solid and its "why not": two columns over one ruler ---------- */
+.mt-pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 14px;
+}
+
+.mt-kind {
+  min-width: 0;
+  padding-right: 12px;
+}
+
+.mt-kind + .mt-kind {
+  padding: 0 0 0 14px;
+  border-left: 1px solid var(--border);
+}
+
+.mt-kind-name {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.mt-kind-why .mt-kind-name {
+  color: var(--accent-text);
+}
+
+.mt-kind-bet {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.mt-kind-bet > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mt-kind-bet b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.mt-kind-hero {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  margin: 12px 0 8px;
+}
+
+.mt-kind-hero .mt-pc {
+  font-size: 18px;
+}
+
+.mt-kind-row {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+  margin: 3px 0 0;
+}
+
+.mt-kind-row b {
+  font-size: 16px;
+  color: var(--text);
+  font-weight: 600;
+  margin-right: 1px;
+}
+
+.mt-kind-dead .mt-kind-name,
+.mt-kind-dead .mt-kind-bet,
+.mt-kind-dead .mt-kind-bet b,
+.mt-kind-dead .mt-kind-row b {
+  color: var(--text-2);
+}
+
+.mt-nocall {
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--text-2);
+  margin: 12px 0 6px;
+  line-height: 1.1;
+}
+
+.mt-nocall small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+  margin-top: 3px;
+}
+
+/* One ruler for both: usual, 1.3 times and twice usual; the Solid on the ground, the "why not" lofted off it. */
+.mt-ruler-wrap {
+  position: relative;
+  height: 72px;
+  margin: 18px 0 4px;
+}
+
+.mt-ruler-wrap .usual-line {
+  position: absolute;
+  inset: 20px 0 0;
+  --x0: 14%;
+  --k: 5%;
+  --lift: 24px;
+  background: linear-gradient(color-mix(in srgb, var(--ghost) 30%, transparent), color-mix(in srgb, var(--ghost) 30%, transparent))
+    no-repeat calc(var(--x0) + 10 * var(--k) - 0.5px) 0 / 1px 100%;
+}
+
+.mt-ruler-wrap .usual-line i,
+.mt-ruler-wrap .usual-line-arc {
+  top: auto;
+  bottom: 14px;
+}
+
+.mt-ruler-wrap .usual-line-thread,
+.mt-ruler-wrap .usual-line-beam {
+  bottom: 14px;
+}
+
+.mt-ruler-wrap .usual-line-beam {
+  margin: 0 0 -6.5px;
+}
+
+.mt-ruler-wrap .usual-line-dot,
+.mt-ruler-wrap .usual-line-ring {
+  margin: 0 0 -5px -5px;
+}
+
+.mt-ruler-wrap .usual-line .usual-line-air {
+  margin: 0 0 calc(var(--lift) - 4.5px) -4.5px;
+}
+
+.mt-ruler-wrap .usual-line-arc {
+  bottom: 14px;
+}
+
+.mt-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.mt-tick-usual {
+  left: 14%;
+  color: var(--text-2);
+}
+
+.mt-tick-bold {
+  left: calc(14% + 15%);
+}
+
+.mt-tick-x2 {
+  left: calc(14% + 50%);
+}
+
+.mt-records {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.mt-records li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.mt-records b {
+  color: var(--text);
+  font-weight: 600;
+}
