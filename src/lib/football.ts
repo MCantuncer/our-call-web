@@ -1,0 +1,76 @@
+/** What the football API serves for one match day. Arrays of three are always [home, draw, visitor]. */
+
+export type Trio = [number, number, number]
+export type GoalLine = '0.5' | '1.5' | '2.5' | '3.5' | '4.5'
+export type GoalRange = '0-1' | '2-3' | '4-5' | '6+'
+/** Half-time / full-time in iddaa notation: 1 home, 0 draw, 2 visitor. */
+export type HtFt = '1/1' | '1/0' | '1/2' | '0/1' | '0/0' | '0/2' | '2/1' | '2/0' | '2/2'
+
+export const GOAL_LINES: readonly GoalLine[] = ['0.5', '1.5', '2.5', '3.5', '4.5']
+export const GOAL_RANGES: readonly GoalRange[] = ['0-1', '2-3', '4-5', '6+']
+export const HT_FT: readonly HtFt[] = ['1/1', '1/0', '1/2', '0/1', '0/0', '0/2', '2/1', '2/0', '2/2']
+/** The exact-score grid runs 0 to 4 goals a side. */
+export const GRID_SIZE = 5
+
+export interface Club {
+  name: string
+  short: string
+  crest: string
+}
+
+/** Our chances, all from one score grid per half. */
+export interface Chances {
+  ft: Trio
+  ht: Trio
+  '2h': Trio
+  htft: Record<HtFt, number>
+  over: Record<GoalLine, number>
+  range: Record<GoalRange, number>
+  /** Rows are home goals, columns visitor goals, 0 to 4. */
+  score_grid_home_rows_away_cols_0to4: number[][]
+}
+
+/** Decimal odds. 1.00 or less means the bet is not offered. */
+export interface Odds {
+  ft: Trio
+  ht: Trio
+  '2h': Trio
+  htft: Record<HtFt, number>
+  over: Record<GoalLine, number>
+  under: Record<GoalLine, number>
+  range: Record<GoalRange, number>
+  score: number[][]
+}
+
+/** Goals as [home, visitor]. */
+export type Score = [number, number]
+
+export interface Match {
+  id: string
+  league: string
+  date: string
+  kickoff_istanbul: string
+  home: Club
+  away: Club
+  goals_expected: [number, number]
+  ours: Chances
+  odds_illustrative: Odds
+  result?: { ft: Score; ht: Score }
+}
+
+/** One band of the record: when we said about `said`%, it happened `happened`% of the time. */
+export interface RecordRow {
+  bet: string
+  outcome: string
+  /** "lo-hi%", lo inclusive, hi exclusive (the top band takes 100). */
+  band: string
+  matches: number
+  said: number
+  happened: number
+  gap: number
+}
+
+export interface MatchdayData {
+  matches: Match[]
+  record_said_vs_happened_2021_26: RecordRow[]
+}
