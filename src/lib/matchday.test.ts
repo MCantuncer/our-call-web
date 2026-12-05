@@ -84,4 +84,13 @@ describe('leaguesOf', () => {
       { league: 'Eredivisie', count: 1 },
     ])
   })
+
+  it('carries each league its country, for the button to name it', () => {
+    const pt = { ...m('a', '2026-12-06', '18:00', 'Primeira Liga'), country: 'Portugal' } as Match
+    const ls = leaguesOf([m('b', '2026-12-06', '18:00', 'Championship'), pt])
+    expect(ls).toEqual([
+      { league: 'Primeira Liga', country: 'Portugal', count: 1 },
+      { league: 'Championship', count: 1 },
+    ])
+  })
 })
