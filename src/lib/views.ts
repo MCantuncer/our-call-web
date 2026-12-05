@@ -1,10 +1,12 @@
 import { betsOf, boldLookup, callOf, recordLookup, whyNotLookup, type Bet, type MatchCall } from './bets'
-import type { Match, MatchdayData } from './football'
+import type { LeagueTable, Match, MatchdayData } from './football'
 
 export interface MatchView {
   match: Match
   bets: Bet[]
   answer: MatchCall
+  /** The match's league table, when the file has it. */
+  table?: LeagueTable
 }
 
 /** Every match with its bets and its answer, worked out once. */
@@ -15,7 +17,7 @@ export function viewsOf(data: MatchdayData): Map<string, MatchView> {
   const views = new Map<string, MatchView>()
   for (const match of data.matches) {
     const bets = betsOf(match, lookup, bolds, whyNots)
-    views.set(match.id, { match, bets, answer: callOf(bets) })
+    views.set(match.id, { match, bets, answer: callOf(bets), table: data.tables?.[match.league] })
   }
   return views
 }
