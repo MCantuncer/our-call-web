@@ -37,7 +37,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Shell | Top bar, phone dock, light and dark themes | ✅ |
 | Matchday | The day's matches on one timeline, the answer for each match at a glance | ✅ |
 | Match | The score lantern, our call against the league's usual rate with how beliefs that bold did, every bet folded by group | ✅ |
-| Lately | Each club's last 5 and their head to head behind one switch, newest at the top, every match as it was played; a fine line down the side carries the run (brush stroke for a win, ring for a draw, cut for a defeat). Context only, never a reason | ✅ |
+| Lately | Each club's last 5 and their head to head behind one switch, newest at the top, every match as it was played with its half-time score; a fine line down the side carries the run (brush stroke for a win, ring for a draw, cut for a defeat). Context only, never a reason | ✅ |
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
 | Results | Scores, a green dot or coral cross for each call, what happened against what we said | ✅ |

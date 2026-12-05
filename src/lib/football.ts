@@ -37,6 +37,9 @@ export interface FormResult {
   venue: 'H' | 'A'
   for: number
   against: number
+  /** The half-time score from the same side's view; null where the source has none. */
+  htFor?: number | null
+  htAgainst?: number | null
 }
 
 /** A past meeting of the two clubs, as it was played (home and away are short names). */
@@ -46,6 +49,8 @@ export interface Meeting {
   away: string
   homeGoals: number
   awayGoals: number
+  homeHtGoals?: number | null
+  awayHtGoals?: number | null
 }
 
 /** Context for the card, never an input to our chances: each side's last 5 and their last meetings, oldest first. */
