@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
@@ -187,8 +187,24 @@ function Leg({
   )
 }
 
+/** True for a moment after the slip leaves the pad with the page open, so the tear plays once and only then. */
+function useTearing(state: KuponView['state']): boolean {
+  const was = useRef(state)
+  const [tearing, setTearing] = useState(false)
+  useEffect(() => {
+    const before = was.current
+    was.current = state
+    if (before !== 'waiting' || state === 'waiting') return
+    setTearing(true)
+    const done = window.setTimeout(() => setTearing(false), 800)
+    return () => window.clearTimeout(done)
+  }, [state])
+  return tearing
+}
+
 function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
   const k = view.kupon
+  const tearing = useTearing(view.state)
   const line =
     view.state === 'landed' ? (
       <p className="kp-line">
@@ -245,7 +261,7 @@ function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
   if (view.state === 'lost') {
     const cut = view.lostAt + 1
     return (
-      <div className="kp-sheet kp-split" id={id}>
+      <div className={`kp-sheet kp-split${tearing ? ' kp-tearing' : ''}`} id={id}>
         <div className="kp-piece kp-piece-top">
           {line}
           <ul className="kp-legs">{legs(0, cut)}</ul>
@@ -258,7 +274,7 @@ function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
     )
   }
   return (
-    <div className="kp-sheet" id={id}>
+    <div className={`kp-sheet${tearing ? ' kp-tearing' : ''}`} id={id}>
       <div className="kp-piece kp-piece-top">
         {line}
         <ul className="kp-legs">{legs(0)}</ul>
@@ -366,12 +382,15 @@ function readOpen(day: string): string | null {
 /** Phones and narrow screens: two stubs under the day strip; one opens its sheet. Open before the first kickoff. */
 export function KuponStubs({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
   const list = viewsOfDay(kupons, views, now)
-  const saved = readOpen(day)
-  const [pick, setPick] = useState<{ day: string; open: number | null } | null>(null)
+  // Your own choice for this day wins; otherwise the 5+ sheet is open until a leg kicks off. Decided once as the
+  // day opens, so a slip that tears while you look stays open for you to see it.
+  const [pick, setPick] = useState<{ day: string; open: number | null }>(() => {
+    const saved = readOpen(day)
+    const first = list.every((v) => v.state === 'waiting') ? (list[0]?.kupon.target ?? null) : null
+    return { day, open: saved ? (saved === 'none' ? null : Number(saved)) : first }
+  })
   if (!list.length) return <None day={day} />
-  // Your own choice for this day wins; otherwise the 5+ sheet is open until a leg kicks off.
-  const fallback = saved ? (saved === 'none' ? null : Number(saved)) : list.every((v) => v.state === 'waiting') ? list[0].kupon.target : null
-  const open = pick?.day === day ? pick.open : fallback
+  const open = pick.open
   const shown = list.find((v) => v.kupon.target === open) ?? null
   const toggle = (t: number) => {
     const next = open === t ? null : t
