@@ -7,6 +7,7 @@ import type { Match, MatchdayData } from '../../lib/football'
 import { useNotation } from '../../lib/notation'
 import { RECORD_TABS, chanceOf, linesOf, optionsOf, type RecordLine, type RecordTab } from '../../lib/record'
 import { matchHref, recordHref, type Route } from '../../lib/route'
+import { KuponRecord } from './KuponRecord'
 import { RecordChart, type FromMatch } from './RecordChart'
 import './Record.css'
 
@@ -240,6 +241,8 @@ export function Record({ data, place }: { data: MatchdayData; place?: Route['rec
       ) : (
         <p className="rc-empty">No record for this bet yet.</p>
       )}
+
+      <KuponRecord data={data} now={Date.now()} />
     </div>
   )
 }
