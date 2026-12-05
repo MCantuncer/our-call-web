@@ -43,11 +43,12 @@ export const WHY_NOT_FLOOR = 0.19
 export const WHY_NOT_TIMES = 1.6
 export const WHY_NOT_USUAL = 0.3
 /**
- * Both teams score, team goals and handicaps can be Solid calls but not "why not" ones: as why nots, one pick a
- * match, they said more than happened in 2 of the 5 blind seasons (worst -1.0 points); as Solids backed by a why not
- * they held up in all 5 blind and all 7 older seasons.
+ * Both teams score and team goals can be Solid calls but not "why not" ones (as why nots they said more than happened
+ * in some blind seasons). Handicaps can be both: at 19%+ and 1.6 times usual the winning margins (home by exactly 2,
+ * visitor by exactly 2, visitor by 3+) held in all 5 blind and 7 older seasons, about 380 more why nots a season
+ * landing 22% (Can, 2026-12-05). Test: project files our-call-design/more-calls/.
  */
-const SOLID_ONLY: ReadonlySet<BetGroup> = new Set<BetGroup>(['btts', 'teamGoals', 'handicap'])
+const SOLID_ONLY: ReadonlySet<BetGroup> = new Set<BetGroup>(['btts', 'teamGoals'])
 
 /** Index into [home, draw, visitor]. */
 export type Side = 0 | 1 | 2
