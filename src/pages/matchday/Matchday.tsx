@@ -17,7 +17,7 @@ import type { MatchCall } from '../../lib/bets'
 import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Matchday.css'
-import { KuponSlips, KuponStubs } from './Kupon'
+import { KuponSlips, KuponStubs, type Pointing } from './Kupon'
 import type { Kupon, KuponLeg } from '../../lib/kupons'
 
 const pct = (x: number) => Math.round(x * 100)
@@ -187,10 +187,15 @@ function Row({
   onLeave,
   onOpen,
   legs = [],
+  pointed = false,
+  onLight,
 }: {
   view: MatchView
   /** This match's Kupon legs, if any. */
   legs?: readonly BoardLeg[]
+  /** Its leg is pointed at on a slip (or the row itself is). */
+  pointed?: boolean
+  onLight?: (id: string | null) => void
   penOk: boolean
   settled: boolean
   kinds: Kinds
@@ -292,14 +297,23 @@ function Row({
   if (selected) classes.push('md-row-sel')
   if (ko) classes.push('md-row-first')
   if (ownLines.length) classes.push('md-row-kp')
+  if (pointed) classes.push('kp-lit')
+  const light = (on: boolean) => {
+    if (legs.length) onLight?.(on ? match.id : null)
+  }
 
   return (
     <li
       className={classes.join(' ')}
       onPointerEnter={(e) => {
-        if (e.pointerType === 'mouse') onPoint(match.id, true)
+        if (e.pointerType !== 'mouse') return
+        onPoint(match.id, true)
+        light(true)
       }}
-      onPointerLeave={onLeave}
+      onPointerLeave={() => {
+        onLeave()
+        light(false)
+      }}
     >
       <a
         className="md-open"
@@ -309,7 +323,11 @@ function Row({
             ? `${match.home.short} ${score[0]}, ${match.away.short} ${score[1]}${half ? `, half time ${half[0]}-${half[1]}` : ''}`
             : `${match.home.short} v ${match.away.short}`
         }
-        onFocus={() => onPoint(match.id, false)}
+        onFocus={() => {
+          onPoint(match.id, false)
+          light(true)
+        }}
+        onBlur={() => light(false)}
         onClick={() => onOpen(match.id)}
       />
       {ko ? (
@@ -478,6 +496,8 @@ export function Matchday({
   const [kinds, setKinds] = useState(readKinds)
   // The pane's match: the row you point at (mouse, after a short wait) or focus; Back restores the row you opened.
   const [picked, setPicked] = useState<string | null>(pickedOnBack)
+  // The match lit from a Kupon leg or its row: both light together.
+  const [lit, setLit] = useState<string | null>(null)
   const wait = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(wait.current), [])
   // The pane starts level with the board, not with the page's title: its top follows the sheet's.
@@ -553,7 +573,17 @@ export function Matchday({
   // Older files and the sample have no Kupons at all: nothing is drawn, not an empty slip.
   const kupons = settled || !data.kupons ? null : data.kupons.filter((k) => k.day === day.date)
   const boardLegs = legsByMatch(kupons ?? [])
-  const kuponProps = kupons && { kupons, views, now, day: day.date, record: data.kupon_record_2014_26, timeZone }
+  const point: Pointing = {
+    lit,
+    onLight: setLit,
+    onPick: (id) => {
+      setPicked(id)
+      const row = document.querySelector(`.md-open[href="${matchHref(id)}"]`)?.closest('li')
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      row?.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+    },
+  }
+  const kuponProps = kupons && { kupons, views, now, day: day.date, record: data.kupon_record_2014_26, timeZone, point }
   const whyNots = count(day.matches, 'whyNot')
 
   // After kickoff the pen rings one mark: the best-priced call of the day that landed.
@@ -712,6 +742,8 @@ export function Matchday({
                       onLeave={onLeave}
                       onOpen={onOpen}
                       legs={boardLegs.get(m.id)}
+                      pointed={lit === m.id}
+                      onLight={setLit}
                     />
                   ) : null
                 }),
