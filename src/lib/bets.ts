@@ -114,9 +114,12 @@ export interface Bet {
   bold: BoldBand | null
   /** Bold, and bold beliefs like it happened at least as often as we said, over enough matches. */
   held: boolean
-  /** iddaa believes it more than we do: its chance without its cut is above ours. Never a call. */
+  /** iddaa believes it more than we do: its chance without its cut is above ours. Info only: not a reason either way. */
   outBelieved: boolean
-  /** Held, and iddaa doesn't believe it more than we do. */
+  /**
+   * Held: a call. iddaa's price no longer stops one (Can, 2026-12-05): replayed 2014-26, calls kept only where iddaa
+   * believed less than us said 57% and landed 52% (iddaa had it right); held calls at any price land at what we say.
+   */
   isCall: boolean
   /** A "why not": usually rare, we give it 12-25% and 1.3 times usual, its kind held up blind and in the older
    * seasons, and iddaa doesn't believe it more than we do. */
@@ -399,7 +402,7 @@ function judge(key: string, kind: BetKind, ours: number, odds: number, usual: nu
     bold,
     held,
     outBelieved,
-    isCall: held && !outBelieved,
+    isCall: held,
     whyNot,
     isWhyNot: whyNot !== null && whyNotHeld(whyNot) && !outBelieved,
   }
@@ -490,14 +493,13 @@ export function callOf(bets: readonly Bet[]): MatchCall {
   for (const bet of bets) if (bet.isWhyNot && (!whyNot || boldestFirst(bet, whyNot) < 0)) whyNot = bet
   const fits = (bet: Bet) => !whyNot || backsUp(whyNot, bet)
   let call: Bet | null = null
-  let short: Bet | null = null
   let likeliest: Bet | null = null
   for (const bet of bets) {
     if (bet.isCall && fits(bet) && (!call || boldestFirst(bet, call) < 0)) call = bet
-    if (bet.held && bet.outBelieved && fits(bet) && (!short || boldestFirst(bet, short) < 0)) short = bet
     if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
-  return { call, nearest: call ?? short ?? likeliest, short: !call && short !== null, whyNot }
+  // `short` stays false now; matches frozen before 2026-12-05 keep their stamped "price too short".
+  return { call, nearest: call ?? likeliest, short: false, whyNot }
 }
 
 /** Where a bet sits on the line, in steps of a tenth of the usual rate: 0 is usual, 3 is a bold 1.3 times. */
