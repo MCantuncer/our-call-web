@@ -612,6 +612,49 @@
   }
 }
 
+/* ---------- Kupons: each target's ledger, the blind seasons first, the site's own slips on top once settled ---------- */
+.rc-kp {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.rc-kp h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.rc-kp-ledger {
+  margin-top: 18px;
+}
+
+.rc-kp-name {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.rc-kp-name b {
+  margin-left: 3px;
+  font-family: var(--font-num);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gold-text);
+}
+
+.rc-kp-row {
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+
+.rc-kp-row > * {
+  white-space: nowrap;
+}
+
 @media (max-width: 370px) {
   .rc-lgrid {
     grid-template-columns: 14px minmax(56px, 1fr) 46px 64px 40px 58px;
@@ -622,7 +665,8 @@
     display: none;
   }
 
-  .rc-lrow {
+  .rc-lrow,
+  .rc-kp-row {
     font-size: 14px;
   }
 }
@@ -670,6 +714,12 @@
 
   .rc-lrow:hover {
     background: rgb(var(--lamp) / 0.04);
+  }
+
+  .rc-kp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 520px));
+    column-gap: 56px;
   }
 
   .rc-lrow[aria-current='true']::before,
