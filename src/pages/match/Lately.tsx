@@ -90,8 +90,10 @@ function List({ lines, label, neutral }: { lines: Line[]; label: string; neutral
                   {win === 'a' ? <b>{l.ag}</b> : l.ag}
                 </span>
                 {l.hh !== null && l.ha !== null ? (
-                  <span className="lt-ht">
-                    HT <span className="num">{l.hh}–{l.ha}</span>
+                  <span className="lt-ht num">
+                    {l.hh}
+                    <span className="lt-ds">–</span>
+                    {l.ha}
                   </span>
                 ) : null}
               </span>

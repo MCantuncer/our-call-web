@@ -47,7 +47,7 @@ describe('Lately', () => {
     expect(rows[0]).toHaveTextContent('Drew 1–1 at home to Fulham, 0–1 at half time, 3 December, the latest.')
     expect(rows[3]).toHaveTextContent('Lost 0–1 away at Leeds, 0–0 at half time, 7 November.')
     // the first half, small under the score, as played
-    expect(rows[3].querySelector('.lt-ht')).toHaveTextContent('HT 0–0')
+    expect(rows[3].querySelector('.lt-ht')).toHaveTextContent('0–0')
     expect(rows[3].querySelector('.lt-h')).toHaveClass('lt-win')
   })
 
@@ -62,7 +62,7 @@ describe('Lately', () => {
     }
     const last = within(list).getAllByRole('listitem')[0]
     expect(last).toHaveTextContent('Arsenal won 4–1 away at Spurs, 1–1 at half time, 22 February 2026, the latest meeting.')
-    expect(last.querySelector('.lt-ht')).toHaveTextContent('HT 1–1')
+    expect(last.querySelector('.lt-ht')).toHaveTextContent('1–1')
   })
 
   it('marks each match on the line: a brush stroke for a win, a ring for a draw, a cut for a defeat, a dot at the newest', () => {

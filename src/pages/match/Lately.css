@@ -225,23 +225,17 @@
   gap: 1px;
 }
 
-/* the first half, small under the full-time score, as played */
+/* the first half, small and centred under the full-time score, as played */
 .lt-ht {
-  font-size: 10.5px;
-  line-height: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--faint);
-  white-space: nowrap;
-}
-
-.lt-ht .num {
+  text-align: center;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
   font-stretch: 88%;
   font-size: 12px;
-  letter-spacing: 0;
-  margin-left: 2px;
+  line-height: 12px;
+  font-weight: 500;
+  color: var(--faint);
+  white-space: nowrap;
 }
 
 .lt-ft {
