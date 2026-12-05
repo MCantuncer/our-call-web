@@ -843,3 +843,113 @@
     transition: none;
   }
 }
+
+/* ---------- motion: the slips arrive, the route grows leg by leg, the marks land, the pen last ----------
+   The tear happens once, when the first leg kicks off with the page open: the sheet drops off the pad, the paper
+   tilts. A lost slip's lower piece falls away from the tear. Reduced motion: everything simply stands. */
+.mk-live {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kp-heads,
+  .kp-desk .kp-stub {
+    animation: kp-rise 0.5s var(--arrive) backwards;
+  }
+
+  .kp-sheet {
+    animation: kp-unroll 0.46s var(--arrive) 0.14s backwards;
+  }
+
+  .kp-seg {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: kp-grow 0.52s var(--arrive) backwards;
+    animation-delay: calc(280ms + var(--i) * 130ms);
+  }
+
+  .kp-mk {
+    animation: kp-land 0.34s var(--land) backwards;
+    animation-delay: calc(700ms + var(--i) * 90ms);
+  }
+
+  .kp-line-end .pen path {
+    stroke-dasharray: 1;
+    animation: kp-draw 0.4s var(--stroke) 1.14s both;
+  }
+
+  .mk-live {
+    animation: kp-breathe 2.8s ease-in-out 3;
+  }
+
+  .kp-tearing .kp-piece-top::before {
+    animation: kp-tilt 0.62s var(--land) backwards;
+  }
+
+  .kp-piece-rest {
+    animation: kp-drop 0.62s var(--land) 0.1s backwards;
+  }
+
+  .kp-piece-rest::before {
+    animation: kp-tilt 0.62s var(--land) 0.1s backwards;
+  }
+}
+
+@keyframes kp-rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+
+@keyframes kp-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0 0 -40px 0);
+  }
+}
+
+@keyframes kp-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes kp-land {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes kp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes kp-breathe {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes kp-tilt {
+  from {
+    transform: rotate(0);
+  }
+}
+
+@keyframes kp-drop {
+  from {
+    transform: translateY(0);
+  }
+}
