@@ -93,4 +93,13 @@ describe('leaguesOf', () => {
       { league: 'Championship', count: 1 },
     ])
   })
+
+  it('puts English tiers in order below the top flights', () => {
+    const ls = leaguesOf([
+      m('a', '2026-12-06', '15:00', 'National League'),
+      m('b', '2026-12-06', '15:00', 'League One'),
+      m('c', '2026-12-06', '15:00', 'Championship'),
+    ])
+    expect(ls.map((x) => x.league)).toEqual(['Championship', 'League One', 'National League'])
+  })
 })
