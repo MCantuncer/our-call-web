@@ -1219,26 +1219,6 @@
   color: var(--text-2);
 }
 
-.why-sharp {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 6px 0 0;
-  font-size: 13.5px;
-  line-height: 18px;
-  color: var(--accent-text);
-}
-
-.why-sharp .kind-glyph {
-  flex: none;
-  margin-top: 1px;
-}
-
-.why-sharp em {
-  font-style: normal;
-  font-weight: 650;
-}
-
 /* motion: once per card, the first time it is half in view; the staircase is done by 600ms, then the pen */
 @media (prefers-reduced-motion: no-preference) {
   .why-play .why-ring {
