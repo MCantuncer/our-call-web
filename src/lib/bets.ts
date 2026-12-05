@@ -26,8 +26,13 @@ export const BOLD_TIMES = 1.3
 export const BOLD_FLOOR = 0.25
 /** A record band with fewer matches than this is too early to judge by. */
 export const RECORD_MIN_MATCHES = 200
-/** A "why not" belief: a usually-rare outcome (usual under WHY_NOT_USUAL) we give WHY_NOT_FLOOR to BOLD_FLOOR. */
-export const WHY_NOT_FLOOR = 0.12
+/**
+ * A "why not" belief: a usually-rare outcome (usual under WHY_NOT_USUAL) we give WHY_NOT_FLOOR to BOLD_FLOOR, at
+ * least WHY_NOT_TIMES its usual rate. 19% and 1.6 times keep the why nots we are surest of: about 160 a season
+ * landing 23% (blind 2021-26, every season above the 16% of the wider 12% / 1.3 times set it replaces).
+ */
+export const WHY_NOT_FLOOR = 0.19
+export const WHY_NOT_TIMES = 1.6
 export const WHY_NOT_USUAL = 0.3
 /**
  * Both teams score, team goals and handicaps can be Solid calls but not "why not" ones: as why nots, one pick a
@@ -383,7 +388,7 @@ function judge(key: string, kind: BetKind, ours: number, odds: number, usual: nu
     !SOLID_ONLY.has(kind.group) &&
     ok &&
     times !== null &&
-    times >= BOLD_TIMES - EPS &&
+    times >= WHY_NOT_TIMES - EPS &&
     ours >= WHY_NOT_FLOOR - EPS &&
     ours < BOLD_FLOOR - EPS &&
     usual < WHY_NOT_USUAL
