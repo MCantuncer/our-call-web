@@ -144,7 +144,10 @@ export function auditPage(): Issue[] {
     const { out, fixed } = clippers(el)
     let seen: R[] = rects
     const scrollerX = out.some((c) => c.x === 'auto' || c.x === 'scroll')
-    for (const c of out) {
+    // its own box cuts its words too: an ellipsis name ends at its box, though the range of its words runs on
+    const own = style(el)
+    const cuts = own.overflowX !== 'visible' || own.overflowY !== 'visible' ? [{ el, x: own.overflowX, y: own.overflowY }] : []
+    for (const c of [...cuts, ...out]) {
       const box = rr(c.el.getBoundingClientRect())
       // cut sideways or up and down, as that ancestor does
       const cut: R = {
