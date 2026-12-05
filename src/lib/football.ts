@@ -137,6 +137,8 @@ export interface Why {
 export interface Match {
   id: string
   league: string
+  /** The league's country, e.g. "Portugal" for the Primeira Liga. Missing from older files. */
+  country?: string
   date: string
   kickoff_istanbul: string
   home: Club

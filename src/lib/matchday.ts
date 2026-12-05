@@ -82,17 +82,34 @@ export function nowSlot(groups: readonly KickoffGroup[], day: Day, now: number, 
   return next === -1 ? groups.length : next
 }
 
-/** Turkey's leagues lead for viewers in Turkey; the rest keep a fixed order. */
-export const LEAGUE_ORDER = ['Süper Lig', 'Premier League', 'La Liga', 'Serie A', 'Bundesliga', 'Ligue 1']
+/** Turkey's leagues lead for viewers in Turkey; the rest keep a fixed order, the big five first. */
+export const LEAGUE_ORDER = [
+  'Süper Lig',
+  'Premier League',
+  'La Liga',
+  'Serie A',
+  'Bundesliga',
+  'Ligue 1',
+  'Primeira Liga',
+  'Eredivisie',
+  'Belgian Pro League',
+  'Scottish Premiership',
+  'Greek Super League',
+  'Championship',
+]
 
-export function leaguesOf(matches: readonly Match[]): { league: string; count: number }[] {
+export function leaguesOf(matches: readonly Match[]): { league: string; country?: string; count: number }[] {
   const counts = new Map<string, number>()
-  for (const m of matches) counts.set(m.league, (counts.get(m.league) ?? 0) + 1)
+  const countries = new Map<string, string>()
+  for (const m of matches) {
+    counts.set(m.league, (counts.get(m.league) ?? 0) + 1)
+    if (m.country) countries.set(m.league, m.country)
+  }
   const rank = (l: string) => {
     const i = LEAGUE_ORDER.indexOf(l)
     return i === -1 ? LEAGUE_ORDER.length : i
   }
   return [...counts.entries()]
-    .map(([league, count]) => ({ league, count }))
+    .map(([league, count]) => ({ league, country: countries.get(league), count }))
     .sort((a, b) => rank(a.league) - rank(b.league) || a.league.localeCompare(b.league))
 }
