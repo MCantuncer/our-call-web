@@ -61,16 +61,22 @@ describe('Lately', () => {
     expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Arsenal won 4–1 away at Spurs, 22 February 2026, the latest meeting.')
   })
 
-  it('draws the thread from the result: taut for a win, a loop for a draw, a snap for a defeat, a knot on the newest', () => {
+  it('marks each match on the line: a brush stroke for a win, a ring for a draw, a cut for a defeat, a dot at the newest', () => {
     const lt = show(match('Spurs'))
     const rows = lt.querySelectorAll('.lt-r')
     expect([...rows].map((r) => r.classList[1])).toEqual(['D', 'W', 'W', 'L', 'W'])
-    expect(rows[1].querySelector('.lt-tt')).not.toBeNull()
-    expect(rows[3].querySelectorAll('.lt-ln')).toHaveLength(2)
-    expect(rows[3].querySelectorAll('.lt-fr')).toHaveLength(2)
-    expect(rows[0].querySelector('.lt-lp')).not.toBeNull()
-    expect(rows[0].querySelector('.lt-kn')).not.toBeNull()
-    expect(rows[1].querySelector('.lt-kn')).toBeNull()
+    expect(rows[1].querySelector('.lt-br')).not.toBeNull()
+    expect(rows[3].querySelector('.lt-cut')).not.toBeNull()
+    expect(rows[3].querySelector('.lt-br')).toBeNull()
+    expect(rows[0].querySelector('.lt-o')).not.toBeNull()
+    expect(rows[0].querySelector('.lt-dot')).not.toBeNull()
+    expect(rows[1].querySelector('.lt-dot')).toBeNull()
+  })
+
+  it('keeps the head to head line undyed: no brush stroke for either side', () => {
+    const lt = show(match('Spurs'))
+    fireEvent.click(within(lt).getByRole('tab', { name: /head to head/ }))
+    expect(lt.querySelectorAll('.lt-mt .lt-br')).toHaveLength(0)
   })
 
   it('a meeting drawn has no winner; short head to heads say how many', () => {
