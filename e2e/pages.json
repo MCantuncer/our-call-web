@@ -18,6 +18,7 @@
   {"name": "whynot-sunday", "path": "/#matchday/2026-12-06", "data": "whynot"},
   {"name": "whynot-spurs", "path": "/#match/spurs-arsenal", "data": "whynot"},
   {"name": "whynot-monza", "path": "/#match/monza-como", "data": "whynot"},
+  {"name": "side-bets-schalke", "path": "/#match/schalke-dortmund", "data": "whynot"},
   {"name": "why-villarreal", "path": "/#match/villarreal-real-sociedad", "data": "whynot"},
   {"name": "lines-unavailable", "path": "/#matchday", "data": "down"}
 ]

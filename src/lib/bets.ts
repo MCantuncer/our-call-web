@@ -2,11 +2,15 @@ import {
   GOAL_LINES,
   GOAL_RANGES,
   GRID_SIZE,
+  HANDICAP_LINES,
   HT_FT,
+  TEAM_LINES,
   type BoldRow,
   type GoalLine,
   type GoalRange,
+  type HandicapLine,
   type HtFt,
+  type TeamLine,
   type Match,
   type RecordRow,
   type Score,
@@ -25,6 +29,12 @@ export const RECORD_MIN_MATCHES = 200
 /** A "why not" belief: a usually-rare outcome (usual under WHY_NOT_USUAL) we give WHY_NOT_FLOOR to BOLD_FLOOR. */
 export const WHY_NOT_FLOOR = 0.12
 export const WHY_NOT_USUAL = 0.3
+/**
+ * Both teams score, team goals and handicaps can be Solid calls but not "why not" ones: as why nots, one pick a
+ * match, they said more than happened in 2 of the 5 blind seasons (worst -1.0 points); as Solids backed by a why not
+ * they held up in all 5 blind and all 7 older seasons.
+ */
+const SOLID_ONLY: ReadonlySet<BetGroup> = new Set<BetGroup>(['btts', 'teamGoals', 'handicap'])
 
 /** Index into [home, draw, visitor]. */
 export type Side = 0 | 1 | 2
@@ -37,11 +47,28 @@ export type BetKind =
   | { group: 'secondHalf'; side: Side }
   | { group: 'htft'; htft: HtFt }
   | { group: 'score'; home: number; away: number }
+  | { group: 'btts'; yes: boolean }
+  | { group: 'teamGoals'; team: 'home' | 'away'; over: boolean; line: TeamLine }
+  | { group: 'handicap'; line: HandicapLine; side: Side }
 
 export type BetGroup = BetKind['group']
 
 /** The groups in the order the match card shows them. */
-export const BET_GROUPS: readonly BetGroup[] = ['result', 'goals', 'range', 'firstHalf', 'secondHalf', 'htft', 'score']
+export const BET_GROUPS: readonly BetGroup[] = [
+  'result',
+  'goals',
+  'range',
+  'btts',
+  'teamGoals',
+  'handicap',
+  'firstHalf',
+  'secondHalf',
+  'htft',
+  'score',
+]
+
+/** iddaa's code for a side, as the record files write it: home 1, draw 0, visitor 2. */
+const CODES = ['1', '0', '2'] as const
 
 /** The record band our chance falls in, turned to this bet's side (Under reads the Over record from the other end). */
 export interface RecordBand {
@@ -198,6 +225,9 @@ export function recordKeyOf(kind: BetKind): { bet: string; outcome: string; flip
       return { bet: RECORD_BET.score, outcome: `${kind.home}-${kind.away}`, flip: false }
     case 'goals':
       return kind.line === '2.5' ? { bet: RECORD_BET.goals, outcome: 'over 2.5', flip: !kind.over } : null
+    default:
+      // Both teams score, team goals and handicaps have no said-vs-happened table yet: only the bold records.
+      return null
   }
 }
 
@@ -268,6 +298,14 @@ export function usualOf(kind: BetKind, match: Match): number | null {
       return u.range[kind.range]
     case 'score':
       return u.score?.[kind.home]?.[kind.away] ?? null
+    case 'btts':
+      return u.btts === undefined ? null : kind.yes ? u.btts : 1 - u.btts
+    case 'teamGoals': {
+      const over = (kind.team === 'home' ? u.home_goals : u.away_goals)?.[kind.line]
+      return over === undefined ? null : kind.over ? over : 1 - over
+    }
+    case 'handicap':
+      return u.handicap?.[kind.line]?.[kind.side] ?? null
   }
 }
 
@@ -309,6 +347,17 @@ export function iddaaOf(kind: BetKind, odds: number, match: Match): number | nul
       book = cells.length >= MIN_SCORE_CELLS ? cells.reduce((sum, p) => sum + 1 / p, 0) : null
       break
     }
+    case 'btts':
+      book = d.btts ? bookOf(d.btts) : null
+      break
+    case 'teamGoals': {
+      const g = kind.team === 'home' ? d.home_goals : d.away_goals
+      book = g ? bookOf([g.over[kind.line], g.under[kind.line]]) : null
+      break
+    }
+    case 'handicap':
+      book = d.handicap ? bookOf(d.handicap[kind.line]) : null
+      break
   }
   return book && offered(odds) ? 1 / odds / book : null
 }
@@ -328,7 +377,13 @@ function judge(key: string, kind: BetKind, ours: number, odds: number, usual: nu
   const held = isBold && bold !== null && bold.matches >= RECORD_MIN_MATCHES && bold.happened >= bold.said
   const outBelieved = iddaa === null || iddaa > ours + EPS
   const rare =
-    ok && times !== null && times >= BOLD_TIMES - EPS && ours >= WHY_NOT_FLOOR - EPS && ours < BOLD_FLOOR - EPS && usual < WHY_NOT_USUAL
+    !SOLID_ONLY.has(kind.group) &&
+    ok &&
+    times !== null &&
+    times >= BOLD_TIMES - EPS &&
+    ours >= WHY_NOT_FLOOR - EPS &&
+    ours < BOLD_FLOOR - EPS &&
+    usual < WHY_NOT_USUAL
   const whyNot = rare && times !== null ? whyNots(key, times) : null
   return {
     key,
@@ -372,6 +427,26 @@ export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = (
   for (const side of SIDES) add(`firstHalf-${side}`, { group: 'firstHalf', side }, o.ht[side], d.ht[side])
   for (const side of SIDES) add(`secondHalf-${side}`, { group: 'secondHalf', side }, o['2h'][side], d['2h'][side])
   for (const htft of HT_FT) add(`htft-${htft}`, { group: 'htft', htft }, o.htft[htft], d.htft[htft])
+  if (o.btts !== undefined && d.btts) {
+    add('btts-yes', { group: 'btts', yes: true }, o.btts, d.btts[0])
+    add('btts-no', { group: 'btts', yes: false }, 1 - o.btts, d.btts[1])
+  }
+  for (const team of ['home', 'away'] as const) {
+    const ours = team === 'home' ? o.home_goals : o.away_goals
+    const odds = team === 'home' ? d.home_goals : d.away_goals
+    if (!ours || !odds) continue
+    for (const line of TEAM_LINES) {
+      add(`${team}Goals-o${line}`, { group: 'teamGoals', team, over: true, line }, ours[line], odds.over[line])
+      add(`${team}Goals-u${line}`, { group: 'teamGoals', team, over: false, line }, 1 - ours[line], odds.under[line])
+    }
+  }
+  if (o.handicap && d.handicap) {
+    for (const line of HANDICAP_LINES) {
+      for (const side of SIDES) {
+        add(`handicap${line}-${CODES[side]}`, { group: 'handicap', line, side }, o.handicap[line]?.[side], d.handicap[line]?.[side])
+      }
+    }
+  }
   const grid = o.score_grid_home_rows_away_cols_0to4
   for (let home = 0; home < GRID_SIZE; home++) {
     for (let away = 0; away < GRID_SIZE; away++) {
@@ -452,6 +527,10 @@ export function landed(kind: BetKind, result: { ft: Score; ht: Score }): boolean
     }
     case 'score':
       return fh === kind.home && fa === kind.away
+    default: {
+      const region = regionOf(kind)
+      return region ? region(fh, fa) : false
+    }
   }
 }
 
@@ -481,6 +560,17 @@ export function regionOf(kind: BetKind): ((home: number, away: number) => boolea
     }
     case 'score':
       return (h, a) => h === kind.home && a === kind.away
+    case 'btts':
+      return kind.yes ? (h, a) => h > 0 && a > 0 : (h, a) => h === 0 || a === 0
+    case 'teamGoals': {
+      const line = Number(kind.line)
+      const goals = kind.team === 'home' ? (h: number) => h : (_h: number, a: number) => a
+      return kind.over ? (h, a) => goals(h, a) > line : (h, a) => goals(h, a) < line
+    }
+    case 'handicap': {
+      const start = Number(kind.line)
+      return (h, a) => sign(h + start, a) === kind.side
+    }
     default:
       return null
   }
@@ -488,8 +578,9 @@ export function regionOf(kind: BetKind): ((home: number, away: number) => boolea
 
 /** The side a bet backs, for the club light at its crest: home, visitor, or neither (draws, goals, scores). */
 export function backs(kind: BetKind): 'home' | 'away' | null {
+  if (kind.group === 'teamGoals') return kind.over ? kind.team : null
   const side =
-    kind.group === 'result' || kind.group === 'firstHalf' || kind.group === 'secondHalf'
+    kind.group === 'result' || kind.group === 'firstHalf' || kind.group === 'secondHalf' || kind.group === 'handicap'
       ? kind.side
       : kind.group === 'htft'
         ? sideOfCode(kind.htft.split('/')[1])
