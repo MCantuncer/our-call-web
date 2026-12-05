@@ -148,12 +148,26 @@ export interface Match {
   /** The league's usual rates. A match without them gets no call. */
   usual?: Usual
   result?: { ft: Score; ht: Score }
+  /**
+   * The answer as the odds job stamped it at its last run before kickoff (bet keys from `betsOf`). Once the match
+   * kicks off the stamp never changes, whatever later rules or data say: the site shows what it said before the game.
+   */
+  call?: StampedCall
   why?: Why
   form?: Form
   /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
   event_id?: number
   kickoff_utc?: string
   lines_as_of?: string
+}
+
+/** A match's answer by bet key, frozen at kickoff. `at` is the run that stamped it. */
+export interface StampedCall {
+  call: string | null
+  why_not: string | null
+  nearest: string | null
+  short: boolean
+  at: string
 }
 
 /** One band of the record: when we said about `said`%, it happened `happened`% of the time. */
