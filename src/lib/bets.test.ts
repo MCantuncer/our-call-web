@@ -270,19 +270,19 @@ describe('callOf', () => {
 describe('why not', () => {
   const rows: WhyNotRow[] = [
     { bet: 'htft-0/2', times: '1.6-2', matches: 1419, usual: 10.7, said: 18.6, happened: 19.4, older_matches: 2419, older_said: 18, older_happened: 19.1 },
-    { bet: 'htft-0/0', times: '1.3-1.6', matches: 2250, usual: 14, said: 19.6, happened: 17.8, older_matches: 2937, older_said: 20.6, older_happened: 18.2 },
-    { bet: 'score-2-0', times: '1.6-2', matches: 804, usual: 7.4, said: 13.3, happened: 14.3, older_matches: 1260, older_said: 13.7, older_happened: 13.2 },
+    { bet: 'htft-0/0', times: '1.6-2', matches: 2250, usual: 12, said: 21.6, happened: 19.8, older_matches: 2937, older_said: 22.6, older_happened: 20.2 },
+    { bet: 'score-2-0', times: '2+', matches: 804, usual: 7.4, said: 13.3, happened: 14.3, older_matches: 1260, older_said: 13.7, older_happened: 13.2 },
   ]
   const whyNots = whyNotLookup(rows)
   const awayLate = () => {
     const m = quietMatch()
-    m.usual!.htft['0/2'] = 0.1
-    m.ours.htft['0/2'] = 0.18 // 1.8 times usual
+    m.usual!.htft['0/2'] = 0.11
+    m.ours.htft['0/2'] = 0.2 // 1.8 times usual
     m.odds.htft = { ...m.odds.htft, '0/2': 7 } // iddaa: 1/7 over a book of 1.8 = 7.9%
     return m
   }
 
-  it('picks a usually-rare bet we give 12-25% and 1.3 times usual, when its kind held up blind and older', () => {
+  it('picks a usually-rare bet we give 19-25% and 1.6 times usual, when its kind held up blind and older', () => {
     const answer = callOf(betsOf(awayLate(), noRecord, bolds, whyNots))
     expect(answer.whyNot?.key).toBe('htft-0/2')
     expect(answer.whyNot?.whyNot).toMatchObject({ said: 18.6, happened: 19.4, olderSaid: 18, olderHappened: 19.1 })
@@ -290,13 +290,23 @@ describe('why not', () => {
 
   it('needs the kind to hold up in both records', () => {
     const m = quietMatch()
-    m.usual!.htft['0/0'] = 0.14
-    m.ours.htft['0/0'] = 0.2 // blind and older both said more than happened
+    m.usual!.htft['0/0'] = 0.12
+    m.ours.htft['0/0'] = 0.2 // 1.7 times usual, but blind and older both said more than happened
     expect(callOf(betsOf(m, noRecord, bolds, whyNots)).whyNot).toBeNull()
     const score = quietMatch()
     score.usual!.score = [[0.08, 0.06, 0.04, 0.02, 0.01], [0.1, 0.1, 0.05, 0.02, 0.01], [0.07, 0.06, 0.03, 0.01, 0], [0.04, 0.03, 0.01, 0, 0], [0.02, 0.01, 0, 0, 0]]
-    score.ours.score_grid_home_rows_away_cols_0to4[2][0] = 0.12 // 1.7 times usual, but older seasons said more than happened
+    score.ours.score_grid_home_rows_away_cols_0to4[2][0] = 0.19 // 2.7 times usual, but older seasons said more than happened
     expect(callOf(betsOf(score, noRecord, bolds, whyNots)).whyNot).toBeNull()
+  })
+
+  it('keeps only the ones we are surest of: 19% or more, 1.6 times usual or more', () => {
+    const low = awayLate()
+    low.ours.htft['0/2'] = 0.18 // 1.6 times usual, under 19%
+    expect(callOf(betsOf(low, noRecord, bolds, whyNots)).whyNot).toBeNull()
+    const near = awayLate()
+    near.usual!.htft['0/2'] = 0.14
+    near.ours.htft['0/2'] = 0.21 // 21%, but only 1.5 times usual
+    expect(callOf(betsOf(near, noRecord, bolds, whyNots)).whyNot).toBeNull()
   })
 
   it('stays out of the solid range and out of usually-common bets', () => {
