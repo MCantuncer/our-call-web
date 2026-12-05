@@ -9,9 +9,9 @@ import { viewsOf, type MatchView } from './views'
  * A leg is a bold belief of ours that held up in the blind record and that iddaa believes about as much: its chance
  * without its cut is at most KUPON_AGREE under ours (see kuponBet). Replayed on every matchday of 2014-26
  * (our-call-api football/kupons.py), slips built from the calls iddaa prices far under ours landed about 6 points
- * under what we said: where we believe much more than the price, the price had it right. Slips whose legs both of us
- * believe landed at what we said or above, against the closing price and against the earlier opening one. Adding
- * "why not" legs to the 12+ slip did not hold up in the older seasons.
+ * under what we said: where we believe much more than the price, the price had it right. Slips from legs both of us
+ * believe landed at about what we said (5+: said 11.4%, happened 10.1% blind and 11.7% older; 12+: 4.0% / 3.8% / 5.2%),
+ * priced at the closing line and at the earlier opening one. "Why not" legs on the 12+ slip failed the older seasons.
  */
 export const KUPON_TARGETS = [5, 12] as const
 export type KuponTarget = (typeof KUPON_TARGETS)[number]
