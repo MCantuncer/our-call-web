@@ -6,6 +6,7 @@ import {
   KUPON_MAX_LEGS,
   bestKupon,
   canLandTogether,
+  droppedSince,
   kickoffOf,
   kuponBet,
   kuponOf,
@@ -125,6 +126,37 @@ describe('Kupons frozen at their first kickoff', () => {
     expect(data.kupons).toContainEqual(started)
     expect(data.kupons).not.toContainEqual(stale)
     expect(data.kupons.filter((k) => k.day === '2026-12-06' && k.target === 5)).toHaveLength(1)
+  })
+})
+
+describe('legs a later run swapped out', () => {
+  const a = leg(0.5, 2.5, { kickoff_istanbul: '20:00', kickoff_utc: '2026-12-06T17:00:00Z' })
+  const b = leg(0.5, 2.1)
+  const c = leg(0.5, 2.2)
+
+  it('keeps what the last slip had and the new one does not, in kickoff order, with its run', () => {
+    const last = kuponOf('2026-12-06', 5, [b, a], '09:30')
+    const next = kuponOf('2026-12-06', 5, [b, c], '12:30')
+    expect(droppedSince(last, next)).toEqual([{ leg: a, at: '09:30' }])
+  })
+
+  it('forgets a dropped leg the new slip takes back, and keeps the latest run of one dropped twice', () => {
+    const first = { ...kuponOf('2026-12-06', 5, [b, c], '12:30'), dropped: [{ leg: a, at: '09:30' }] }
+    expect(droppedSince(first, kuponOf('2026-12-06', 5, [a, b], '15:00'))).toEqual([{ leg: c, at: '12:30' }])
+    const again = { ...kuponOf('2026-12-06', 5, [a, c], '12:30'), dropped: [{ leg: a, at: '09:30' }] }
+    expect(droppedSince(again, kuponOf('2026-12-06', 5, [b, c], '15:00'))).toEqual([{ leg: a, at: '12:30' }])
+  })
+
+  it('stamps them on the remade slip', () => {
+    const data = fresh()
+    stampKupons(data)
+    const made = data.kupons!.find((k) => k.target === 5)!
+    const gone = leg(0.4, 2.6, { date: made.day, kickoff_utc: new Date(Date.parse(made.at) + 7_200_000).toISOString() })
+    const last = { ...made, legs: [...made.legs.slice(1), gone], at: 'earlier' }
+    data.kupons = data.kupons!.map((k) => (k === made ? last : k))
+    stampKupons(data)
+    const again = data.kupons!.find((k) => k.day === made.day && k.target === 5)!
+    expect(again.dropped).toEqual([{ leg: gone, at: 'earlier' }])
   })
 })
 

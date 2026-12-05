@@ -26,6 +26,7 @@
   {"name": "kupon-waiting", "path": "/#matchday", "data": "kupon"},
   {"name": "kupon-one-target", "path": "/#matchday/2026-12-07", "data": "kupon"},
   {"name": "kupon-none", "path": "/#matchday/2026-12-04", "data": "kupon"},
+  {"name": "kupon-taken-off", "path": "/#matchday", "data": "kuponDropped"},
   {"name": "kupon-live-and-lost", "path": "/#matchday/2026-12-05", "data": "kuponPlayed"},
   {"name": "lines-unavailable", "path": "/#matchday", "data": "down"}
 ]

@@ -76,6 +76,20 @@ describe('Kupons on Matchday', () => {
     expect(document.querySelector('.kp .kp-pad')).toBeNull()
   })
 
+  it('keeps a leg a later run took off, struck, in kickoff order', () => {
+    const { data, views } = withKupons()
+    const five = data.kupons!.find((k) => k.target === 5)!
+    const gone = { ...five.legs[0], match: 'gone-match', key: 'result-2', kickoff_istanbul: '23:59' }
+    five.dropped = [{ leg: gone, at: '2026-11-28T06:30:00Z' }]
+    render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+    const sheet = screen.getAllByRole('region', { name: 'Kupon' })[0]
+    const was = within(sheet).getByRole('group', { name: /^Taken off after the 09:30 run: / })
+    expect(was.closest('li')).toHaveClass('kp-was')
+    expect(was.querySelector('.kp-strike')).not.toBeNull()
+    const items = within(sheet).getAllByRole('listitem')
+    expect(items.at(-1)).toBe(was.closest('li'))
+  })
+
   it('draws nothing for a file without Kupons', () => {
     render(<Matchday data={SAMPLE} views={viewsOf(SAMPLE)} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
     expect(screen.queryByRole('region', { name: 'Kupon' })).toBeNull()

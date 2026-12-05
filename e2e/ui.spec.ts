@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'down'
 }
 
 // The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
@@ -34,6 +34,16 @@ const KUPON_RESULTS: Record<string, { ft: [number, number]; ht: [number, number]
   'forest-brighton': { ft: [1, 1], ht: [0, 1] },
   'sparta-nec': { ft: [0, 2], ht: [0, 1] },
 }
+// The same run, as if the 09:30 run's 5+ had Man Utd's handicap where this run has Leeds: kept on the slip, struck.
+function kuponDropped() {
+  type Leg = { match: string; key: string; kickoff_istanbul: string }
+  type K = { day: string; target: number; legs: Leg[]; dropped?: { leg: Leg; at: string }[] }
+  const data = JSON.parse(readFileSync(FILES.kupon, 'utf8')) as { kupons: K[] }
+  const today = data.kupons.filter((k) => k.day === '2026-12-05')
+  const leg = today.find((k) => k.target === 12)!.legs.find((l) => l.match === 'man-utd-coventry')!
+  today.find((k) => k.target === 5)!.dropped = [{ leg, at: '2026-12-05T06:30:00Z' }]
+  return data
+}
 function kuponPlayed() {
   const data = JSON.parse(readFileSync(FILES.kupon, 'utf8')) as { matches: { id: string; result?: unknown }[] }
   for (const m of data.matches) if (KUPON_RESULTS[m.id]) m.result = KUPON_RESULTS[m.id]
@@ -46,6 +56,7 @@ const NOW = {
   played: '2026-12-05T06:00:00Z',
   kupon: '2026-12-05T12:20:00Z',
   kuponPlayed: '2026-12-05T20:10:00Z',
+  kuponDropped: '2026-12-05T12:20:00Z',
 }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
@@ -130,6 +141,8 @@ for (const spec of pages) {
         ? route.fulfill({ status: 503, json: { error: 'data token not configured' } })
         : data === 'kuponPlayed'
           ? route.fulfill({ json: kuponPlayed() })
+          : data === 'kuponDropped'
+            ? route.fulfill({ json: kuponDropped() })
           : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
     )
     await page.clock.setFixedTime(new Date(NOW[data === 'down' ? 'sample' : data]))
