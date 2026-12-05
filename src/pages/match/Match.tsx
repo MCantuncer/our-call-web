@@ -8,7 +8,7 @@ import { KindGlyph } from '../../components/KindGlyph'
 import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
 import { betWords } from '../../lib/betWords'
-import { BET_GROUPS, backs, boldestFirst, lineAt, regionOf, type Bet, type BetGroup, type MatchCall } from '../../lib/bets'
+import { BET_GROUPS, backs, isSolid, lineAt, regionOf, type Bet, type BetGroup, type MatchCall } from '../../lib/bets'
 import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { recordPlaceOf } from '../../lib/record'
@@ -59,7 +59,9 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
   const [allScores, setAllScores] = useState(false)
   const { match } = view
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
-  const best = bets.filter((b) => b.isCall).sort(boldestFirst)[0]
+  // a frozen match keeps the call it showed at kickoff, even one an older rule picked
+  const solid = (b: Bet) => isSolid(b) || b.key === view.answer.call?.key
+  const best = bets.filter(solid).sort((a, b) => b.ours - a.ours)[0]
   const nearest = [...bets].filter((b) => b.times !== null).sort((a, b) => lineAt(b) - lineAt(a))[0]
   const rows = group === 'score' && !allScores ? [...bets].sort((a, b) => b.ours - a.ours).slice(0, TOP_SCORES) : bets
   const id = `mt-group-${group}`
@@ -96,7 +98,7 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
       {open ? (
         <ul className="mt-bets" id={id}>
           {rows.map((b) => (
-            <li key={b.key} className={b.isCall ? 'mt-bet mt-grid mt-bet-call' : 'mt-bet mt-grid'}>
+            <li key={b.key} className={solid(b) ? 'mt-bet mt-grid mt-bet-call' : 'mt-bet mt-grid'}>
               <BetGlyph kind={b.kind} grid={grid} size={26} />
               <span className="mt-bet-name">
                 <span className="mt-bet-words">
@@ -108,7 +110,7 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
                   </small>
                 ) : null}
               </span>
-              <UsualLine at={lineAt(b)} isCall={b.isCall} />
+              <UsualLine at={lineAt(b)} isCall={solid(b)} />
               <span className="mt-fig mt-fig-row">
                 <span className="mt-odds num">{b.odds.toFixed(2)}</span>
                 <span className="mt-ours num">

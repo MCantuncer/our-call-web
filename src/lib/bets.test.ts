@@ -251,14 +251,27 @@ describe('callOf', () => {
     expect(nearest?.key).toBe('result-1')
   })
 
-  it('picks the boldest call: the most times its usual rate, not the most points', () => {
+  it('picks our surest held bold belief from 60% up to 75%, not the boldest one', () => {
     const m = quietMatch()
-    m.ours.ft = [0.75, 0.14, 0.11]
-    m.usual!.ft = [0.43, 0.26, 0.31] // +32 points, 1.74 times
-    m.ours.htft['1/1'] = 0.48
-    m.usual!.htft['1/1'] = 0.26 // +22 points, 1.85 times
+    m.ours.ft = [0.62, 0.2, 0.18]
+    m.usual!.ft = [0.43, 0.26, 0.31] // 62%, 1.44 times
+    m.ours.htft['1/1'] = 0.5
+    m.usual!.htft['1/1'] = 0.26 // 1.92 times: bolder, but only 50%
+    expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('result-0')
+    m.ours.htft['1/1'] = 0.65
+    m.usual!.htft['1/1'] = 0.36 // 1.8 times, and now surer than the home win
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('htft-1/1')
-    m.ours.htft['1/1'] = 0.44 // 1.69 times
+  })
+
+  it('makes no Solid call under 60% or at 75% and above, whatever iddaa pays', () => {
+    const m = quietMatch()
+    m.usual!.ft = [0.43, 0.26, 0.31]
+    m.ours.ft = [0.59, 0.2, 0.21] // held bold, 1.37 times, but under 60%
+    expect(callOf(betsOf(m, noRecord, bolds)).call).toBeNull()
+    m.ours.ft = [0.75, 0.13, 0.12] // held bold, 1.74 times, but 75%
+    expect(callOf(betsOf(m, noRecord, bolds)).call).toBeNull()
+    m.ours.ft = [0.74, 0.13, 0.13]
+    m.odds.ft = [1.15, 7, 12] // iddaa's price is shorter than our chance: still the call
     expect(callOf(betsOf(m, noRecord, bolds)).call?.key).toBe('result-0')
   })
 
@@ -319,18 +332,18 @@ describe('why not', () => {
     expect(callOf(betsOf(common, noRecord, bolds, whyNots)).whyNot).toBeNull()
   })
 
-  it('comes first, and the call is the boldest one it backs, so the two never contradict', () => {
+  it('comes first, and the call is the surest Solid it backs, so the two never contradict', () => {
     const m = awayLate()
     m.usual!.ft[2] = 0.32
-    m.ours.ft[2] = 0.55 // the visitor to win, 1.7 times usual
+    m.ours.ft[2] = 0.62 // the visitor to win, 1.9 times usual
     m.odds.ft = [3, 3.5, 2.6]
-    m.ours.htft['2/2'] = 0.3 // visitor ahead at half time and at the end, 3 times usual: bolder
+    m.ours.htft['2/2'] = 0.7 // visitor ahead at half time and at the end: surer still
     m.odds.htft = { ...m.odds.htft, '2/2': 3.5 }
     const withTwoTwo = boldLookup([...boldRows, { bet: 'htft-2/2', times: '2+', matches: 900, usual: 12, said: 30, happened: 31 }])
     const answer = callOf(betsOf(m, noRecord, withTwoTwo, whyNots))
     expect(answer.whyNot?.key).toBe('htft-0/2')
     expect(answer.call?.key).toBe('result-2') // 2/2 can't land with 0/2; the visitor's win always does
-    expect(callOf(betsOf(m, noRecord, withTwoTwo)).call?.key).toBe('htft-2/2') // no "why not": the boldest as before
+    expect(callOf(betsOf(m, noRecord, withTwoTwo)).call?.key).toBe('htft-2/2') // no "why not": the surest as before
   })
 
   it('backs up a wider bet only when every way it lands lands the wider one too', () => {
@@ -366,8 +379,8 @@ describe('both teams score, team goals and handicaps', () => {
 
   it('can be a Solid call but never a "why not"', () => {
     const m = sideMatch()
-    m.ours.home_goals!['2.5'] = 0.36 // 2.1 times usual
-    m.ours.handicap!['+2'] = [0.75, 0.16, 0.09] // draw 0.16 against 0.08 usual: rare and twice usual
+    m.ours.home_goals!['2.5'] = 0.62 // 3.6 times usual
+    m.ours.handicap!['+2'] = [0.75, 0.2, 0.05] // draw 0.2 against 0.08 usual: rare and 2.5 times usual
     const bolds = boldLookup([{ bet: 'homeGoals-o2.5', times: '2+', matches: 1200, usual: 17, said: 36, happened: 38 }])
     const whyNots = whyNotLookup([
       { bet: 'handicap+2-0', times: '2+', matches: 900, usual: 8, said: 16, happened: 17, older_matches: 1500, older_said: 16, older_happened: 17 },

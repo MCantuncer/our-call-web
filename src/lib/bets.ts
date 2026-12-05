@@ -24,6 +24,14 @@ import {
  */
 export const BOLD_TIMES = 1.3
 export const BOLD_FLOOR = 0.25
+/**
+ * The Solid shown on a match: of its held bold beliefs we give SOLID_FLOOR to SOLID_CAP, the one we are surest of.
+ * Fewer calls that fail less (Can 2026-12-05: "not predict all, but not failing on the predicted ones"): blind 2021-26
+ * about 1,100 a season, said 68% happened 71%, every blind and older season (was the boldest: about 2,000 at 40%).
+ * Our chance only: iddaa's price never makes or breaks a call. Above the cap a belief is near-certain and says little.
+ */
+export const SOLID_FLOOR = 0.6
+export const SOLID_CAP = 0.75
 /** A record band with fewer matches than this is too early to judge by. */
 export const RECORD_MIN_MATCHES = 200
 /**
@@ -141,11 +149,11 @@ export interface WhyNotBand extends BoldBand {
 }
 
 export interface MatchCall {
-  /** The boldest call (the most times its usual rate), or null for "No call". */
+  /** The surest Solid (SOLID_FLOOR to SOLID_CAP), or null for "No call". */
   call: Bet | null
   /** With "No call": the bold belief iddaa's price was too short for, else our likeliest result. */
   nearest: Bet | null
-  /** No call only because iddaa believes our boldest belief more than we do: the price is too short. */
+  /** Only on matches frozen before 2026-12-05: no call because iddaa believed our boldest belief more than we did. */
   short: boolean
   /** The boldest "why not": a more specific belief, likely enough and honest in both records. */
   whyNot: Bet | null
@@ -489,10 +497,13 @@ export function backsUp(narrow: Bet, wide: Bet): boolean {
 }
 
 /**
- * The match's answer. The "why not" comes first, and the call is then the boldest one it backs, so the two tell one
- * story (Spurs v Arsenal: the visitor to win, and why not 0/2). Without a "why not", the boldest call; else
- * "No call" with our likeliest result.
+ * The match's answer. The "why not" comes first, and the call is then the surest Solid it backs, so the two tell one
+ * story (Spurs v Arsenal: the visitor to win, and why not 0/2). Without a "why not", the surest Solid (SOLID_FLOOR to
+ * SOLID_CAP); else "No call" with our likeliest result.
  */
+/** A held bold belief we give SOLID_FLOOR up to SOLID_CAP: one a match can show as its Solid. */
+export const isSolid = (bet: Bet) => bet.isCall && bet.ours >= SOLID_FLOOR - EPS && bet.ours < SOLID_CAP - EPS
+
 export function callOf(bets: readonly Bet[]): MatchCall {
   let whyNot: Bet | null = null
   for (const bet of bets) if (bet.isWhyNot && (!whyNot || boldestFirst(bet, whyNot) < 0)) whyNot = bet
@@ -500,7 +511,8 @@ export function callOf(bets: readonly Bet[]): MatchCall {
   let call: Bet | null = null
   let likeliest: Bet | null = null
   for (const bet of bets) {
-    if (bet.isCall && fits(bet) && (!call || boldestFirst(bet, call) < 0)) call = bet
+    if (isSolid(bet) && fits(bet) && (!call || bet.ours > call.ours + EPS || (Math.abs(bet.ours - call.ours) <= EPS && boldestFirst(bet, call) < 0)))
+      call = bet
     if (bet.kind.group === 'result' && (!likeliest || bet.ours > likeliest.ours)) likeliest = bet
   }
   // `short` stays false now; matches frozen before 2026-12-05 keep their stamped "price too short".
