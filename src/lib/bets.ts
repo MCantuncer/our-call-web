@@ -25,13 +25,15 @@ import {
 export const BOLD_TIMES = 1.3
 export const BOLD_FLOOR = 0.25
 /**
- * The Solid shown on a match: of its held bold beliefs we give SOLID_FLOOR to SOLID_CAP, the one we are surest of.
- * Fewer calls that fail less (Can 2026-12-05: "not predict all, but not failing on the predicted ones"): blind 2021-26
- * about 1,100 a season, said 68% happened 71%, every blind and older season (was the boldest: about 2,000 at 40%).
- * Our chance only: iddaa's price never makes or breaks a call. Above the cap a belief is near-certain and says little.
+ * The Solid shown on a match: of its held bold beliefs we give SOLID_FLOOR to SOLID_CAP and iddaa prices at least
+ * SOLID_MIN_ODDS, the one we are surest of. Nothing under 1.22 (Can 2026-12-05: "a 10-year-old would pick those"); the
+ * bold record is built on bets priced 1.22+ too, so a kind is held only if it held at those prices. Blind 2021-26:
+ * about 1,220 a season, said 59% happened 62%, every blind season and 5 of 7 older (without the floor: 1,110 at 71%,
+ * half of them under 1.22). Above the cap a belief is near-certain and says little.
  */
-export const SOLID_FLOOR = 0.6
+export const SOLID_FLOOR = 0.5
 export const SOLID_CAP = 0.75
+export const SOLID_MIN_ODDS = 1.22
 /** A record band with fewer matches than this is too early to judge by. */
 export const RECORD_MIN_MATCHES = 200
 /**
@@ -502,8 +504,9 @@ export function backsUp(narrow: Bet, wide: Bet): boolean {
  * story (Spurs v Arsenal: the visitor to win, and why not 0/2). Without a "why not", the surest Solid (SOLID_FLOOR to
  * SOLID_CAP); else "No call" with our likeliest result.
  */
-/** A held bold belief we give SOLID_FLOOR up to SOLID_CAP: one a match can show as its Solid. */
-export const isSolid = (bet: Bet) => bet.isCall && bet.ours >= SOLID_FLOOR - EPS && bet.ours < SOLID_CAP - EPS
+/** A held bold belief we give SOLID_FLOOR up to SOLID_CAP, priced SOLID_MIN_ODDS or more: one a match can show as its Solid. */
+export const isSolid = (bet: Bet) =>
+  bet.isCall && bet.ours >= SOLID_FLOOR - EPS && bet.ours < SOLID_CAP - EPS && bet.odds >= SOLID_MIN_ODDS - EPS
 
 export function callOf(bets: readonly Bet[]): MatchCall {
   let whyNot: Bet | null = null
