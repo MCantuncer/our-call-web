@@ -18,8 +18,44 @@ import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Matchday.css'
 import { KuponSlips, KuponStubs } from './Kupon'
+import type { Kupon, KuponLeg } from '../../lib/kupons'
 
 const pct = (x: number) => Math.round(x * 100)
+
+/** A Kupon leg as the board shows it: its bet, and every target whose slip holds it. */
+interface BoardLeg {
+  leg: KuponLeg
+  targets: number[]
+}
+
+/** The day's Kupon legs by match: one entry per bet, so a leg on both slips carries both figures. */
+function legsByMatch(kupons: readonly Kupon[]): Map<string, BoardLeg[]> {
+  const by = new Map<string, BoardLeg[]>()
+  for (const k of [...kupons].sort((a, b) => a.target - b.target))
+    for (const leg of k.legs) {
+      const list = by.get(leg.match) ?? []
+      const same = list.find((x) => x.leg.key === leg.key)
+      if (same) same.targets.push(k.target)
+      else list.push({ leg, targets: [k.target] })
+      by.set(leg.match, list)
+    }
+  return by
+}
+
+/** The gold 5+ / 12+ after a bet a Kupon holds. */
+function Figs({ targets }: { targets: readonly number[] }) {
+  return (
+    <>
+      {targets.map((t) => (
+        <span key={t} className="kp-fig num" aria-hidden="true">
+          {t}+
+        </span>
+      ))}
+    </>
+  )
+}
+
+const inKupon = (targets: readonly number[] | undefined) => (targets?.length ? `, in Kupon ${targets.map((t) => `${t}+`).join(' and ')}` : '')
 
 /** Which kinds of call to show: none picked shows every match. */
 export interface Kinds {
@@ -150,8 +186,11 @@ function Row({
   onPoint,
   onLeave,
   onOpen,
+  legs = [],
 }: {
   view: MatchView
+  /** This match's Kupon legs, if any. */
+  legs?: readonly BoardLeg[]
   penOk: boolean
   settled: boolean
   kinds: Kinds
@@ -183,16 +222,22 @@ function Row({
     `${kind}: ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%${bet.usual !== null ? `, usually ${pct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
 
   // One call: its name, then iddaa and ours in fixed slots, so the figures stand in columns down the board.
+  // A Kupon leg on a shown call gets its figure on that call; any other leg gets a line of its own (legLine).
+  const onLine = (bet: Bet) => legs.find((l) => l.leg.key === bet.key)?.targets
   const callLine = (bet: Bet, kind: 'solid' | 'why', out?: 'landed' | 'missed') => (
     <span
       className={`${kind === 'why' ? 'md-call md-call-air' : 'md-call md-call-solid'}${out ? ` md-call-${out}` : ''}`}
-      aria-label={kind === 'why' ? said(bet, call ? 'Why not, the sharper version' : 'Why not', out) : said(bet, 'Solid', out)}
+      aria-label={
+        (kind === 'why' ? said(bet, call ? 'Why not, the sharper version' : 'Why not', out) : said(bet, 'Solid', out)) +
+        inKupon(onLine(bet))
+      }
     >
       <span className="md-bet">
         <BetGlyph kind={bet.kind} grid={grid} size={kind === 'why' ? 20 : 24} />
         <span className="md-bet-name">
           <BetName kind={bet.kind} match={match} />
         </span>
+        <Figs targets={onLine(bet) ?? []} />
       </span>
       {kind === 'why' ? <span className="md-kind">Why not</span> : null}
       <span className="md-odds num">{bet.odds.toFixed(2)}</span>
@@ -209,6 +254,28 @@ function Row({
   )
 
   const solid = Boolean(call && showSolid)
+  const shownKeys = [solid ? call?.key : undefined, whyNot?.key]
+  const ownLines = legs.filter((l) => !shownKeys.includes(l.leg.key))
+  const legLine = ({ leg, targets }: BoardLeg) => (
+    <span
+      key={leg.key}
+      className="md-call md-call-kp"
+      aria-label={`Kupon leg: ${betWords(leg.kind, match, codes)}, ours ${pct(leg.ours)}%, ${leg.odds.toFixed(2)}${inKupon(targets)}`}
+    >
+      <span className="md-bet">
+        <BetGlyph kind={leg.kind} grid={grid} size={20} />
+        <span className="md-bet-name">
+          <BetName kind={leg.kind} match={match} />
+        </span>
+        <Figs targets={targets} />
+      </span>
+      <span className="md-odds num">{leg.odds.toFixed(2)}</span>
+      <span className="md-ours num">
+        {pct(leg.ours)}
+        <span className="md-pc">%</span>
+      </span>
+    </span>
+  )
   // No Solid: the Solid's place says why, quietly. Price too short says no call on its own.
   const quiet = solid ? null : answer.short && showSolid ? 'price too short' : whyNot ? null : 'No call'
 
@@ -224,6 +291,7 @@ function Row({
   if (whyNot && !call && !answer.short) classes.push('md-row-bare')
   if (selected) classes.push('md-row-sel')
   if (ko) classes.push('md-row-first')
+  if (ownLines.length) classes.push('md-row-kp')
 
   return (
     <li
@@ -278,6 +346,7 @@ function Row({
       </UsualLine>
       {solid && call ? callLine(call, 'solid', outcome) : null}
       {whyNot ? callLine(whyNot, 'why', whyOutcome) : null}
+      {ownLines.map(legLine)}
     </li>
   )
 }
@@ -483,6 +552,7 @@ export function Matchday({
   const solids = count(day.matches, 'call')
   // Older files and the sample have no Kupons at all: nothing is drawn, not an empty slip.
   const kupons = settled || !data.kupons ? null : data.kupons.filter((k) => k.day === day.date)
+  const boardLegs = legsByMatch(kupons ?? [])
   const kuponProps = kupons && { kupons, views, now, day: day.date, record: data.kupon_record_2014_26, timeZone }
   const whyNots = count(day.matches, 'whyNot')
 
@@ -641,6 +711,7 @@ export function Matchday({
                       onPoint={onPoint}
                       onLeave={onLeave}
                       onOpen={onOpen}
+                      legs={boardLegs.get(m.id)}
                     />
                   ) : null
                 }),

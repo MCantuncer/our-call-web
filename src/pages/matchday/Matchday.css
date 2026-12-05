@@ -1728,3 +1728,70 @@
   }
 }
 
+
+/* ---------- Kupon legs on the board ----------
+   A shown call that a Kupon holds gets the gold 5+ / 12+ after its name. A leg that is another bet gets a line of
+   its own (its bet, price, our chance), so the figure never sits on a bet the Kupon doesn't hold. */
+.md-row-kp > .usual-line {
+  grid-row: 1 / 5;
+}
+
+.md-call-kp {
+  grid-row: 4;
+  font-size: var(--wf);
+}
+
+.md-call-kp .md-bet {
+  font-weight: 650;
+}
+
+.md-call-kp .bet-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.md-bet .kp-fig {
+  margin-left: 2px;
+}
+
+.md-bet .kp-fig + .kp-fig {
+  margin-left: 0;
+}
+
+@media (min-width: 900px) {
+  /* The leg line: a second row of the Solid's three cells, a size down. */
+  .md-call-kp {
+    grid-column: sb / wb;
+    grid-row: 2;
+    margin: 2px 0 10px;
+  }
+
+  .md-call-kp .md-bet {
+    padding-left: 18px;
+  }
+
+  .md-call-kp .md-odds {
+    padding-left: 28px;
+  }
+
+  .md-row-kp > .usual-line,
+  .md-row-kp > .md-ko-cell,
+  .md-row-kp .md-pair {
+    grid-row: 1 / 3;
+  }
+
+  .md-row-kp.md-row-solid::before,
+  .md-row-kp.md-row-air::before {
+    grid-row: 1 / 3;
+  }
+
+  .md-row-kp > .md-call-solid,
+  .md-row-kp .md-quiet {
+    margin-top: 10px;
+  }
+
+  .md-row-kp > .md-call-air {
+    margin-top: 10px;
+    align-self: start;
+  }
+}
