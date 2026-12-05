@@ -20,5 +20,8 @@
   {"name": "whynot-monza", "path": "/#match/monza-como", "data": "whynot"},
   {"name": "side-bets-schalke", "path": "/#match/schalke-dortmund", "data": "whynot"},
   {"name": "why-villarreal", "path": "/#match/villarreal-real-sociedad", "data": "whynot"},
+  {"name": "played-friday", "path": "/#matchday/2026-12-04", "data": "played"},
+  {"name": "played-results", "path": "/#results/2026-12-04", "data": "played"},
+  {"name": "played-galatasaray", "path": "/#match/galatasaray-rizespor", "data": "played"},
   {"name": "lines-unavailable", "path": "/#matchday", "data": "down"}
 ]
