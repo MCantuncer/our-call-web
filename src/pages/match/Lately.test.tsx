@@ -15,89 +15,85 @@ const show = (m: Match) => {
   render(<Lately match={m} />)
   return screen.getByRole('region', { name: 'Lately' })
 }
+/** Each line as it shows: date, home, score, away. */
+const lines = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole('listitem')
+    .map((li) => [...li.querySelectorAll('.lt-dt, .lt-h, .lt-sc, .lt-a')].map((e) => e.textContent).join(' '))
 
 describe('Lately', () => {
-  it("reads each side's last 5 and their meetings, oldest first, one sentence a match", () => {
+  it('switches between the two clubs, named, and their head to head', () => {
     const lt = show(match('Spurs'))
-    const spurs = within(lt).getByRole('list', { name: 'Spurs, last 5 league games, oldest first' })
-    const rows = within(spurs).getAllByRole('listitem')
-    expect(rows).toHaveLength(5)
-    expect(rows[0]).toHaveTextContent('Won 2–0 at home to Palace, 31 October.')
-    expect(rows[1]).toHaveTextContent('Lost 0–1 away at Leeds, 7 November.')
-    expect(rows[4]).toHaveTextContent('Drew 1–1 at home to Fulham, 3 December, the latest.')
-    expect(within(lt).getByRole('list', { name: 'Arsenal, last 5 league games, oldest first' })).toBeInTheDocument()
-    expect(within(lt).getByRole('list', { name: 'Spurs and Arsenal, last 5 meetings, oldest first' })).toBeInTheDocument()
+    const tabs = within(lt).getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual(['Spurs', 'H2H', 'Arsenal'])
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(tabs[1].querySelectorAll('.crest')).toHaveLength(2)
+    fireEvent.click(tabs[2])
+    expect(within(lt).getByRole('tabpanel')).toHaveAccessibleName('Arsenal, last 5')
+    expect(within(lt).getByRole('list', { name: 'Arsenal, last 5 league games, newest first' })).toBeInTheDocument()
   })
 
-  it('tells the meetings from nobody’s side: who won, where, winner’s goals first', () => {
+  it('lists five matches top to bottom, newest first, each as it was played', () => {
     const lt = show(match('Spurs'))
-    const met = within(within(lt).getByRole('list', { name: /last 5 meetings/ })).getAllByRole('listitem')
-    // Arsenal won all five: never a "Lost" for Spurs, never a result colour
-    for (const li of met) {
+    const list = within(lt).getByRole('list', { name: 'Spurs, last 5 league games, newest first' })
+    expect(lines(list)).toEqual([
+      '3 Dec Spurs 1–1 Fulham',
+      '29 Nov Sunderland 0–2 Spurs',
+      '21 Nov Spurs 2–0 Ipswich',
+      '7 Nov Leeds 1–0 Spurs',
+      '31 Oct Spurs 2–0 Palace',
+    ])
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('Drew 1–1 at home to Fulham, 3 December, the latest.')
+    expect(rows[3]).toHaveTextContent('Lost 0–1 away at Leeds, 7 November.')
+    expect(rows[3].querySelector('.lt-h')).toHaveClass('lt-win')
+  })
+
+  it('tells the meetings from nobody’s side: as played, the winner in ink, no result colour', () => {
+    const lt = show(match('Spurs'))
+    fireEvent.click(within(lt).getByRole('tab', { name: /head to head/ }))
+    const list = within(lt).getByRole('list', { name: 'Spurs and Arsenal, last 5 meetings, newest first' })
+    expect(lines(list)[0]).toBe('Feb2026 Spurs 1–4 Arsenal')
+    for (const li of within(list).getAllByRole('listitem')) {
       expect(li).toHaveTextContent(/^Arsenal won \d–\d (at home|away at Spurs), \d+ \w+ 20\d\d/)
       expect(li).not.toHaveClass('L')
     }
-    expect(met[4]).toHaveTextContent('Arsenal won 4–1 away at Spurs, 22 February 2026, the latest meeting.')
-  })
-
-  it('prints every score as it was played, with the visitor on the right', () => {
-    const lt = show(match('Spurs'))
-    const scores = (name: RegExp) =>
-      within(within(lt).getByRole('list', { name })).getAllByRole('listitem').map((li) => li.querySelector('.lt-f')!.textContent)
-    // Spurs at Leeds lost 0-1: Leeds hosted, so LEE 1–0 with Leeds on the left
-    expect(scores(/^Spurs, last 5/)).toEqual(['2–0CRY', 'LEE1–0', '2–0IPS', 'SUN0–2', '1–1FUL'])
-    // Arsenal won 4-1 at Spurs: Spurs' 1 on the left, Arsenal's crest on the right
-    const met = within(lt).getByRole('list', { name: /last 5 meetings/ })
-    const last = within(met).getAllByRole('listitem')[4].querySelector('.lt-f')!
-    expect(last.textContent).toBe('1–4')
-    expect(last.lastElementChild?.previousElementSibling).toHaveClass('crest')
-    expect(last.querySelector('.lt-hv')).toHaveTextContent('4')
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Arsenal won 4–1 away at Spurs, 22 February 2026, the latest meeting.')
   })
 
   it('draws the thread from the result: taut for a win, a loop for a draw, a snap for a defeat, a knot on the newest', () => {
     const lt = show(match('Spurs'))
-    const cells = within(lt).getByRole('list', { name: /^Spurs, last 5/ }).querySelectorAll('.lt-m')
-    expect([...cells].map((c) => c.classList[1])).toEqual(['W', 'L', 'W', 'W', 'D'])
-    expect(cells[0].querySelector('.lt-tt')).not.toBeNull()
-    expect(cells[1].querySelectorAll('.lt-ln')).toHaveLength(2)
-    expect(cells[1].querySelectorAll('.lt-fr')).toHaveLength(2)
-    expect(cells[4].querySelector('.lt-lp')).not.toBeNull()
-    expect(cells[4].querySelector('.lt-kn')).not.toBeNull()
-    expect(cells[3].querySelector('.lt-kn')).toBeNull()
+    const rows = lt.querySelectorAll('.lt-r')
+    expect([...rows].map((r) => r.classList[1])).toEqual(['D', 'W', 'W', 'L', 'W'])
+    expect(rows[1].querySelector('.lt-tt')).not.toBeNull()
+    expect(rows[3].querySelectorAll('.lt-ln')).toHaveLength(2)
+    expect(rows[3].querySelectorAll('.lt-fr')).toHaveLength(2)
+    expect(rows[0].querySelector('.lt-lp')).not.toBeNull()
+    expect(rows[0].querySelector('.lt-kn')).not.toBeNull()
+    expect(rows[1].querySelector('.lt-kn')).toBeNull()
   })
 
-  it('a meeting drawn has no winner and no crest; short meeting rows say how many', () => {
+  it('a meeting drawn has no winner; short head to heads say how many', () => {
     const m = match('Schalke')
     const met = meetingsOf(m)
     expect(met).toHaveLength(2)
     expect(met[1].winner).toBeNull()
     const lt = show(m)
-    expect(lt).toHaveTextContent('last 2 meetings')
-    const draw = within(within(lt).getByRole('list', { name: /last 2 meetings/ })).getAllByRole('listitem')[1]
-    expect(draw.querySelector('.crest')).toBeNull()
+    fireEvent.click(within(lt).getByRole('tab', { name: /head to head/ }))
+    expect(lt).toHaveTextContent('last 2 meetings in five years')
+    const draw = within(within(lt).getByRole('list', { name: /last 2 meetings/ })).getAllByRole('listitem')[0]
     expect(draw).toHaveTextContent(/^Drew 2–2 at Schalke, /)
+    expect(draw.querySelector('.lt-win')).toBeNull()
   })
 
-  it('reads a tapped match in the row label and steps back on the second tap', () => {
+  it('moves along the tabs with the arrow keys, one tab stop', () => {
     const lt = show(match('Spurs'))
-    const row = lt.querySelectorAll('.lt-row')[0] as HTMLElement
-    const leeds = row.querySelectorAll<HTMLLIElement>('.lt-m')[1]
-    leeds.getBoundingClientRect = () => ({ left: 72, width: 72, top: 0, height: 56 }) as DOMRect
-    fireEvent.focus(leeds)
-    expect(row).toHaveClass('reading')
-    expect(row.querySelector('.lt-read')).toHaveTextContent('Lost0–1at Leeds · 7 Nov')
-    expect(leeds).toHaveClass('on')
-    fireEvent.keyDown(leeds, { key: 'Escape' })
-    expect(row).not.toHaveClass('reading')
-  })
-
-  it('keeps one tab stop per row, on the newest', () => {
-    const lt = show(match('Spurs'))
-    for (const ol of lt.querySelectorAll('ol')) {
-      const stops = [...ol.querySelectorAll('li')].map((li) => li.tabIndex)
-      expect(stops.filter((t) => t === 0)).toHaveLength(1)
-      expect(stops.at(-1)).toBe(0)
-    }
+    const tabs = within(lt).getAllByRole('tab')
+    expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1])
+    fireEvent.keyDown(tabs[0], { key: 'ArrowLeft' })
+    expect(within(lt).getAllByRole('tab')[2]).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(within(lt).getAllByRole('tab')[2], { key: 'Home' })
+    expect(within(lt).getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true')
   })
 
   it('stays away without form', () => {
