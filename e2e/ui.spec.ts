@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'down'
 }
 
 // The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
@@ -20,8 +20,15 @@ const FILES = {
   live: new URL('./fixtures/live-matchday.json', import.meta.url),
   // Lines of 4-7 Dec 2026, the first with "why not" calls beside the Solid ones.
   whynot: new URL('./fixtures/whynot-matchday.json', import.meta.url),
+  // Friday 4 Dec 2026 played: each match frozen as it was before kickoff, with its stamped call and both halves.
+  played: new URL('./fixtures/played-matchday.json', import.meta.url),
 }
-const NOW = { sample: '2026-11-28T08:40:00Z', live: '2026-12-04T13:28:00Z', whynot: '2026-12-04T22:56:00Z' }
+const NOW = {
+  sample: '2026-11-28T08:40:00Z',
+  live: '2026-12-04T13:28:00Z',
+  whynot: '2026-12-04T22:56:00Z',
+  played: '2026-12-05T06:00:00Z',
+}
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
 

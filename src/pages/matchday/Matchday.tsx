@@ -68,9 +68,12 @@ function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean;
   const whyNot = kinds.solid && !kinds.why ? null : answer.whyNot
   const lit = call ? backs(call.kind) : whyNot ? backs(whyNot.kind) : null
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
-  const score = settled ? match.result?.ft : undefined
-  const outcome = settled ? outcomeOf(call, match) : undefined
-  const whyOutcome = settled ? outcomeOf(whyNot, match) : undefined
+  // A played match shows its score and whether the call landed on the Matchday too, not only on Results.
+  const over = settled || Boolean(match.result)
+  const score = over ? match.result?.ft : undefined
+  const half = over ? match.result?.ht : undefined
+  const outcome = over ? outcomeOf(call, match) : undefined
+  const whyOutcome = over ? outcomeOf(whyNot, match) : undefined
   const winner = score ? (score[0] > score[1] ? 0 : score[0] < score[1] ? 1 : -1) : -1
 
   const said = (bet: Bet, kind: string, out?: 'landed' | 'missed') =>
@@ -129,7 +132,11 @@ function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean;
       <a
         className="md-open"
         href={matchHref(match.id)}
-        aria-label={score ? `${match.home.short} ${score[0]}, ${match.away.short} ${score[1]}` : `${match.home.short} v ${match.away.short}`}
+        aria-label={
+          score
+            ? `${match.home.short} ${score[0]}, ${match.away.short} ${score[1]}${half ? `, half time ${half[0]}-${half[1]}` : ''}`
+            : `${match.home.short} v ${match.away.short}`
+        }
       />
       <span className="md-crests">
         <Crest club={match.home} lit={lit === 'home'} />
@@ -139,7 +146,12 @@ function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean;
         {[match.home, match.away].map((club, i) => (
           <span key={i} className={score && winner !== -1 && winner !== i ? 'md-name md-name-lost' : 'md-name'}>
             <span className="md-name-text">{club.short}</span>
-            {score ? <span className="md-score num">{score[i]}</span> : null}
+            {score ? (
+              <span className="md-score num">
+                {half ? <span className="md-ht">{half[i]}</span> : null}
+                {score[i]}
+              </span>
+            ) : null}
           </span>
         ))}
       </span>
