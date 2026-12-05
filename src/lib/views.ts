@@ -58,8 +58,19 @@ export function stampCalls(data: MatchdayData): number {
   const whyNots = whyNotLookup(data.why_not_record_2014_26)
   let stamped = 0
   for (const match of data.matches) {
+    const then = match.judged_with
+    delete match.judged_with
     if (match.call) continue
-    match.call = stampOf(callOf(betsOf(match, lookup, bolds, whyNots)), data.generated_at ?? data.lines_as_of)
+    // A match frozen before stamps existed is judged with the records the site had before its kickoff.
+    const bets = then
+      ? betsOf(
+          match,
+          recordLookup(then.record_said_vs_happened_2021_26 ?? []),
+          boldLookup(then.bold_record_2021_26 ?? undefined),
+          whyNotLookup(then.why_not_record_2014_26 ?? undefined),
+        )
+      : betsOf(match, lookup, bolds, whyNots)
+    match.call = stampOf(callOf(bets), data.generated_at ?? data.lines_as_of)
     stamped++
   }
   return stamped
