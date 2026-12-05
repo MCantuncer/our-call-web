@@ -377,17 +377,26 @@ describe('both teams score, team goals and handicaps', () => {
     expect(hcp.iddaa).toBeCloseTo(1 / 5 / (1 / 1.4 + 1 / 5 + 1 / 6))
   })
 
-  it('can be a Solid call but never a "why not"', () => {
+  it('team goals and both teams score can be a Solid call but never a "why not"', () => {
     const m = sideMatch()
     m.ours.home_goals!['2.5'] = 0.62 // 3.6 times usual
-    m.ours.handicap!['+2'] = [0.75, 0.2, 0.05] // draw 0.2 against 0.08 usual: rare and 2.5 times usual
+    m.ours.away_goals!['2.5'] = 0.22 // 2.2 times usual: rare, but team goals never make a why not
     const bolds = boldLookup([{ bet: 'homeGoals-o2.5', times: '2+', matches: 1200, usual: 17, said: 36, happened: 38 }])
     const whyNots = whyNotLookup([
-      { bet: 'handicap+2-0', times: '2+', matches: 900, usual: 8, said: 16, happened: 17, older_matches: 1500, older_said: 16, older_happened: 17 },
+      { bet: 'awayGoals-o2.5', times: '2+', matches: 900, usual: 10, said: 22, happened: 23, older_matches: 1500, older_said: 22, older_happened: 23 },
     ])
     const answer = callOf(betsOf(m, noRecord, bolds, whyNots))
     expect(answer.call?.key).toBe('homeGoals-o2.5')
     expect(answer.whyNot).toBeNull()
+  })
+
+  it('takes a winning margin as a "why not": the visitor by exactly two', () => {
+    const m = sideMatch()
+    m.ours.handicap!['+2'] = [0.75, 0.2, 0.05] // the home side starts two up and draws: the visitor wins by exactly 2
+    const whyNots = whyNotLookup([
+      { bet: 'handicap+2-0', times: '2+', matches: 746, usual: 8.7, said: 20.4, happened: 21.8, older_matches: 815, older_said: 20.5, older_happened: 23.1 },
+    ])
+    expect(callOf(betsOf(m, noRecord, bolds, whyNots)).whyNot?.key).toBe('handicap+2-0')
   })
 
   it('settles on the full-time score', () => {
