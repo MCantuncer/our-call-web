@@ -11,6 +11,8 @@ import {
   kuponOf,
   kuponRecord,
   kuponState,
+  kuponView,
+  legState,
   kuponsFor,
   stampKupons,
   type Kupon,
@@ -146,5 +148,35 @@ describe('where a Kupon stands', () => {
     expect(five).toMatchObject({ target: 5, settled: 2, landed: 1, happened: 50 })
     expect(five.said).toBeCloseTo(20, 6)
     expect(twelve.settled).toBe(0)
+  })
+})
+
+describe('the slip as drawn', () => {
+  const ko = Date.parse('2026-12-06T15:00:00Z')
+  const a = leg(0.6, 1.8)
+  const b = leg(0.5, 2.1, { kickoff_istanbul: '20:00', kickoff_utc: '2026-12-06T17:00:00Z' })
+  const k = kuponOf('2026-12-06', 5, [a, b], '2026-12-06T09:00:00Z')
+
+  it('waits, goes live at the first kickoff, and locks then', () => {
+    expect(kuponView(k, ko - 1).state).toBe('waiting')
+    expect(kuponView(k, ko - 1).locks).toBe(ko)
+    const v = kuponView(k, ko + 1)
+    expect(v.state).toBe('live')
+    expect(v.legs.map((l) => l.state)).toEqual(['live', 'wait'])
+  })
+
+  it("reads a leg's result from its match when the leg has none yet", () => {
+    expect(legState(a, ko + 1, { ft: [2, 0], ht: [1, 0] })).toBe('in')
+    expect(legState(a, ko + 1, { ft: [0, 0], ht: [0, 0] })).toBe('out')
+    expect(legState({ ...a, result: { ft: [0, 1], ht: [0, 0] } }, ko + 1, { ft: [2, 0], ht: [1, 0] })).toBe('out')
+  })
+
+  it('tears at the first leg out, and lands only when every leg is in', () => {
+    const lost = kuponView(k, ko + 3 * 3600e3, (m) => (m === b.match ? { ft: [0, 1], ht: [0, 0] } : undefined))
+    expect(lost.state).toBe('lost')
+    expect(lost.lostAt).toBe(1)
+    const won = kuponView(k, ko + 4 * 3600e3, () => ({ ft: [1, 0], ht: [0, 0] }))
+    expect(won.state).toBe('landed')
+    expect(won.lostAt).toBe(-1)
   })
 })

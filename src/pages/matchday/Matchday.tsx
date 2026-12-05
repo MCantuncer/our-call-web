@@ -17,6 +17,7 @@ import type { MatchCall } from '../../lib/bets'
 import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Matchday.css'
+import { KuponSlips, KuponStubs } from './Kupon'
 
 const pct = (x: number) => Math.round(x * 100)
 
@@ -282,7 +283,7 @@ function Row({
 }
 
 /** The pointed match, beside the board on wide screens: its lantern, each call at full size, and the way in. */
-function Pane({ view, settled, timeZone }: { view: MatchView; settled: boolean; timeZone?: string }) {
+function Pane({ view, settled, timeZone, top }: { view: MatchView; settled: boolean; timeZone?: string; top?: ReactNode }) {
   const { match, answer } = view
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
   const call = answer.call
@@ -331,6 +332,7 @@ function Pane({ view, settled, timeZone }: { view: MatchView; settled: boolean; 
   )
   return (
     <aside className="md-pane" aria-label={`${match.home.short} v ${match.away.short}`}>
+      {top}
       <div className="md-pane-in" key={match.id}>
         <div className="md-pane-top">
           <div className="md-pane-who">
@@ -479,6 +481,9 @@ export function Matchday({
   const today = dateOf(now, timeZone)
   const count = (matches: typeof day.matches, kind: 'call' | 'whyNot') => matches.filter((m) => views.get(m.id)?.answer[kind]).length
   const solids = count(day.matches, 'call')
+  // Older files and the sample have no Kupons at all: nothing is drawn, not an empty slip.
+  const kupons = settled || !data.kupons ? null : data.kupons.filter((k) => k.day === day.date)
+  const kuponProps = kupons && { kupons, views, now, day: day.date, record: data.kupon_record_2014_26, timeZone }
   const whyNots = count(day.matches, 'whyNot')
 
   // After kickoff the pen rings one mark: the best-priced call of the day that landed.
@@ -580,6 +585,12 @@ export function Matchday({
         })}
       </div>
 
+      {kuponProps ? (
+        <div className="kp-phone">
+          <KuponStubs {...kuponProps} />
+        </div>
+      ) : null}
+
       <div className="md-leagues" role="group" aria-label="Leagues">
         <button type="button" className="md-plate" aria-pressed={kinds.solid} onClick={() => pickKinds({ ...kinds, solid: !kinds.solid })}>
           <KindGlyph kind="solid" />
@@ -655,7 +666,9 @@ export function Matchday({
         </p>
       )}
       </div>
-      {pickedView && shown.length ? <Pane view={pickedView} settled={settled} timeZone={timeZone} /> : null}
+      {pickedView && shown.length ? (
+        <Pane view={pickedView} settled={settled} timeZone={timeZone} top={kuponProps ? <KuponSlips {...kuponProps} /> : null} />
+      ) : null}
     </div>
   )
 }
