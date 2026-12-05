@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react'
+import { ArrowRight } from '@phosphor-icons/react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
 import { KindGlyph } from '../../components/KindGlyph'
+import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
 import { betWords } from '../../lib/betWords'
-import { backs, landed, lineAt, type Bet } from '../../lib/bets'
+import { backs, landed, lineAt, regionOf, type Bet } from '../../lib/bets'
 import type { Match, MatchdayData } from '../../lib/football'
-import { clockOf, dateOf, daysOf, kickoffGroups, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
+import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { hrefOf, matchHref } from '../../lib/route'
 import type { MatchCall } from '../../lib/bets'
@@ -58,7 +60,107 @@ const passes = (answer: MatchCall | undefined, k: Kinds) =>
 const outcomeOf = (call: Bet | null, match: Match) =>
   call && match.result ? (landed(call.kind, match.result) ? 'landed' : 'missed') : undefined
 
-function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean; settled: boolean; kinds: Kinds }) {
+/** Wide screens show the pointed match beside the board. */
+const WIDE = '(min-width: 1280px)'
+/** The mouse waits this long before the pane follows it, so a pass across the board doesn't flicker it. */
+const POINT_WAIT = 90
+/** Where the row you opened is kept, so Back lands on it again. */
+const PICK_KEY = 'mdPick'
+
+const pickedOnBack = (): string | null => {
+  try {
+    const s = window.history.state as Record<string, unknown> | null
+    return typeof s?.[PICK_KEY] === 'string' ? (s[PICK_KEY] as string) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The two clubs, always in the same place: home over away on wide screens, one line on phones. A row without a
+ * Solid says why after them (on wide screens, in the Solid's own column).
+ */
+function Teams({
+  match,
+  score,
+  half,
+  winner,
+  lit,
+  tail,
+}: {
+  match: Match
+  score?: readonly number[]
+  /** The first half's score, small beside (wide) or under (phone) the final one. */
+  half?: readonly number[]
+  winner: number
+  lit: 'home' | 'away' | null
+  tail?: ReactNode
+}) {
+  return (
+    <span className="md-teams">
+      <span className="md-pair">
+      {[match.home, match.away].map((club, i) => (
+        <span key={i} className={score && winner !== -1 && winner !== i ? 'md-team md-team-lost' : 'md-team'}>
+          {i === 1 ? (
+            <span className="md-vs" aria-hidden="true">
+              {score ? (
+                <span className="md-vs-score">
+                  <span className="num">
+                    {score[0]}–{score[1]}
+                  </span>
+                  {half ? (
+                    <small className="md-vs-ht num">
+                      {half[0]}–{half[1]}
+                    </small>
+                  ) : null}
+                </span>
+              ) : (
+                '–'
+              )}
+            </span>
+          ) : null}
+          <Crest club={club} lit={lit === (i === 0 ? 'home' : 'away')} size={20} />
+          <span className="md-team-name">{club.short}</span>
+          {score ? (
+            <b className="md-team-score num" aria-hidden="true">
+              {score[i]}
+            </b>
+          ) : null}
+        </span>
+      ))}
+      {half ? (
+        <small className="md-pair-ht num" aria-hidden="true">
+          {half[0]}–{half[1]}
+        </small>
+      ) : null}
+      </span>
+      {tail}
+    </span>
+  )
+}
+
+function Row({
+  view,
+  penOk,
+  settled,
+  kinds,
+  ko,
+  selected,
+  onPoint,
+  onLeave,
+  onOpen,
+}: {
+  view: MatchView
+  penOk: boolean
+  settled: boolean
+  kinds: Kinds
+  /** The kickoff, on the first row of its slot (wide screens). */
+  ko?: string
+  selected: boolean
+  onPoint: (id: string, wait: boolean) => void
+  onLeave: () => void
+  onOpen: (id: string) => void
+}) {
   const { codes } = useNotation()
   const { match, answer } = view
   const call = answer.call
@@ -79,56 +181,52 @@ function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean;
   const said = (bet: Bet, kind: string, out?: 'landed' | 'missed') =>
     `${kind}: ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%${bet.usual !== null ? `, usually ${pct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
 
-  const callCell = (bet: Bet, kind: 'solid' | 'why', out?: 'landed' | 'missed') => (
+  // One call: its name, then iddaa and ours in fixed slots, so the figures stand in columns down the board.
+  const callLine = (bet: Bet, kind: 'solid' | 'why', out?: 'landed' | 'missed') => (
     <span
       className={kind === 'why' ? 'md-call md-call-air' : 'md-call md-call-solid'}
       aria-label={kind === 'why' ? said(bet, call ? 'Why not, the sharper version' : 'Why not', out) : said(bet, 'Solid', out)}
     >
       <span className="md-bet">
-        <BetGlyph kind={bet.kind} grid={grid} size={24} />
-        <span>
+        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'why' ? 20 : 24} />
+        <span className="md-bet-name">
           <BetName kind={bet.kind} match={match} />
         </span>
       </span>
-      <span className="md-fig">
-        <span className="md-kind">{kind === 'why' ? 'Why not' : 'Solid'}</span>
-        <span className="md-odds num">{bet.odds.toFixed(2)}</span>
-        <span className="md-ours num">
-          {pct(bet.ours)}
-          <span className="md-pc">%</span>
-        </span>
+      {kind === 'why' ? <span className="md-kind">Why not</span> : null}
+      <span className="md-odds num">{bet.odds.toFixed(2)}</span>
+      <span className="md-ours num">
+        {pct(bet.ours)}
+        <span className="md-pc">%</span>
       </span>
     </span>
   )
 
-  const cells = []
-  if (call && showSolid) cells.push(<span key="solid">{callCell(call, 'solid', outcome)}</span>)
-  else if (!call && whyNot && answer.short && showSolid)
-    cells.push(
-      <span key="dead" className="md-call md-call-dead" aria-label="Solid: no call, price too short">
-        <span className="md-kind">Solid</span> <span className="md-short">price too short</span>
-      </span>,
-    )
-  if (whyNot) cells.push(<span key="why">{callCell(whyNot, 'why', whyOutcome)}</span>)
-  const answerCell = cells.length ? (
-    cells
-  ) : (
-    <span className="md-nobet">
-      No call
-      {answer.short ? <small>price too short</small> : null}
-    </span>
-  )
+  const solid = Boolean(call && showSolid)
+  // No Solid: the Solid's place says why, quietly. Price too short says no call on its own.
+  const quiet = solid ? null : answer.short && showSolid ? 'price too short' : whyNot ? null : 'No call'
 
   // The "why not" is played from the Solid's place, or from the price-too-short ring, else from 1.3 times usual.
   const ground = call ? lineAt(call) : near ? lineAt(near) : -2.2
   const from = call || answer.short ? ground : 3
-  const both = cells.length > 1
   const classes = ['md-row', 'md-grid']
-  if (!call && !whyNot) classes.push('md-row-nobet')
-  if (both) classes.push('md-row-both')
+  if (solid) classes.push('md-row-solid')
+  else if (whyNot) classes.push('md-row-air')
+  else classes.push('md-row-nobet')
+  if (solid && whyNot) classes.push('md-row-both')
+  if (quiet) classes.push('md-row-quiet')
+  if (whyNot && !call && !answer.short) classes.push('md-row-bare')
+  if (selected) classes.push('md-row-sel')
+  if (ko) classes.push('md-row-first')
 
   return (
-    <li className={classes.join(' ')}>
+    <li
+      className={classes.join(' ')}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') onPoint(match.id, true)
+      }}
+      onPointerLeave={onLeave}
+    >
       <a
         className="md-open"
         href={matchHref(match.id)}
@@ -137,24 +235,31 @@ function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean;
             ? `${match.home.short} ${score[0]}, ${match.away.short} ${score[1]}${half ? `, half time ${half[0]}-${half[1]}` : ''}`
             : `${match.home.short} v ${match.away.short}`
         }
+        onFocus={() => onPoint(match.id, false)}
+        onClick={() => onOpen(match.id)}
       />
-      <span className="md-crests">
-        <Crest club={match.home} lit={lit === 'home'} />
-        <Crest club={match.away} lit={lit === 'away'} />
-      </span>
-      <span className="md-names">
-        {[match.home, match.away].map((club, i) => (
-          <span key={i} className={score && winner !== -1 && winner !== i ? 'md-name md-name-lost' : 'md-name'}>
-            <span className="md-name-text">{club.short}</span>
-            {score ? (
-              <span className="md-score num">
-                {half ? <span className="md-ht">{half[i]}</span> : null}
-                {score[i]}
-              </span>
-            ) : null}
-          </span>
-        ))}
-      </span>
+      {ko ? (
+        <span className="md-ko-cell num" aria-hidden="true">
+          {ko}
+        </span>
+      ) : null}
+      <Teams
+        match={match}
+        score={score}
+        half={half}
+        winner={winner}
+        lit={lit}
+        tail={
+          quiet ? (
+            <span
+              className={quiet === 'No call' ? 'md-quiet' : 'md-quiet md-quiet-short'}
+              aria-label={quiet === 'No call' ? undefined : whyNot ? 'Solid: no call, price too short' : 'No call, price too short'}
+            >
+              {quiet}
+            </span>
+          ) : null
+        }
+      />
       <UsualLine
         at={ground}
         isCall={Boolean(call)}
@@ -165,8 +270,104 @@ function Row({ view, penOk, settled, kinds }: { view: MatchView; penOk: boolean;
       >
         {penOk && outcome === 'landed' ? <PenRing /> : null}
       </UsualLine>
-      <span className="md-answer">{answerCell}</span>
+      {solid && call ? callLine(call, 'solid', outcome) : null}
+      {whyNot ? callLine(whyNot, 'why', whyOutcome) : null}
     </li>
+  )
+}
+
+/** The pointed match, beside the board on wide screens: its lantern, each call at full size, and the way in. */
+function Pane({ view, settled, timeZone }: { view: MatchView; settled: boolean; timeZone?: string }) {
+  const { match, answer } = view
+  const grid = match.ours.score_grid_home_rows_away_cols_0to4
+  const call = answer.call
+  const whyNot = answer.whyNot
+  const shown = call ?? whyNot ?? answer.nearest
+  const score = settled ? match.result?.ft : undefined
+  const lit = call ? backs(call.kind) : whyNot ? backs(whyNot.kind) : null
+  const figs = (bet: Bet) => (
+    <p className="md-pane-figs">
+      <span>
+        <b className="num">{bet.odds.toFixed(2)}</b>
+        <small>iddaa</small>
+      </span>
+      <span>
+        <b className="num">
+          {pct(bet.ours)}
+          <span className="md-pc">%</span>
+        </b>
+        <small>ours</small>
+      </span>
+      {bet.usual !== null ? (
+        <span className="md-pane-usual">
+          <b className="num">
+            {pct(bet.usual)}
+            <span className="md-pc">%</span>
+          </b>
+          <small>usual</small>
+        </span>
+      ) : null}
+    </p>
+  )
+  const block = (bet: Bet, kind: 'solid' | 'why') => (
+    <section className={kind === 'why' ? 'md-pane-call md-pane-air' : 'md-pane-call'} key={kind}>
+      <h3 className="md-pane-kind">
+        <KindGlyph kind={kind} />
+        {kind === 'why' ? 'Why not' : 'Solid'}
+      </h3>
+      <p className="md-pane-bet">
+        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'why' ? 22 : 26} />
+        <span>
+          <BetName kind={bet.kind} match={match} />
+        </span>
+      </p>
+      {figs(bet)}
+    </section>
+  )
+  return (
+    <aside className="md-pane" aria-label={`${match.home.short} v ${match.away.short}`}>
+      <div className="md-pane-in" key={match.id}>
+        <div className="md-pane-top">
+          <div className="md-pane-who">
+            <p className="md-pane-meta">
+              <span className="num">{clockOf(kickoffOf(match), timeZone)}</span> · {match.league}
+            </p>
+            <div className="md-pane-teams">
+              {[match.home, match.away].map((club, i) => (
+                <span key={i} className="md-pane-team">
+                  <Crest club={club} lit={lit === (i === 0 ? 'home' : 'away')} size={30} />
+                  <span>{club.short}</span>
+                  {score ? <b className="num">{score[i]}</b> : null}
+                </span>
+              ))}
+            </div>
+          </div>
+          <Lantern grid={grid} region={shown ? regionOf(shown.kind) : null} isCall={Boolean(call || whyNot)} width={176} />
+        </div>
+        {call ? block(call, 'solid') : null}
+        {whyNot ? block(whyNot, 'why') : null}
+        {!call && !whyNot ? (
+          <section className="md-pane-call md-pane-none">
+            <h3 className="md-pane-kind">{answer.short ? 'price too short' : 'No call'}</h3>
+            {answer.nearest ? (
+              <>
+                <p className="md-pane-bet">
+                  <BetGlyph kind={answer.nearest.kind} grid={grid} size={24} />
+                  <span>
+                    <BetName kind={answer.nearest.kind} match={match} />
+                  </span>
+                </p>
+                {figs(answer.nearest)}
+              </>
+            ) : null}
+          </section>
+        ) : null}
+        <a className="md-pane-open" href={matchHref(match.id)}>
+          Open match
+          <ArrowRight size={16} weight="bold" aria-hidden="true" />
+        </a>
+      </div>
+    </aside>
   )
 }
 
@@ -199,6 +400,30 @@ export function Matchday({
   )
   const [league, setLeague] = useState<string | null>(null)
   const [kinds, setKinds] = useState(readKinds)
+  // The pane's match: the row you point at (mouse, after a short wait) or focus; Back restores the row you opened.
+  const [picked, setPicked] = useState<string | null>(pickedOnBack)
+  const wait = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(wait.current), [])
+  // The pane starts level with the board, not with the page's title: its top follows the sheet's.
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    const place = () => {
+      const sheet = el.querySelector('.md-sheet')
+      if (sheet) el.style.setProperty('--sheet-top', `${Math.round(sheet.getBoundingClientRect().top - el.getBoundingClientRect().top)}px`)
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(place)
+    watch.observe(el)
+    return () => watch.disconnect()
+  })
+  // Back from a match: its row has the focus again, so the keyboard and the eye pick up where they left.
+  useEffect(() => {
+    const id = pickedOnBack()
+    if (id) document.querySelector<HTMLAnchorElement>(`.md-open[href="${matchHref(id)}"]`)?.focus()
+  }, [])
   const pickKinds = (next: Kinds) => {
     setKinds(next)
     saveKinds(next)
@@ -227,6 +452,24 @@ export function Matchday({
   const pickedLeague = league && leagues.some((l) => l.league === league) ? league : null
   const shown = pickedLeague ? pool.filter((m) => m.league === pickedLeague) : pool
   const groups = kickoffGroups(shown)
+  // The board's pick: the one you pointed at, else the day's first call, else its first match.
+  const firstCall = groups.flatMap((g) => g.matches).find((m) => views.get(m.id)?.answer.call ?? views.get(m.id)?.answer.whyNot)
+  const pickedView = views.get(picked && shown.some((m) => m.id === picked) ? picked : (firstCall ?? shown[0])?.id ?? '')
+  const onPoint = (id: string, delay: boolean) => {
+    window.clearTimeout(wait.current)
+    if (!window.matchMedia?.(WIDE).matches) return
+    if (delay) wait.current = window.setTimeout(() => setPicked(id), POINT_WAIT)
+    else setPicked(id)
+  }
+  const onLeave = () => window.clearTimeout(wait.current)
+  // The row you open is kept on this page's history entry, so Back shows it in the pane again.
+  const onOpen = (id: string) => {
+    try {
+      window.history.replaceState({ ...(window.history.state ?? {}), [PICK_KEY]: id }, '')
+    } catch {
+      // Not kept; Back shows the day's first call.
+    }
+  }
   const slot = settled ? null : nowSlot(groups, day, now, timeZone)
   const today = dateOf(now, timeZone)
   const count = (matches: typeof day.matches, kind: 'call' | 'whyNot') => matches.filter((m) => views.get(m.id)?.answer[kind]).length
@@ -256,8 +499,30 @@ export function Matchday({
     </li>
   )
 
+  // The column head: the lane's scale, then each kind once, over its own figures.
+  const colhead = (
+    <div className="md-colhead md-grid" aria-hidden="true">
+      <span className="usual-line md-line-only">
+        <span className="md-needs">usual</span>
+        <span className="md-plus3 num">×1.3</span>
+        <span className="md-x2 num">×2</span>
+      </span>
+      {(['solid', 'why'] as const).map((kind) => (
+        <span key={kind} className={kind === 'why' ? 'md-ch md-ch-air' : 'md-ch md-ch-solid'}>
+          <span className="md-ch-kind">
+            <KindGlyph kind={kind} size={14} />
+            {kind === 'why' ? 'Why not' : 'Solid'}
+          </span>
+          <b className="md-odds">{data.odds_source}</b>
+          <span className="md-ours">ours</span>
+        </span>
+      ))}
+    </div>
+  )
+
   return (
-    <div className="md">
+    <div ref={root} className={pickedView ? 'md md-with-pane' : 'md'}>
+      <div className="md-main">
       {settled ? (
         <ResultsHead data={data} views={views} timeZone={timeZone} />
       ) : (
@@ -336,43 +601,46 @@ export function Matchday({
         ))}
       </div>
 
-      <div className="md-colhead md-grid" aria-hidden="true">
-        <span />
-        <span />
-        <span className="usual-line md-line-only">
-          <span className="md-needs">usual</span>
-          <span className="md-plus3 num">×1.3</span>
-          <span className="md-x2 num">×2</span>
-        </span>
-        <span className="md-src">
-          <b>{data.odds_source}</b> · ours
-        </span>
-      </div>
-
       {shown.length ? (
-        <ol className="md-list">
-          {groups.flatMap((g, i) => [
-            ...(slot === i ? [nowLine] : []),
-            <li className="md-channel md-grid" key={`ko-${g.kickoff}`}>
-              <span className="md-ko num">{clockOf(g.kickoff, timeZone)}</span>
-              <span className="usual-line md-line-only" aria-hidden="true" />
-            </li>,
-            ...g.matches.map((m) => {
-              const view = views.get(m.id)
-              return view ? <Row key={m.id} view={view} penOk={settled && m.id === ringFor} settled={settled} kinds={kinds} /> : null
-            }),
-          ])}
-          {slot === groups.length ? nowLine : null}
-          {settled && shown.length ? (
-            <li className="md-now md-now-final md-grid" key="final">
-              <span className="md-now-label">
-                Final · all <span className="num">{shown.length}</span> played
-              </span>
-              <span className="md-now-rule" aria-hidden="true" />
-              <span className="usual-line md-line-only" aria-hidden="true" />
-            </li>
-          ) : null}
-        </ol>
+          <div className="md-sheet">
+            {colhead}
+            <ol className="md-list">
+              {groups.flatMap((g, i) => [
+                ...(slot === i ? [nowLine] : []),
+                <li className="md-channel md-grid" key={`ko-${g.kickoff}`}>
+                  <span className="md-ko num">{clockOf(g.kickoff, timeZone)}</span>
+                  <span className="usual-line md-line-only" aria-hidden="true" />
+                </li>,
+                ...g.matches.map((m, j) => {
+                  const view = views.get(m.id)
+                  return view ? (
+                    <Row
+                      key={m.id}
+                      view={view}
+                      penOk={settled && m.id === ringFor}
+                      settled={settled}
+                      kinds={kinds}
+                      ko={j === 0 ? clockOf(g.kickoff, timeZone) : undefined}
+                      selected={view === pickedView}
+                      onPoint={onPoint}
+                      onLeave={onLeave}
+                      onOpen={onOpen}
+                    />
+                  ) : null
+                }),
+              ])}
+              {slot === groups.length ? nowLine : null}
+              {settled && shown.length ? (
+                <li className="md-now md-now-final md-grid" key="final">
+                  <span className="md-now-label">
+                    Final · all <span className="num">{shown.length}</span> played
+                  </span>
+                  <span className="md-now-rule" aria-hidden="true" />
+                  <span className="usual-line md-line-only" aria-hidden="true" />
+                </li>
+              ) : null}
+            </ol>
+          </div>
       ) : (
         <p className="md-empty">
           No calls on this day.{' '}
@@ -381,6 +649,8 @@ export function Matchday({
           </button>
         </p>
       )}
+      </div>
+      {pickedView && shown.length ? <Pane view={pickedView} settled={settled} timeZone={timeZone} /> : null}
     </div>
   )
 }
