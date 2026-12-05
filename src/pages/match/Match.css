@@ -804,3 +804,492 @@
   color: var(--text);
   font-weight: 600;
 }
+
+/* Why we say it: the card's ruler as a staircase. Two average clubs of this league, then each side's attack against
+   the other's defence moves the ball, then our chance. Usual at 14%, 5% for each tenth of the usual rate. */
+.why {
+  margin: 18px 0 6px;
+}
+
+/* Each mark sets --t (tenths of the usual rate past it); --x is where that falls, worked out on the mark itself. */
+.why-st i,
+.why-lab {
+  --x: calc(14% + var(--t, 0) * 5%);
+}
+
+.why-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.why-top h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.why-top span {
+  font-size: 12px;
+  color: var(--faint);
+  font-weight: 500;
+}
+
+.why-top span b {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.why-scale {
+  position: relative;
+  margin-top: 6px;
+}
+
+.why-ticks {
+  position: relative;
+  height: 16px;
+}
+
+.why-ticks span {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.why-tick-usual {
+  left: 14%;
+  color: var(--text-2);
+}
+
+.why-tick-bold {
+  left: 29%;
+}
+
+.why-tick-x2 {
+  left: 64%;
+}
+
+.why-guides {
+  position: absolute;
+  inset: 16px 0 0;
+  pointer-events: none;
+}
+
+.why-guides i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--ghost);
+}
+
+.why-g1 {
+  left: 14%;
+  opacity: 0.6;
+  background: var(--text-2);
+}
+
+.why-g13 {
+  left: 29%;
+  opacity: 0.3;
+}
+
+.why-g2 {
+  left: 64%;
+  opacity: 0.25;
+}
+
+.why-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.why-st {
+  position: relative;
+}
+
+.why-st i {
+  position: absolute;
+  font-style: normal;
+}
+
+/* Text sits on the card, knocked out, so the ruler's lines and the risers pass behind it. */
+.why-say {
+  position: relative;
+  z-index: 1;
+  display: inline;
+  padding-right: 6px;
+  background: var(--surface);
+  font-size: 13.5px;
+  line-height: 18px;
+  color: var(--text-2);
+  font-weight: 500;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.why-say em {
+  font-style: normal;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.why-say b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.why-v {
+  color: var(--faint);
+  margin: 0 4px;
+}
+
+.why-but {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.why-lab {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--x) + 10px);
+  transform: translateY(-50%);
+  z-index: 1;
+  padding: 0 4px;
+  background: var(--surface);
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.why-lab-left {
+  left: auto;
+  right: calc(100% - var(--x) + 10px);
+}
+
+.why-lab b {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* start: a hollow ring in pen where two average clubs of this league would stand */
+.why-start {
+  height: 24px;
+}
+
+.why-ring {
+  top: 12px;
+  left: var(--x);
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  z-index: 2;
+}
+
+.why-ring-pen {
+  display: block;
+  overflow: visible;
+}
+
+.why-ring-pen circle {
+  fill: var(--surface);
+}
+
+.why-ring-pen path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+/* a step: one line of fact, and under it a 4px beam from where the ball was to where this matchup moved it */
+.why-step {
+  padding-top: 4px;
+}
+
+.why-beam-row {
+  display: block;
+  position: relative;
+  height: 12px;
+}
+
+.why-beam {
+  top: 6px;
+  left: calc(14% + var(--a) * 5%);
+  width: calc(var(--w) * 5%);
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, rgb(var(--lamp) / 0.07), rgb(var(--lamp) / 0.5));
+  transform-origin: left center;
+}
+
+:root[data-theme='light'] .why-beam {
+  background: linear-gradient(90deg, rgb(122 80 34 / 0.06), rgb(122 80 34 / 0.42));
+}
+
+.why-beam::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--text);
+  border-radius: 1px;
+}
+
+/* "But": the same beam, hollow, drawn back towards usual; the word carries it too */
+.why-beam-back,
+:root[data-theme='light'] .why-beam-back {
+  background: none;
+  border-top: 1.5px dashed var(--ghost);
+  height: 2px;
+  margin-top: -1px;
+  transform-origin: right center;
+}
+
+.why-beam-back::after {
+  right: auto;
+  left: -1px;
+  margin-top: -6.75px;
+  background: var(--text-2);
+}
+
+/* risers join each step to the one before: from the last beam's head (6px above that row's foot) to this beam */
+.why-riser {
+  left: var(--x);
+  top: -6px;
+  bottom: 6px;
+  width: 0;
+  border-left: 1px dashed var(--ghost);
+  opacity: 0.8;
+}
+
+.why-first .why-riser {
+  top: -12px;
+}
+
+/* bridge: what the two steps mean in goals */
+.why-goals {
+  padding: 4px 0 3px;
+}
+
+.why-goals .why-riser {
+  bottom: 0;
+}
+
+.why-avg {
+  color: var(--faint);
+  font-size: 12px;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+/* end: the ball on the ground at our chance; a "why not" lofts off it with the house pen */
+.why-end {
+  height: 30px;
+  --ground: 15px;
+  --air: 11px;
+}
+
+.why-lofts {
+  height: 46px;
+  --ground: 36px;
+}
+
+.why-end .why-riser {
+  top: 0;
+  bottom: auto;
+  height: var(--ground);
+}
+
+.why-end .why-riser-air {
+  height: var(--air);
+}
+
+.why-ground {
+  left: -2px;
+  right: -2px;
+  top: var(--ground);
+  height: 1px;
+  background: var(--border);
+}
+
+.why-ball,
+.why-dead,
+.why-air {
+  left: var(--x);
+  border-radius: 50%;
+  z-index: 2;
+}
+
+.why-ball {
+  top: var(--ground);
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  background: var(--text);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 14px 3px rgb(var(--lamp) / 0.45);
+}
+
+.why-dead {
+  top: var(--ground);
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border: 1.5px solid var(--ghost);
+  background: var(--surface);
+}
+
+.why-air {
+  top: var(--air);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--text);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 14px 3px rgb(var(--lamp) / 0.5);
+}
+
+:root[data-theme='light'] .why-ball,
+:root[data-theme='light'] .why-air {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.why-arc {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  left: calc(14% + var(--a) * 5%);
+  width: calc(var(--w) * 5%);
+  top: var(--air);
+  height: calc(var(--ground) - var(--air));
+}
+
+.why-arc-back {
+  transform: scaleX(-1);
+}
+
+.why-arc path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.why-lab-ground {
+  top: var(--ground);
+}
+
+.why-lab-air {
+  top: var(--air);
+}
+
+.why-lab-air,
+.why-lab-air b {
+  color: var(--accent-text);
+}
+
+.why-lab-dead {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.why-lab-dead b,
+.why-lab-dead .num {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.why-sharp {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 18px;
+  color: var(--accent-text);
+}
+
+.why-sharp .kind-glyph {
+  flex: none;
+  margin-top: 1px;
+}
+
+.why-sharp em {
+  font-style: normal;
+  font-weight: 650;
+}
+
+/* motion: once per card, the first time it is half in view; the staircase is done by 600ms, then the pen */
+@media (prefers-reduced-motion: no-preference) {
+  .why-play .why-ring {
+    animation: why-fade 0.2s var(--arrive) both;
+  }
+
+  .why-play .why-beam {
+    animation: why-push 0.24s var(--arrive) both;
+    animation-delay: calc(80ms + var(--n) * 160ms);
+  }
+
+  .why-play .why-riser {
+    animation: why-fade 0.16s linear both;
+    animation-delay: calc(40ms + var(--n) * 160ms);
+  }
+
+  .why-play .why-ball,
+  .why-play .why-dead,
+  .why-play .why-lab-end,
+  .why-play .why-lab-ground {
+    animation: why-fade 0.2s var(--land) both;
+    animation-delay: calc(80ms + var(--n) * 160ms);
+  }
+
+  .why-play .why-arc path {
+    stroke-dasharray: 1;
+    animation: why-draw 0.52s var(--stroke) both;
+    animation-delay: calc(240ms + var(--n) * 160ms);
+  }
+
+  .why-play .why-air,
+  .why-play .why-lab-air {
+    animation: why-fade 0.24s var(--land) both;
+    animation-delay: calc(700ms + var(--n) * 160ms);
+  }
+}
+
+@keyframes why-push {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes why-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes why-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
