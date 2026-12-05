@@ -30,6 +30,16 @@ describe('Matchday', () => {
     expect(screen.getByLabelText(/^Solid: .*, ours 51%, usually 26%, 1\.68, did not happen$/)).toBeInTheDocument()
   })
 
+  it('ends each played call with what happened: a dot if it did, a cross if it did not', () => {
+    show()
+    const missed = screen.getByLabelText(/^Solid: .*, ours 51%, usually 26%, 1\.68, did not happen$/)
+    expect(missed).toHaveClass('md-call-missed')
+    expect(missed.querySelector('.md-out-missed')).not.toBeNull()
+    const landed = screen.getByLabelText(/^Solid: .*, ours 41%, usually 26%, 2\.43, happened$/)
+    expect(landed).toHaveClass('md-call-landed')
+    expect(landed.querySelector('.md-out-landed')).not.toBeNull()
+  })
+
   it('marks a No call that only a short price stopped', () => {
     show('2026-11-29')
     expect(screen.getAllByText('price too short')).toHaveLength(1)
