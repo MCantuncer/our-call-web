@@ -1428,16 +1428,14 @@
 }
 
 /* ---------- after the whistle: the score with the clubs ---------- */
-/* The first half: small and faint, beside each club's goals on wide screens, under the score on phones. */
-.md-ht {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--faint);
-  margin-right: 5px;
+/* The first half: small and faint, centred under the score on phones and between the two goals on wide screens. */
+.md-pair-ht {
+  display: none;
 }
 
 .md-vs-score {
   display: inline-flex;
+  min-width: 2.4em;
   flex-direction: column;
   align-items: center;
   line-height: 1.05;
@@ -1529,5 +1527,56 @@
 
   .md-quiet {
     font-size: 15px;
+  }
+}
+
+/* Wide: home over away, each with its goals; the first half sits small between them, centred on the pair. */
+@media (min-width: 900px) {
+  .md-pair:has(.md-pair-ht) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    column-gap: 6px;
+    align-items: center;
+  }
+
+  .md-pair:has(.md-pair-ht) > .md-team {
+    display: contents;
+  }
+
+  .md-pair:has(.md-pair-ht) > .md-team:first-child > * {
+    grid-row: 1;
+  }
+
+  .md-pair:has(.md-pair-ht) > .md-team:nth-child(2) > * {
+    grid-row: 2;
+  }
+
+  .md-pair:has(.md-pair-ht) .crest {
+    grid-column: 1;
+  }
+
+  .md-pair:has(.md-pair-ht) .md-team-name {
+    grid-column: 2;
+  }
+
+  .md-pair:has(.md-pair-ht) .md-team-score {
+    grid-column: 4;
+    padding-left: 0;
+    text-align: center;
+  }
+
+  .md-pair-ht {
+    display: block;
+    grid-column: 3;
+    grid-row: 1 / 3;
+    padding-left: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .md-pair:has(.md-pair-ht) .md-team-lost {
+    color: var(--text-2);
   }
 }
