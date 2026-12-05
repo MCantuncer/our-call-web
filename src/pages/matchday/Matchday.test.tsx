@@ -40,9 +40,17 @@ describe('Matchday', () => {
     expect(landed.querySelector('.md-out-landed')).not.toBeNull()
   })
 
-  it('marks a No call that only a short price stopped', () => {
-    show('2026-11-29')
+  it('keeps a frozen "price too short" from before calls stopped minding the price', () => {
+    const data = structuredClone(SAMPLE)
+    const m = data.matches.find((x) => x.id === 'everton-liverpool')!
+    m.call = { call: null, why_not: null, nearest: 'result-2', short: true, at: '2026-12-04T16:50:00+00:00' }
+    render(<Matchday data={data} views={viewsOf(data)} now={SAMPLE_NOW} day="2026-11-29" timeZone="Europe/Istanbul" />)
     expect(screen.getAllByText('price too short')).toHaveLength(1)
+  })
+
+  it('no longer stops a call for a short price', () => {
+    show('2026-11-29')
+    expect(screen.queryByText('price too short')).toBeNull()
   })
 
   it('puts the chosen day in the address, so Back from a match returns to it', () => {
