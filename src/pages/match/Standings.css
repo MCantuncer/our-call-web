@@ -1,0 +1,456 @@
+/* Table: its own section after Lately, on the page itself (no surface, no band).
+   One road per club, home first, on one shared points scale. Title / Europe / Drop are ruled once at the split, at the
+   same x on both roads, told apart by the cut of the rule (double, hairline, heavy), never by hue: the only colour
+   here is the crests. Context, not a reason: no --lamp, --accent-text, --gold, glow or lift. */
+.tb {
+  position: relative;
+  margin-top: 32px;
+}
+
+.tb-title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+
+.tb-w {
+  position: relative;
+}
+
+.tb-names {
+  position: relative;
+  height: 18px;
+  margin-top: 10px;
+}
+
+.tb-names span {
+  position: absolute;
+  top: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.tb-names span.off {
+  color: var(--faint);
+}
+
+.tb-clubs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tb-club {
+  margin-top: 6px;
+}
+
+.tb-club + .tb-club {
+  margin-top: 8px;
+}
+
+.tb-head {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.tb-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.tb-facts {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.tb-state {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+  margin-right: 4px;
+}
+
+.tb-pos {
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.tb-pos small {
+  font-family: var(--font-ui);
+  font-stretch: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-left: 1px;
+}
+
+.tb-pts {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+
+.tb-left {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* the road */
+.tb-road {
+  display: block;
+  overflow: visible;
+}
+
+.tb-base {
+  stroke: var(--wall-edge);
+  stroke-width: 1;
+}
+
+.tb-reach,
+.tb-cap {
+  stroke: var(--text-2);
+  stroke-width: 1.25;
+}
+
+.tb-rule line {
+  stroke: var(--text-2);
+}
+
+.tb-rule.fight line {
+  stroke: var(--text);
+}
+
+.tb-rule.off line {
+  stroke: var(--wall-edge);
+}
+
+.tb-meas {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.tb-meas.fight {
+  stroke-width: 2;
+}
+
+.tb-num {
+  font-family: var(--font-num);
+  font-stretch: 88%;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 650;
+  fill: var(--text);
+}
+
+.tb-num.fight {
+  font-weight: 760;
+}
+
+.tb-disc {
+  fill: var(--bg);
+}
+
+:root:not([data-theme='light']) .tb-crest,
+:root:not([data-theme='light']) .tb .crest img {
+  filter: drop-shadow(0 0 0.5px rgb(235 229 219 / 0.85));
+}
+
+.tb-ini circle {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 1;
+}
+
+.tb-ini text {
+  font-size: 7.5px;
+  font-weight: 700;
+  fill: var(--text-2);
+}
+
+.tb-i {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ghost);
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 7px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.tb-foot {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.tb-foot b {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* the whole league, one tap away: words and a chevron, never a chip */
+.tb-more {
+  margin: 8px 0 0;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--wall-edge);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tb-more svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tb-more[aria-expanded='true'] {
+  color: var(--text);
+}
+
+.tb-more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.tb-more:focus-visible {
+  outline: 2px solid var(--text-2);
+  outline-offset: -2px;
+  border-radius: 2px;
+}
+
+.tb-full {
+  margin-top: 2px;
+}
+
+.tb-t {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.tb-t col.ps {
+  width: 26px;
+}
+
+.tb-t col.w {
+  width: 26px;
+}
+
+.tb-t col.gd {
+  width: 40px;
+}
+
+.tb-t col.pt {
+  width: 34px;
+}
+
+.tb-t thead th {
+  height: 28px;
+  padding: 0 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+  text-align: right;
+  border-bottom: 1px solid var(--wall-edge);
+}
+
+.tb-t abbr {
+  text-decoration: none;
+}
+
+.tb-t th.c {
+  text-align: left;
+  padding-left: 8px;
+}
+
+.tb-t td,
+.tb-t tbody th {
+  position: relative;
+  height: 36px;
+  padding: 0 0 0 6px;
+  text-align: right;
+  color: var(--faint);
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.tb-t td.p {
+  padding-left: 0;
+  font-size: 15px;
+  color: var(--text-2);
+  overflow: visible;
+}
+
+.tb-t tbody th.c {
+  text-align: left;
+  padding-left: 8px;
+  color: var(--text-2);
+  overflow: hidden;
+}
+
+.tb-cl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tb-cl .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-t td.gd {
+  color: var(--text-2);
+}
+
+.tb-t td.pt {
+  color: var(--text);
+  font-weight: 650;
+  padding-right: 2px;
+}
+
+.tb-t tr.us td,
+.tb-t tr.us th {
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.tb-t tr.us th.c {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.tb-t tr.us td.p,
+.tb-t tr.us td.pt {
+  color: var(--text);
+}
+
+.tb-t tr.s-title td,
+.tb-t tr.s-title th {
+  border-bottom: 3px double var(--text-2);
+}
+
+.tb-t tr.s-europe td,
+.tb-t tr.s-europe th {
+  border-bottom: 1px solid var(--text-2);
+}
+
+.tb-t tr.s-drop td,
+.tb-t tr.s-drop th {
+  border-bottom: 2px solid var(--text-2);
+}
+
+.tb-split {
+  position: absolute;
+  left: 0;
+  bottom: -9px;
+  z-index: 1;
+  padding: 0 6px 0 0;
+  background: var(--bg);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+@media (max-width: 374px) {
+  .tb-t td.p {
+    font-size: 14px;
+  }
+
+  .tb-t col.w {
+    width: 24px;
+  }
+
+  .tb-t col.gd {
+    width: 38px;
+  }
+
+  .tb-t tbody th.c {
+    padding-left: 6px;
+  }
+}
+
+/* motion: the road draws out from the crest, the rules rise from it, then the measures and numbers; once, on arrival */
+@media (prefers-reduced-motion: no-preference) {
+  .tb-way {
+    animation: tb-grow 420ms var(--stroke) both;
+  }
+
+  .tb-rule {
+    animation: tb-rise 300ms var(--stroke) both;
+  }
+
+  .tb-meas {
+    animation: why-fade 150ms linear 420ms both;
+  }
+
+  .tb-num {
+    animation: why-fade 150ms linear 480ms both;
+  }
+
+  .tb-full {
+    animation: why-fade 150ms linear both;
+  }
+
+  .tb-more svg {
+    transition: transform 180ms var(--stroke);
+  }
+}
+
+@keyframes tb-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes tb-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
