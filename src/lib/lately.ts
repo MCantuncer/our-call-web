@@ -25,6 +25,9 @@ export interface RunCell {
   for: number
   against: number
   res: Res
+  /** Half-time, from the same side's view; null where the source has none. */
+  htFor: number | null
+  htAgainst: number | null
 }
 
 export const runOf = (r: FormResult): RunCell => ({
@@ -35,6 +38,8 @@ export const runOf = (r: FormResult): RunCell => ({
   for: r.for,
   against: r.against,
   res: resOf(r.for, r.against),
+  htFor: r.htFor ?? null,
+  htAgainst: r.htAgainst ?? null,
 })
 
 /** One meeting, told from nobody's side: who hosted it, who won it (null when drawn), and the score winner first. */
@@ -46,6 +51,8 @@ export interface MeetCell {
   lo: number
   homeGoals: number
   awayGoals: number
+  homeHt: number | null
+  awayHt: number | null
 }
 
 export function meetingsOf(match: Match): MeetCell[] {
@@ -62,6 +69,11 @@ export function meetingsOf(match: Match): MeetCell[] {
       lo: Math.min(m.homeGoals, m.awayGoals),
       homeGoals: m.homeGoals,
       awayGoals: m.awayGoals,
+      homeHt: m.homeHtGoals ?? null,
+      awayHt: m.awayHtGoals ?? null,
     }
   })
 }
+
+/** ", 0–1 at half time" for a sentence, or nothing when the half isn't known. */
+export const halfWords = (a: number | null, b: number | null) => (a === null || b === null ? '' : `, ${a}–${b} at half time`)
