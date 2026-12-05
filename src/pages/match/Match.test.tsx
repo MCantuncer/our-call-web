@@ -21,6 +21,13 @@ describe('Match', () => {
     expect(screen.getByRole('link', { name: /Matchday/ })).toHaveAttribute('href', '#matchday/2026-11-29')
   })
 
+  it('names the league’s country when the file carries it', () => {
+    const view = views.get('arsenal-man-city')!
+    const pt = { ...view, match: { ...view.match, league: 'Primeira Liga', country: 'Portugal' } }
+    render(<Match view={pt} linesAsOf={SAMPLE.lines_as_of} source="iddaa" timeZone="Europe/Istanbul" />)
+    expect(screen.getByText(/Sun 29 Nov · Primeira Liga/)).toHaveTextContent('19:30 · Sun 29 Nov · Primeira Liga, Portugal')
+  })
+
   it("shows our call: our chance, the league's usual rate, the price, and how beliefs this bold did", () => {
     show('fenerbahce-erzurumspor')
     const call = screen.getByRole('region', { name: 'Our call' })
