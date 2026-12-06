@@ -132,6 +132,65 @@ describe('Matchday', () => {
     })
   })
 
+  describe('with a plot twist', () => {
+    // The sample predates plot twists: lend one Saturday match without a Solid a twist from its own bets.
+    const withTwist = () => {
+      const lent = new Map(views)
+      const [id, view] = [...views].find(([, v]) => !v.answer.call && v.match.date === '2026-11-28')!
+      const twist = view.bets.find((b) => b.key === 'htft-2/1')!
+      lent.set(id, { ...view, answer: { ...view.answer, plotTwist: twist } })
+      return { lent, id }
+    }
+
+    it('shows no Plot twist plate or day mark on a day without one', () => {
+      window.localStorage.clear()
+      show()
+      expect(screen.queryByRole('button', { name: /^Plot twist/ })).toBeNull()
+      expect(document.querySelector('.md-day-tw')).toBeNull()
+    })
+
+    it('gives the twist its own line, named once, with a tenth on our chance, and counts it on the day', () => {
+      window.localStorage.clear()
+      const { lent } = withTwist()
+      const { container } = render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+      expect(screen.getByRole('tab', { name: /Sat 28/ })).toHaveAccessibleName(
+        'Sat 28, today: 10 Solid, 0 Why not, 1 Plot twist, in 12 matches',
+      )
+      const row = container.querySelector<HTMLElement>('.md-row-tw')!
+      expect(row).toHaveClass('md-row-tw-alone')
+      const line = within(row).getByLabelText(/^Plot twist: /)
+      expect(line).toHaveClass('md-call-tw')
+      expect(line).toHaveTextContent(/Plot twist/)
+      expect(line.querySelector('.md-ours')?.textContent).toMatch(/^\d+(\.\d)?%$/)
+      expect(row).not.toHaveTextContent('No call') // the twist is the row's call
+      expect(row.querySelector('.usual-line-twist')).not.toBeNull()
+    })
+
+    it('shows only matches with a twist when its plate is on, and remembers it', () => {
+      window.localStorage.clear()
+      const { lent, id } = withTwist()
+      const { container, unmount } = render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+      fireEvent.click(screen.getByRole('button', { name: /^Plot twist/ }))
+      const rows = container.querySelectorAll('.md-row')
+      expect(rows).toHaveLength(1)
+      expect(rows[0].querySelector('.md-open')).toHaveAttribute('href', `#match/${id}`)
+      expect(window.localStorage.getItem('oc-kinds')).toBe('twist')
+      unmount()
+      render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+      expect(screen.getByRole('button', { name: /^Plot twist/ })).toHaveAttribute('aria-pressed', 'true')
+      window.localStorage.clear()
+    })
+
+    it('reads the plates saved before plot twists', () => {
+      window.localStorage.clear()
+      window.localStorage.setItem('oc-kinds', 'both')
+      show()
+      expect(screen.getByRole('button', { name: /^Solid/ })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: /^Why not/ })).toHaveAttribute('aria-pressed', 'true')
+      window.localStorage.clear()
+    })
+  })
+
   it('heads the line with the usual rate and where a bold belief starts', () => {
     const { container } = show('2026-11-30')
     expect(screen.getByRole('tab', { name: /Mon 30/ })).toHaveAttribute('aria-selected', 'true')

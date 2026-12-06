@@ -1821,3 +1821,205 @@
     align-self: start;
   }
 }
+
+/* ---------- plot twist: the match's second act ----------
+   One quiet line under the match's other calls, a size down like a Why not, behind a dashed half-time crease and lit
+   faintly from the right. On the lane, its own track under the ground: a streak to a small diamond. It never takes
+   the Solid's lit ball or its wash. */
+.md-day-tw {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  vertical-align: 1px;
+}
+
+.md-day[aria-selected='true'] .md-day-tw {
+  color: var(--text);
+}
+
+.md-day-tw-landed .kind-glyph-ft {
+  fill: var(--good);
+}
+
+/* A twist day has a third plate: the three draw in, so the leagues still start on screen. */
+.md-leagues-tw .md-plate {
+  gap: 5px;
+  margin-right: 4px;
+  padding: 0 8px 0 6px;
+}
+
+.md-leagues-tw .md-filter-rule {
+  margin: 0 1px;
+}
+
+@media (max-width: 379px) {
+  .md-leagues-tw .md-plate {
+    font-size: 12.5px;
+    padding: 0 7px 0 6px;
+  }
+
+  .md-leagues-tw .md-plate .kind-glyph {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.md-call-tw {
+  grid-row: 9;
+  margin-top: 13px;
+  font-size: var(--wf);
+}
+
+.md-call-tw .md-bet {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.md-call-tw .md-bet b {
+  color: var(--text);
+}
+
+.md-kind-tw {
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+.md-call-tw::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--wall-edge) 0 3px, transparent 3px 6px);
+}
+
+.md-call-tw::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -6px;
+  bottom: -9px;
+  width: 62%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(farthest-side at 100% 50%, rgb(var(--lamp) / 0.065), transparent);
+}
+
+:root[data-theme='light'] .md-call-tw::after {
+  background: radial-gradient(farthest-side at 100% 50%, rgb(255 255 255 / 0.85), transparent);
+}
+
+/* Alone on its match, the twist is the row's only call: no crease above it, straight under the clubs. */
+.md-row-tw-alone .md-call-tw {
+  margin-top: 6px;
+}
+
+.md-row-tw-alone .md-call-tw::before {
+  display: none;
+}
+
+.md-row-tw-landed .md-call-tw .md-kind {
+  color: var(--text);
+}
+
+.md-row-tw-landed .md-call-tw::after {
+  width: 80%;
+  background: radial-gradient(farthest-side at 100% 50%, rgb(var(--lamp) / 0.12), transparent);
+}
+
+.md-call-missed.md-call-tw .md-kind {
+  color: var(--faint);
+}
+
+@media (max-width: 899px) {
+  .md-row-tw > .usual-line {
+    grid-row: 1 / 10;
+    --tw-top: auto;
+    --tw-bottom: calc(var(--pad) + 10px);
+  }
+}
+
+/* Wide: no column of its own (most days have none). The twist is a second line under the Solid's three cells, like
+   a Kupon leg, with its kind said in words; its track sits under the row's ground in the lane. */
+@media (min-width: 900px) {
+  .md-call-tw {
+    grid-column: sb / wb;
+    grid-row: 2;
+    margin: 4px 0 10px;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  .md-row-kp .md-call-tw {
+    grid-row: 3;
+  }
+
+  .md-call-tw .md-bet {
+    padding-left: 18px;
+  }
+
+  .md-call-tw .md-odds {
+    padding-left: 28px;
+  }
+
+  .md-call-tw .md-kind {
+    display: inline;
+  }
+
+  .md-call-tw::before {
+    left: 18px;
+    top: -3px;
+  }
+
+  .md-call-tw::after {
+    top: -3px;
+    bottom: -6px;
+  }
+
+  .md-row-tw > .usual-line,
+  .md-row-tw > .md-ko-cell,
+  .md-row-tw .md-pair,
+  .md-row-tw.md-row-solid::before,
+  .md-row-tw.md-row-air::before {
+    grid-row: 1 / 3;
+  }
+
+  .md-row-tw.md-row-kp > .usual-line,
+  .md-row-tw.md-row-kp > .md-ko-cell,
+  .md-row-tw.md-row-kp .md-pair {
+    grid-row: 1 / 4;
+  }
+
+  .md-row-tw > .md-call-solid,
+  .md-row-tw > .md-call-air {
+    margin-top: 10px;
+  }
+
+  .md-row-tw > .usual-line {
+    --tw-top: auto;
+    --tw-bottom: 19px;
+  }
+
+  /* Alone: it stands where the Solid would, on the row's one line. */
+  .md-row-tw-alone .md-call-tw {
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .md-row-tw-alone > .usual-line,
+  .md-row-tw-alone > .md-ko-cell,
+  .md-row-tw-alone .md-pair {
+    grid-row: 1;
+  }
+
+  .md-row-tw-alone > .usual-line {
+    --tw-top: calc(50% + 12px);
+    --tw-bottom: auto;
+  }
+}
