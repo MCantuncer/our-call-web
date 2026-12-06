@@ -52,10 +52,14 @@ export const WHY_NOT_USUAL = 0.3
  * in some blind seasons). Handicaps can be both: at 19%+ and 1.6 times usual the winning margins (home by exactly 2,
  * visitor by exactly 2, visitor by 3+) held in all 5 blind and 7 older seasons, about 380 more why nots a season
  * landing 22% (Can, 2026-12-05). Test: project files our-call-design/more-calls/.
- * Mix bets ("1 ve Üst 2.5", "1 ve KG Var", Can 2026-12-06) were tested as Solids only: blind 2021-26 about 290 a season
- * said 58% happened 62%, every blind and older season (project files our-call-design/mix-bets/).
  */
-const SOLID_ONLY: ReadonlySet<BetGroup> = new Set<BetGroup>(['btts', 'teamGoals', 'resultGoals', 'resultBtts'])
+const SOLID_ONLY: ReadonlySet<BetGroup> = new Set<BetGroup>(['btts', 'teamGoals'])
+/**
+ * Mix bets ("1 ve Üst 2.5", "1 ve KG Var", Can 2026-12-06) show our chance and iddaa's price but are never a call: as
+ * Solids they landed under what we said in 2024-25 (said 60.5%, happened 56.1%) on the current model. The api keeps no
+ * bold record for them either. Test: project files our-call-design/mix-bets/.
+ */
+const SHOWN_ONLY: ReadonlySet<BetGroup> = new Set<BetGroup>(['resultGoals', 'resultBtts'])
 /**
  * A "plot twist" (Can, 2026-12-06): a half-time/full-time reversal, 1/2 or 2/1, we give at least PLOT_TWIST_FLOOR and
  * PLOT_TWIST_TIMES its usual rate; per match the one with the most times usual. About one a week, landing about 1 in
@@ -425,10 +429,11 @@ function judge(key: string, kind: BetKind, ours: number, odds: number, usual: nu
   const lift = ok ? (ours - usual) * 100 : null
   const isBold = times !== null && times >= BOLD_TIMES - EPS && ours >= BOLD_FLOOR - EPS
   const bold = isBold && times !== null ? bolds(key, times) : null
-  const held = isBold && bold !== null && bold.matches >= RECORD_MIN_MATCHES && bold.happened >= bold.said
+  const held = !SHOWN_ONLY.has(kind.group) && isBold && bold !== null && bold.matches >= RECORD_MIN_MATCHES && bold.happened >= bold.said
   const outBelieved = iddaa === null || iddaa > ours + EPS
   const rare =
     !SOLID_ONLY.has(kind.group) &&
+    !SHOWN_ONLY.has(kind.group) &&
     ok &&
     times !== null &&
     times >= WHY_NOT_TIMES - EPS &&
