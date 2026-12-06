@@ -1,5 +1,5 @@
 import { betsOf, boldLookup, callOf, plotTwistsHeld, recordLookup, whyNotLookup, type Bet, type MatchCall } from './bets'
-import type { LeagueTable, Match, MatchdayData, StampedCall } from './football'
+import type { LeagueTable, Match, MatchdayData, PlotTwistRecord, StampedCall } from './football'
 
 export interface MatchView {
   match: Match
@@ -7,6 +7,8 @@ export interface MatchView {
   answer: MatchCall
   /** The match's league table, when the file has it. */
   table?: LeagueTable
+  /** How plot twists did, for the card's record lines. */
+  plotTwists?: PlotTwistRecord
 }
 
 /** The answer a stamp names, from the match's own bets; null when a stamped key is not among them. */
@@ -46,7 +48,7 @@ export function viewsOf(data: MatchdayData): Map<string, MatchView> {
   for (const match of data.matches) {
     const bets = betsOf(match, lookup, bolds, whyNots)
     const answer = (match.call && answerOfStamp(match.call, bets)) || callOf(bets, twists)
-    views.set(match.id, { match, bets, answer, table: data.tables?.[match.league] })
+    views.set(match.id, { match, bets, answer, table: data.tables?.[match.league], plotTwists: data.plot_twist_record_2014_26 })
   }
   return views
 }

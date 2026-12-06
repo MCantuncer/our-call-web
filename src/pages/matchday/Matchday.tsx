@@ -8,7 +8,7 @@ import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
 import { betWords } from '../../lib/betWords'
-import { backs, landed, lineAt, regionOf, type Bet } from '../../lib/bets'
+import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bets'
 import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
@@ -258,7 +258,7 @@ function Row({
       }
     >
       <span className="md-bet">
-        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'solid' ? 24 : 20} />
+        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'solid' ? 24 : 20} walk={kind === 'twist' && out ? walkOf(bet.kind, match.result) : undefined} />
         <span className="md-bet-name">
           <BetName kind={bet.kind} match={match} />
         </span>
