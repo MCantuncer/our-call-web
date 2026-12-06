@@ -1,4 +1,4 @@
-import { betsOf, boldLookup, callOf, plotTwistsHeld, recordLookup, whyNotLookup, type Bet, type MatchCall } from './bets'
+import { betsOf, boldLookup, callOf, plotTwistsIn, recordLookup, whyNotLookup, type Bet, type MatchCall } from './bets'
 import type { LeagueTable, Match, MatchdayData, PlotTwistRecord, StampedCall } from './football'
 
 export interface MatchView {
@@ -43,11 +43,10 @@ export function viewsOf(data: MatchdayData): Map<string, MatchView> {
   const lookup = recordLookup(data.record_said_vs_happened_2021_26)
   const bolds = boldLookup(data.bold_record_2021_26)
   const whyNots = whyNotLookup(data.why_not_record_2014_26)
-  const twists = plotTwistsHeld(data.plot_twist_record_2014_26)
   const views = new Map<string, MatchView>()
   for (const match of data.matches) {
     const bets = betsOf(match, lookup, bolds, whyNots)
-    const answer = (match.call && answerOfStamp(match.call, bets)) || callOf(bets, twists)
+    const answer = (match.call && answerOfStamp(match.call, bets)) || callOf(bets, plotTwistsIn(data.plot_twist_record_2014_26, match.league))
     views.set(match.id, { match, bets, answer, table: data.tables?.[match.league], plotTwists: data.plot_twist_record_2014_26 })
   }
   return views
@@ -61,7 +60,6 @@ export function stampCalls(data: MatchdayData): number {
   const lookup = recordLookup(data.record_said_vs_happened_2021_26)
   const bolds = boldLookup(data.bold_record_2021_26)
   const whyNots = whyNotLookup(data.why_not_record_2014_26)
-  const twists = plotTwistsHeld(data.plot_twist_record_2014_26)
   let stamped = 0
   for (const match of data.matches) {
     const then = match.judged_with
@@ -76,7 +74,7 @@ export function stampCalls(data: MatchdayData): number {
           whyNotLookup(then.why_not_record_2014_26 ?? undefined),
         )
       : betsOf(match, lookup, bolds, whyNots)
-    const held = then ? plotTwistsHeld(then.plot_twist_record_2014_26) : twists
+    const held = plotTwistsIn(then ? then.plot_twist_record_2014_26 : data.plot_twist_record_2014_26, match.league)
     match.call = stampOf(callOf(bets, held), data.generated_at ?? data.lines_as_of)
     stamped++
   }

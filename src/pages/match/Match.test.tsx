@@ -127,8 +127,8 @@ describe('Why we say it', () => {
       expect(call).toHaveTextContent('Nice lead')
       expect(call).toHaveTextContent('Marseille win')
       expect(call).toHaveTextContent('4.6%ours')
-      expect(within(call).getByLabelText(/^Plot twists like this, 2021–22 to 2025–26: said 4\.9%, happened 6\.0% in 215 matches; 2014–15 to 2020–21: said 4\.7%, happened 4\.7% in 446$/)).toBeInTheDocument()
-      expect(call).toHaveTextContent('2014–21 said 4.7%')
+      expect(within(call).getByLabelText(/^Plot twists like this, 2021–22 to 2025–26: said 4\.8%, happened 4\.9% in 266 matches; 2014–15 to 2020–21: said 4\.8%, happened 5\.2% in 388$/)).toBeInTheDocument()
+      expect(call).toHaveTextContent('2014–21 said 4.8%')
     })
 
     it('says whether a played twist happened, and draws what came true', () => {

@@ -529,6 +529,10 @@ export const plotTwistsHeld = (record: PlotTwistRecord | undefined | null) =>
   record.blind.happened >= record.blind.said &&
   record.older.happened >= record.older.said
 
+/** Plot twists show in a league only when the record held (plotTwistsHeld) and is about that league. */
+export const plotTwistsIn = (record: PlotTwistRecord | undefined | null, league: string) =>
+  plotTwistsHeld(record) && !!record?.league_names?.includes(league)
+
 /** A reversal we give PLOT_TWIST_FLOOR and PLOT_TWIST_TIMES its usual rate or more: a match's plot twist, at any price. */
 export const isPlotTwist = (bet: Bet) =>
   PLOT_TWIST_BETS.has(bet.key) && bet.times !== null && bet.ours >= PLOT_TWIST_FLOOR - EPS && bet.times >= PLOT_TWIST_TIMES - EPS
