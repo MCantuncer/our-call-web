@@ -27,7 +27,7 @@ export default function App() {
   let page
   if (!data) page = <LinesState kind={state.status === 'unavailable' ? 'unavailable' : 'loading'} onRetry={retry} />
   else if (view) page = <Match view={view} linesAsOf={data.lines_as_of} source={data.odds_source} />
-  else if (route.section === 'record') page = <Record data={data} place={route.record} />
+  else if (route.section === 'record') page = <Record data={data} views={views} place={route.record} />
   else {
     const mode = route.section === 'results' ? 'results' : 'upcoming'
     page = <Matchday key={mode} data={data} views={views} now={now} day={route.day} mode={mode} />
