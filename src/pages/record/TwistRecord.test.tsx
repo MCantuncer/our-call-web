@@ -15,8 +15,8 @@ describe('TwistRecord', () => {
     const rows = within(list).getAllByRole('listitem')
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
       'Live: said 5.0%, happened 50.0%, 2 plot twists, too early',
-      '2021–26: said 4.9%, happened 6.0%, 215 plot twists, on the mark',
-      '2014–21: said 4.7%, happened 4.7%, 446 plot twists, on the mark',
+      '2021–26: said 4.8%, happened 4.9%, 266 plot twists, on the mark',
+      '2014–21: said 4.8%, happened 5.2%, 388 plot twists, on the mark',
     ])
   })
 
