@@ -1465,3 +1465,45 @@
 .mt-tw-missed .mt-tw-figs b {
   color: var(--text-2);
 }
+
+/* ---------- goal watch: the match in play ---------- */
+.mt-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: -1px;
+}
+
+/* Now: the live dot is gold; the minute stays in ink. */
+.mt-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--now-ink);
+  box-shadow: 0 0 8px var(--gold);
+}
+
+.mt-live-HT b {
+  color: var(--text-2);
+}
+
+.mt-live-score {
+  display: inline-block;
+  margin: 0 10px;
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1;
+  vertical-align: -5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mt-live-dot {
+    animation: mt-live-breathe 2.8s ease-in-out 3;
+  }
+}
+
+@keyframes mt-live-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}

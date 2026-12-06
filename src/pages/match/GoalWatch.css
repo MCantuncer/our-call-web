@@ -1,0 +1,203 @@
+/* Goal watch on the match card: the chances that count now, the chart of the whole match, its alerts in words. */
+.gw-card {
+  position: relative;
+  margin-top: 18px;
+  padding: 16px 18px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+
+/* The room's light falls on the pulse: warm, from below, strongest under an open warning. */
+.gw-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(90% 60% at 30% 100%, rgb(var(--lamp) / 0.05), transparent 70%);
+}
+
+.gw-card-fired::before {
+  background: radial-gradient(90% 70% at 40% 100%, rgb(var(--lamp) / 0.11), transparent 72%);
+}
+
+:root[data-theme='light'] .gw-card::before {
+  background: radial-gradient(90% 60% at 30% 100%, rgb(196 120 24 / 0.05), transparent 70%);
+}
+
+:root[data-theme='light'] .gw-card-fired::before {
+  background: radial-gradient(90% 70% at 40% 100%, rgb(196 120 24 / 0.1), transparent 72%);
+}
+
+.gw-card-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  row-gap: 10px;
+  margin-bottom: 8px;
+}
+
+.gw-card-title {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.gw-card-age {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* The chances that count, always on their own line, so the head never changes height as the match moves on. */
+.gw-card-chances {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 36px;
+  min-height: 50px;
+}
+
+.gw-card-chance {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 14px;
+}
+
+.gw-card-chance small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.gw-card-figs {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gw-card-chance b {
+  font-size: 24px;
+  font-weight: 650;
+}
+
+.gw-card-chance-quiet b {
+  color: var(--text-2);
+}
+
+.gw-pc {
+  font-size: 0.64em;
+  margin-left: 1px;
+}
+
+.gw-card-usual {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.gw-card-usual .num {
+  font-weight: 600;
+}
+
+.gw-card-record {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.gw-card-record b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+@media (max-width: 379px) {
+  .gw-card {
+    padding: 14px 14px 10px;
+  }
+
+  .gw-card-chances {
+    column-gap: 18px;
+  }
+}
+
+/* Wide screens: the match keeps its column; goal watch takes the room beside it, from the top, and stays in view. */
+@media (min-width: 1280px) {
+  .mt-gw-on {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 640px) minmax(440px, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .mt-gw-on > * {
+    grid-column: 1;
+  }
+
+  .mt-gw-on > .mt-hero {
+    width: 100%;
+  }
+
+  .mt-gw-on > .gw-card {
+    grid-column: 2;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 16px;
+    margin-top: 44px;
+  }
+}
+
+/* The key: our chance is the line, the usual the flat rule under it. */
+.gw-legend {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.gw-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gw-legend-ours::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 1px;
+}
+
+.gw-legend-usual::before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: var(--text-2);
+}
+
+.gw-card-alerts {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.gw-card-alerts .ga {
+  width: auto;
+}

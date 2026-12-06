@@ -41,5 +41,8 @@
   {"name": "twist-card-landed", "path": "/#match/leverkusen-gladbach", "data": "twist"},
   {"name": "twist-card-missed", "path": "/#match/frosinone-inter", "data": "twist"},
   {"name": "goalwatch-board", "path": "/#matchday/2026-12-06", "data": "goalwatch"},
+  {"name": "goalwatch-card", "path": "/#match/rennes-brest", "data": "goalwatch"},
+  {"name": "goalwatch-card-landed", "path": "/#match/kalamata-levadiakos", "data": "goalwatch"},
+  {"name": "goalwatch-card-missed", "path": "/#match/lazio-atalanta", "data": "goalwatch"},
   {"name": "lines-unavailable", "path": "/#matchday", "data": "down"}
 ]
