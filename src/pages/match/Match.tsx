@@ -22,6 +22,9 @@ import { Lately } from './Lately'
 import { Standings } from './Standings'
 import './Match.css'
 import { WhyWeSayIt } from './WhyWeSayIt'
+import { GoalWatch } from './GoalWatch'
+import { RedCard } from '../../components/GoalAlert'
+import { inPlay, liveClockOf, useMatchWatch } from '../../lib/goalwatch/live'
 
 const pct = (x: number) => Math.round(x * 100)
 
@@ -367,9 +370,26 @@ function Twist({ bet, view, source }: { bet: Bet; view: MatchView; source: strin
 }
 
 /** One match: its lantern, our call drawn against the league's usual rate, its record, and every bet folded by group. */
-export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; linesAsOf: string; source: string; timeZone?: string }) {
+export function Match({
+  view,
+  linesAsOf,
+  source,
+  timeZone,
+  now,
+}: {
+  view: MatchView
+  linesAsOf: string
+  source: string
+  timeZone?: string
+  /** The page's clock, for how fresh the goal watch is. */
+  now?: number
+}) {
   const { codes } = useNotation()
   const { match, bets, answer } = view
+  // Goal watch: once the feed has seen the match. In play, the hero carries the minute and the score.
+  const watch = useMatchWatch(match.id)
+  const at = now ?? (watch ? Date.parse(watch.seen) : 0)
+  const playing = watch && !match.result && inPlay(watch, at) ? watch : undefined
   const [open, setOpen] = useState<Set<BetGroup>>(() => new Set<BetGroup>(['result']))
   const call = answer.call
   const shown = call ?? answer.nearest
@@ -394,7 +414,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
     })
 
   return (
-    <article className="mt">
+    <article className={watch ? 'mt mt-gw-on' : 'mt'}>
       <a className="mt-back" href={hrefOf('matchday', dateOf(kickoff, timeZone))}>
         <CaretLeft size={18} aria-hidden="true" />
         Matchday
@@ -405,6 +425,16 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
           {match.home.name} v {match.away.name}
         </h1>
         <p className="mt-meta">
+          {playing ? (
+            <>
+              <span className={`mt-live mt-live-${playing.phase}`}>
+                {playing.phase !== 'HT' ? <i className="mt-live-dot" aria-hidden="true" /> : null}
+                <b className="num">{liveClockOf(playing)}</b>
+                <RedCard n={playing.reds} />
+              </span>
+              {' · '}
+            </>
+          ) : null}
           <b className="num">{clockOf(kickoff, timeZone)}</b> · {dayLabel} · {match.league}
           {match.country ? `, ${match.country}` : null}
           {match.result ? (
@@ -419,14 +449,20 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
         <Lantern grid={grid} region={shown ? regionOf(shown.kind) : null} isCall={Boolean(call)} ft={match.result?.ft} />
         <div className="mt-corner mt-corner-home">
           <Crest club={match.home} lit={lit === 'home'} size={44} />
-          <p className="mt-team">{match.home.short}</p>
+          <p className="mt-team">
+            {match.home.short}
+            {playing ? <b className="mt-live-score num">{playing.score[0]}</b> : null}
+          </p>
           <small>
             <span className="num">{match.goals_expected[0].toFixed(2)}</span> xG
           </small>
         </div>
         <div className="mt-corner mt-corner-away">
           <Crest club={match.away} lit={lit === 'away'} size={44} />
-          <p className="mt-team">{match.away.short}</p>
+          <p className="mt-team">
+            {playing ? <b className="mt-live-score num">{playing.score[1]}</b> : null}
+            {match.away.short}
+          </p>
           <small>
             <span className="num">{match.goals_expected[1].toFixed(2)}</span> xG
           </small>
@@ -443,6 +479,8 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
           </p>
         ))}
       </section>
+
+      {watch ? <GoalWatch watch={watch} now={at} /> : null}
 
       <section className={`mt-call${state ? ` mt-call-${state}` : ''}`} aria-labelledby="mt-call-title">
         <div className="mt-call-who">
