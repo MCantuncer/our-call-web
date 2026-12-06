@@ -5,7 +5,7 @@ import { windowOf } from '../../lib/record'
 /** Settled Kupons on the site before their own line is judged, like a range under 200 matches. */
 export const KUPON_LIVE_MIN = 100
 
-interface Line {
+export interface Line {
   label: string
   said: number
   happened: number
@@ -17,11 +17,12 @@ const fmt = (v: number) => v.toFixed(1)
 const era = (s: string) => `${s.slice(0, 4)}–${s.slice(-2)}`
 const signed = (gap: number) => `${gap > 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)}`
 
-function Row({ line }: { line: Line }) {
+/** One line of a ledger: said, happened, how far off when past its window, how many. `unit` names what was counted. */
+export function Row({ line, unit = 'Kupon' }: { line: Line; unit?: string }) {
   const gap = line.happened - line.said
   const off = !line.early && Math.abs(gap) > windowOf(line.said) + 1e-9
   const label =
-    `${line.label}: said ${fmt(line.said)}%, happened ${fmt(line.happened)}%, ${line.slips.toLocaleString('en-US')} Kupon${line.slips === 1 ? '' : 's'}` +
+    `${line.label}: said ${fmt(line.said)}%, happened ${fmt(line.happened)}%, ${line.slips.toLocaleString('en-US')} ${unit}${line.slips === 1 ? '' : 's'}` +
     (line.early ? ', too early' : off ? `, off by ${Math.abs(gap).toFixed(1)} points` : ', on the mark')
   return (
     <li className={`rc-kp-row rc-lgrid${line.early ? ' rc-early' : ''}`} aria-label={label}>
