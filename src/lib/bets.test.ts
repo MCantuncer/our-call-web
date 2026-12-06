@@ -5,6 +5,7 @@ import {
   BOLD_FLOOR,
   BOLD_TIMES,
   RECORD_MIN_MATCHES,
+  backs,
   backsUp,
   betsOf,
   boldBandOf,
@@ -122,13 +123,15 @@ describe('betsOf', () => {
     const bets = betsOf(quietMatch(), noRecord)
     expect(bets).toHaveLength(57)
     expect(new Set(bets.map((b) => b.key)).size).toBe(57)
-    expect(new Set(bets.map((b) => b.kind.group))).toEqual(new Set(BET_GROUPS.filter((g) => !['btts', 'teamGoals', 'handicap'].includes(g))))
+    expect(new Set(bets.map((b) => b.kind.group))).toEqual(
+      new Set(BET_GROUPS.filter((g) => !['btts', 'teamGoals', 'handicap', 'resultGoals', 'resultBtts'].includes(g))),
+    )
   })
 
   it('adds both teams score, each side\'s goals and the handicaps when the file has them: 2 + 12 + 12 more', () => {
     const bets = betsOf(sideMatch(), noRecord)
     expect(bets).toHaveLength(83)
-    expect(new Set(bets.map((b) => b.kind.group))).toEqual(new Set(BET_GROUPS))
+    expect(new Set(bets.map((b) => b.kind.group))).toEqual(new Set(BET_GROUPS.filter((g) => !['resultGoals', 'resultBtts'].includes(g))))
     expect(byKey(bets, 'btts-no').ours).toBeCloseTo(0.42)
     expect(byKey(bets, 'awayGoals-u1.5').ours).toBeCloseTo(0.7)
     expect(byKey(bets, 'handicap-1-2').ours).toBe(0.5) // the home side starts a goal down: visitor's side of it
@@ -426,6 +429,72 @@ describe('both teams score, team goals and handicaps', () => {
     expect(landed({ group: 'handicap', line: '-1', side: 1 }, ft)).toBe(true) // 2-1 with the home side a goal down
     expect(landed({ group: 'handicap', line: '+1', side: 0 }, ft)).toBe(true)
     expect(landed({ group: 'handicap', line: '-2', side: 2 }, ft)).toBe(true)
+  })
+})
+
+/** Trabzonspor v Çorum, 2026-12-06: our mix chances and iddaa's prices for the 2.5 line and both teams score. */
+function mixMatch(): Match {
+  const m = sideMatch()
+  const t = (h: number, d: number, a: number): [number, number, number] => [h, d, a]
+  const line = (over: [number, number, number], under: [number, number, number]) => ({ over, under })
+  m.ours.result_goals = {
+    '1.5': line(t(0.6, 0.12, 0.1), t(0.08, 0.06, 0.04)),
+    '2.5': line(t(0.541, 0.08, 0.06), t(0.136, 0.1, 0.084)),
+    '3.5': line(t(0.35, 0.02, 0.03), t(0.33, 0.16, 0.11)),
+    '4.5': line(t(0.2, 0.01, 0.01), t(0.48, 0.17, 0.13)),
+  }
+  m.ours.result_btts = { yes: t(0.33, 0.12, 0.09), no: t(0.35, 0.06, 0.05) }
+  m.odds.result_goals = {
+    '1.5': line(t(1.21, 7.15, 11.8), t(10.5, 27, 34)),
+    '2.5': line(t(1.45, 16.45, 13.4), t(4.39, 8.3, 22.45)),
+    '3.5': line(t(1.99, 16.85, 30.5), t(2.31, 8.93, 13)),
+    '4.5': line(t(3.01, 35, 35), t(1.66, 6.36, 11.45)),
+  }
+  m.odds.result_btts = { yes: t(2.27, 7.15, 14.5), no: t(2.09, 25.5, 20.35) }
+  m.usual!.result_goals = {
+    '1.5': line(t(0.38, 0.17, 0.25), t(0.06, 0.08, 0.06)),
+    '2.5': line(t(0.3, 0.1, 0.2), t(0.14, 0.15, 0.11)),
+    '3.5': line(t(0.17, 0.02, 0.1), t(0.27, 0.23, 0.21)),
+    '4.5': line(t(0.08, 0.01, 0.04), t(0.36, 0.24, 0.27)),
+  }
+  m.usual!.result_btts = { yes: t(0.22, 0.17, 0.16), no: t(0.22, 0.08, 0.15) }
+  return m
+}
+
+describe('mix bets: the result and the goals, both', () => {
+  it('lists 24 result & goals bets and 6 result & both score bets when the file has them', () => {
+    const bets = betsOf(mixMatch(), noRecord)
+    expect(bets).toHaveLength(83 + 30)
+    expect(new Set(bets.map((b) => b.kind.group))).toEqual(new Set(BET_GROUPS))
+    const ts = byKey(bets, 'resultGoals-1-o2.5')
+    expect(ts.kind).toEqual({ group: 'resultGoals', side: 0, over: true, line: '2.5' })
+    expect(ts.ours).toBeCloseTo(0.541)
+    expect(ts.usual).toBeCloseTo(0.3)
+    const book = [1.45, 16.45, 13.4, 4.39, 8.3, 22.45].reduce((s, p) => s + 1 / p, 0) // all six sides of the market
+    expect(ts.iddaa).toBeCloseTo(1 / 1.45 / book)
+    expect(byKey(bets, 'resultBtts-2-no').ours).toBeCloseTo(0.05)
+  })
+
+  it('a mix bet can be the Solid, never a "why not"', () => {
+    const m = mixMatch()
+    const bolds = boldLookup([{ bet: 'resultGoals-1-o2.5', times: '1.6-2', matches: 1817, usual: 26.9, said: 46.7, happened: 48.5 }])
+    const whyNots = whyNotLookup([
+      { bet: 'resultGoals-2-o2.5', times: '2+', matches: 1304, usual: 8, said: 22, happened: 24, older_matches: 1500, older_said: 22, older_happened: 24 },
+    ])
+    m.ours.result_goals!['2.5'].over[2] = 0.22 // 1.1 times usual: not even bold, and never a why not anyway
+    const answer = callOf(betsOf(m, noRecord, bolds, whyNots))
+    expect(answer.call?.key).toBe('resultGoals-1-o2.5')
+    expect(answer.whyNot).toBeNull()
+  })
+
+  it('settles on the full-time score, backs the side it names', () => {
+    const ft = { ft: [2, 1] as [number, number], ht: [0, 0] as [number, number] }
+    expect(landed({ group: 'resultGoals', side: 0, over: true, line: '2.5' }, ft)).toBe(true)
+    expect(landed({ group: 'resultGoals', side: 0, over: false, line: '2.5' }, ft)).toBe(false)
+    expect(landed({ group: 'resultGoals', side: 0, over: true, line: '2.5' }, { ft: [2, 0], ht: [0, 0] })).toBe(false)
+    expect(landed({ group: 'resultBtts', side: 0, yes: true }, ft)).toBe(true)
+    expect(landed({ group: 'resultBtts', side: 1, yes: true }, { ft: [0, 0], ht: [0, 0] })).toBe(false)
+    expect(backs({ group: 'resultBtts', side: 2, yes: false })).toBe('away')
   })
 })
 
