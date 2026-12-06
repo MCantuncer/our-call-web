@@ -1273,3 +1273,173 @@
     stroke-dashoffset: 1;
   }
 }
+
+/* ---------- the plot twist: the call's second act ----------
+   Under the call, behind a rule and lit faintly from the top right: the walk drawn big beside what has to happen,
+   ours as the hero (the same size as a Solid's), its own track on the ruler, then its record blind and older. */
+.mt-tw {
+  position: relative;
+  margin: 16px -18px 0;
+  padding: 14px 18px 0;
+  border-top: 1px solid var(--border);
+  background: radial-gradient(80% 60% at 100% 0%, rgb(var(--lamp) / 0.06), transparent 65%);
+}
+
+:root[data-theme='light'] .mt-tw {
+  background: radial-gradient(80% 60% at 100% 0%, rgb(122 80 34 / 0.05), transparent 65%);
+}
+
+.mt-tw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mt-tw-code {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.mt-tw-code b {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.mt-tw-acts {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  column-gap: 14px;
+  margin-top: 8px;
+}
+
+.mt-tw-walk .htft-path {
+  stroke-width: 0.62;
+}
+
+.mt-tw-walk .htft-level,
+.mt-tw-walk .htft-open {
+  stroke-width: 0.45;
+}
+
+.mt-tw-walk .htft-ghost {
+  stroke-width: 0.45;
+  stroke-dasharray: 0.6 0.7;
+}
+
+/* Each act stands level with its row of the walk: half time at 11/24, full time at 20.5/24 of 72px. */
+.mt-tw-list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: 72px;
+}
+
+.mt-tw-act {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  margin-top: -13px;
+  font-size: 15px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.mt-tw-act > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mt-tw-ht {
+  top: 33px;
+}
+
+.mt-tw-ft {
+  top: 61.5px;
+}
+
+.mt-tw-when {
+  width: 22px;
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.mt-tw-act b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.mt-tw-ht b {
+  color: var(--text-2);
+}
+
+.mt-tw-figs {
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  margin-top: 12px;
+}
+
+.mt-tw-figs p {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.mt-tw-figs b {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1;
+}
+
+.mt-tw-figs .mt-tw-hero {
+  font-size: 34px;
+}
+
+.mt-tw-hero .mt-pc {
+  font-size: 18px;
+}
+
+.mt-tw-ruler {
+  height: 52px;
+  margin-top: 14px;
+}
+
+.mt-tw-ruler .usual-line .usual-line-twist {
+  --tw-top: auto;
+  --tw-bottom: 14px;
+}
+
+.mt-tw-older {
+  display: block;
+  font-size: 12px;
+  color: var(--faint);
+  margin-top: 1px;
+}
+
+.mt-tw .mt-records li {
+  align-items: flex-start;
+  padding: 6px 0;
+}
+
+.mt-tw .mt-records li > .kind-glyph {
+  margin-top: 1px;
+}
+
+.mt-tw-missed .mt-tw-hero,
+.mt-tw-missed .mt-tw-figs b {
+  color: var(--text-2);
+}

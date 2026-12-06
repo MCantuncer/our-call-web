@@ -408,6 +408,25 @@
   stroke-linejoin: round;
 }
 
+/* A played HT/FT that missed: the part that did not happen is a ghost. One that landed ends in green. */
+.htft-ghost {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 1.2;
+  stroke-dasharray: 1.5 1.9;
+  stroke-linecap: round;
+}
+
+.htft-open {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 1.1;
+}
+
+.htft-good {
+  fill: var(--good);
+}
+
 .kind-glyph {
   flex: none;
   display: block;
