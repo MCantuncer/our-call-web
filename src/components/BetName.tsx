@@ -73,6 +73,27 @@ export function BetName({ kind, match, short = false }: { kind: BetKind; match: 
           {kind.team === 'home' ? match.home.short : match.away.short} {kind.over ? 'over' : 'under'} <b className="num">{kind.line}</b>
         </>
       )
+    case 'resultGoals':
+      // On the card the goals lead, so a narrow row cuts the club's name, never the line
+      return short ? (
+        <>
+          {kind.over ? 'Over' : 'Under'} <b className="num">{kind.line}</b> · <b className="num">{codes[kind.side]}</b> {team(kind.side)}
+        </>
+      ) : (
+        <>
+          <b className="num">{codes[kind.side]}</b> {team(kind.side)} & {kind.over ? 'over' : 'under'} <b className="num">{kind.line}</b>
+        </>
+      )
+    case 'resultBtts':
+      return short ? (
+        <>
+          <b>{kind.yes ? 'Yes' : 'No'}</b> · <b className="num">{codes[kind.side]}</b> {team(kind.side)}
+        </>
+      ) : (
+        <>
+          <b className="num">{codes[kind.side]}</b> {team(kind.side)} & both score <b>{kind.yes ? 'Yes' : 'No'}</b>
+        </>
+      )
     case 'handicap':
       return (
         <>
