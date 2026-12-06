@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
-import { KindGlyph } from '../../components/KindGlyph'
+import { KindGlyph, type Kind } from '../../components/KindGlyph'
 import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
@@ -21,6 +21,8 @@ import { KuponSlips, KuponStubs, type Pointing } from './Kupon'
 import type { Kupon, KuponLeg } from '../../lib/kupons'
 
 const pct = (x: number) => Math.round(x * 100)
+/** Ours as shown: whole points, with a tenth under 10% (a plot twist's 4.6%). */
+const ourPct = (x: number) => (x < 0.095 ? (x * 100).toFixed(1) : String(pct(x)))
 
 /** A Kupon leg as the board shows it: its bet, and every target whose slip holds it. */
 interface BoardLeg {
@@ -61,7 +63,11 @@ const inKupon = (targets: readonly number[] | undefined) => (targets?.length ? `
 export interface Kinds {
   solid: boolean
   why: boolean
+  twist: boolean
 }
+
+const NO_KINDS: Kinds = { solid: false, why: false, twist: false }
+const anyKind = (k: Kinds) => k.solid || k.why || k.twist
 
 const KINDS_KEY = 'oc-kinds'
 const OLD_CALLS_ONLY_KEY = 'oc-calls-only'
@@ -70,19 +76,25 @@ const OLD_CALLS_ONLY_KEY = 'oc-calls-only'
 function readKinds(): Kinds {
   try {
     const saved = window.localStorage.getItem(KINDS_KEY)
-    if (saved) return { solid: saved !== 'why', why: saved !== 'solid' }
+    // Before plot twists the plates were saved as 'both', 'solid' or 'why'; now as the picked kinds, comma separated.
+    if (saved === 'both') return { solid: true, why: true, twist: false }
+    if (saved) {
+      const on = new Set(saved.split(','))
+      return { solid: on.has('solid'), why: on.has('why'), twist: on.has('twist') }
+    }
     // "Calls only", before "why not" calls came: the Solid plate.
-    if (window.localStorage.getItem(OLD_CALLS_ONLY_KEY) === '1') return { solid: true, why: false }
+    if (window.localStorage.getItem(OLD_CALLS_ONLY_KEY) === '1') return { ...NO_KINDS, solid: true }
   } catch {
     // fall through
   }
-  return { solid: false, why: false }
+  return NO_KINDS
 }
 
 function saveKinds(k: Kinds) {
   try {
     window.localStorage.removeItem(OLD_CALLS_ONLY_KEY)
-    if (k.solid || k.why) window.localStorage.setItem(KINDS_KEY, k.solid && k.why ? 'both' : k.solid ? 'solid' : 'why')
+    const on = (['solid', 'why', 'twist'] as const).filter((kind) => k[kind])
+    if (on.length) window.localStorage.setItem(KINDS_KEY, on.join(','))
     else window.localStorage.removeItem(KINDS_KEY)
   } catch {
     // Not remembered; the filter still works for this visit.
@@ -91,7 +103,9 @@ function saveKinds(k: Kinds) {
 
 /** A match passes the plates when it has a call of a picked kind; with none picked, every match does. */
 const passes = (answer: MatchCall | undefined, k: Kinds) =>
-  (!k.solid && !k.why) || Boolean(answer && ((k.solid && answer.call) || (k.why && answer.whyNot)))
+  !anyKind(k) || Boolean(answer && ((k.solid && answer.call) || (k.why && answer.whyNot) || (k.twist && answer.plotTwist)))
+
+const KIND_NAME: Record<Kind, string> = { solid: 'Solid', why: 'Why not', twist: 'Plot twist' }
 
 /** Did the call land? Null until the match has a result. */
 const outcomeOf = (call: Bet | null, match: Match) =>
@@ -210,9 +224,10 @@ function Row({
   const { match, answer } = view
   const call = answer.call
   const near = answer.nearest
-  // With one plate on, the other kind steps back: hidden, its place kept by a small dot.
-  const showSolid = !(kinds.why && !kinds.solid)
-  const whyNot = kinds.solid && !kinds.why ? null : answer.whyNot
+  // With a plate on, the kinds it leaves out step back: hidden, the Solid's place kept by a small dot.
+  const showSolid = !anyKind(kinds) || kinds.solid
+  const whyNot = anyKind(kinds) && !kinds.why ? null : answer.whyNot
+  const twist = anyKind(kinds) && !kinds.twist ? null : answer.plotTwist
   const lit = call ? backs(call.kind) : whyNot ? backs(whyNot.kind) : null
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
   // A played match shows its score and whether the call landed on the Matchday too, not only on Results.
@@ -221,33 +236,40 @@ function Row({
   const half = over ? match.result?.ht : undefined
   const outcome = over ? outcomeOf(call, match) : undefined
   const whyOutcome = over ? outcomeOf(whyNot, match) : undefined
+  const twistOutcome = over ? outcomeOf(twist, match) : undefined
   const winner = score ? (score[0] > score[1] ? 0 : score[0] < score[1] ? 1 : -1) : -1
 
   const said = (bet: Bet, kind: string, out?: 'landed' | 'missed') =>
-    `${kind}: ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%${bet.usual !== null ? `, usually ${pct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
+    `${kind}: ${betWords(bet.kind, match, codes)}, ours ${ourPct(bet.ours)}%${bet.usual !== null ? `, usually ${ourPct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
 
   // One call: its name, then iddaa and ours in fixed slots, so the figures stand in columns down the board.
   // A Kupon leg on a shown call gets its figure on that call; any other leg gets a line of its own (legLine).
   const onLine = (bet: Bet) => legs.find((l) => l.leg.key === bet.key)?.targets
-  const callLine = (bet: Bet, kind: 'solid' | 'why', out?: 'landed' | 'missed') => (
+  const CLASS = { solid: 'md-call md-call-solid', why: 'md-call md-call-air', twist: 'md-call md-call-tw' }
+  const callLine = (bet: Bet, kind: Kind, out?: 'landed' | 'missed') => (
     <span
-      className={`${kind === 'why' ? 'md-call md-call-air' : 'md-call md-call-solid'}${out ? ` md-call-${out}` : ''}`}
+      className={`${CLASS[kind]}${out ? ` md-call-${out}` : ''}`}
       aria-label={
-        (kind === 'why' ? said(bet, call ? 'Why not, the sharper version' : 'Why not', out) : said(bet, 'Solid', out)) +
-        inKupon(onLine(bet))
+        (kind === 'why'
+          ? said(bet, call ? 'Why not, the sharper version' : 'Why not', out)
+          : kind === 'twist'
+            ? said(bet, 'Plot twist', out)
+            : said(bet, 'Solid', out)) + inKupon(onLine(bet))
       }
     >
       <span className="md-bet">
-        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'why' ? 20 : 24} />
+        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'solid' ? 24 : 20} />
         <span className="md-bet-name">
           <BetName kind={bet.kind} match={match} />
         </span>
         <Figs targets={onLine(bet) ?? []} />
+        {/* In the name's own cell, so the figures keep their columns on wide screens too. */}
+        {kind === 'twist' ? <span className="md-kind md-kind-tw">Plot twist</span> : null}
       </span>
       {kind === 'why' ? <span className="md-kind">Why not</span> : null}
       <span className="md-odds num">{bet.odds.toFixed(2)}</span>
       <span className="md-ours num">
-        {pct(bet.ours)}
+        {ourPct(bet.ours)}
         <span className="md-pc">%</span>
         {out ? (
           <span className={`md-out md-out-${out}`} aria-hidden="true">
@@ -259,7 +281,7 @@ function Row({
   )
 
   const solid = Boolean(call && showSolid)
-  const shownKeys = [solid ? call?.key : undefined, whyNot?.key]
+  const shownKeys = [solid ? call?.key : undefined, whyNot?.key, twist?.key]
   const ownLines = legs.filter((l) => !shownKeys.includes(l.leg.key))
   const legLine = ({ leg, targets }: BoardLeg) => (
     <span
@@ -282,7 +304,7 @@ function Row({
     </span>
   )
   // No Solid: the Solid's place says why, quietly. Price too short says no call on its own.
-  const quiet = solid ? null : answer.short && showSolid ? 'price too short' : whyNot ? null : 'No call'
+  const quiet = solid ? null : answer.short && showSolid ? 'price too short' : whyNot || twist ? null : 'No call'
 
   // The "why not" is played from the Solid's place, or from the price-too-short ring, else from 1.3 times usual.
   const ground = call ? lineAt(call) : near ? lineAt(near) : -2.2
@@ -290,7 +312,9 @@ function Row({
   const classes = ['md-row', 'md-grid']
   if (solid) classes.push('md-row-solid')
   else if (whyNot) classes.push('md-row-air')
-  else classes.push('md-row-nobet')
+  else if (!twist) classes.push('md-row-nobet')
+  if (twist) classes.push(solid || whyNot ? 'md-row-tw' : 'md-row-tw md-row-tw-alone')
+  if (twistOutcome === 'landed') classes.push('md-row-tw-landed')
   if (solid && whyNot) classes.push('md-row-both')
   if (quiet) classes.push('md-row-quiet')
   if (whyNot && !call && !answer.short) classes.push('md-row-bare')
@@ -359,12 +383,14 @@ function Row({
         mark={Boolean(call || !whyNot || answer.short)}
         outcome={outcome}
         air={whyNot ? { at: lineAt(whyNot), from, outcome: whyOutcome } : undefined}
+        twist={twist ? { at: lineAt(twist), outcome: twistOutcome } : undefined}
       >
         {penOk && outcome === 'landed' ? <PenRing /> : null}
       </UsualLine>
       {solid && call ? callLine(call, 'solid', outcome) : null}
       {whyNot ? callLine(whyNot, 'why', whyOutcome) : null}
       {ownLines.map(legLine)}
+      {twist ? callLine(twist, 'twist', twistOutcome) : null}
     </li>
   )
 }
@@ -375,6 +401,7 @@ function Pane({ view, settled, timeZone, top }: { view: MatchView; settled: bool
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
   const call = answer.call
   const whyNot = answer.whyNot
+  const twist = answer.plotTwist
   const shown = call ?? whyNot ?? answer.nearest
   const score = settled ? match.result?.ft : undefined
   const lit = call ? backs(call.kind) : whyNot ? backs(whyNot.kind) : null
@@ -386,7 +413,7 @@ function Pane({ view, settled, timeZone, top }: { view: MatchView; settled: bool
       </span>
       <span>
         <b className="num">
-          {pct(bet.ours)}
+          {ourPct(bet.ours)}
           <span className="md-pc">%</span>
         </b>
         <small>ours</small>
@@ -394,7 +421,7 @@ function Pane({ view, settled, timeZone, top }: { view: MatchView; settled: bool
       {bet.usual !== null ? (
         <span className="md-pane-usual">
           <b className="num">
-            {pct(bet.usual)}
+            {ourPct(bet.usual)}
             <span className="md-pc">%</span>
           </b>
           <small>usual</small>
@@ -402,14 +429,14 @@ function Pane({ view, settled, timeZone, top }: { view: MatchView; settled: bool
       ) : null}
     </p>
   )
-  const block = (bet: Bet, kind: 'solid' | 'why') => (
-    <section className={kind === 'why' ? 'md-pane-call md-pane-air' : 'md-pane-call'} key={kind}>
+  const block = (bet: Bet, kind: Kind) => (
+    <section className={kind === 'solid' ? 'md-pane-call' : `md-pane-call md-pane-air${kind === 'twist' ? ' md-pane-tw' : ''}`} key={kind}>
       <h3 className="md-pane-kind">
         <KindGlyph kind={kind} />
-        {kind === 'why' ? 'Why not' : 'Solid'}
+        {KIND_NAME[kind]}
       </h3>
       <p className="md-pane-bet">
-        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'why' ? 22 : 26} />
+        <BetGlyph kind={bet.kind} grid={grid} size={kind === 'solid' ? 26 : 22} />
         <span>
           <BetName kind={bet.kind} match={match} />
         </span>
@@ -456,6 +483,7 @@ function Pane({ view, settled, timeZone, top }: { view: MatchView; settled: bool
             ) : null}
           </section>
         ) : null}
+        {twist ? block(twist, 'twist') : null}
         <a className="md-pane-open" href={matchHref(match.id)}>
           Open match
           <ArrowRight size={16} weight="bold" aria-hidden="true" />
@@ -568,7 +596,7 @@ export function Matchday({
   }
   const slot = settled ? null : nowSlot(groups, day, now, timeZone)
   const today = dateOf(now, timeZone)
-  const count = (matches: typeof day.matches, kind: 'call' | 'whyNot') => matches.filter((m) => views.get(m.id)?.answer[kind]).length
+  const count = (matches: typeof day.matches, kind: 'call' | 'whyNot' | 'plotTwist') => matches.filter((m) => views.get(m.id)?.answer[kind]).length
   const solids = count(day.matches, 'call')
   // Older files and the sample have no Kupons at all: nothing is drawn, not an empty slip.
   const kupons = settled || !data.kupons ? null : data.kupons.filter((k) => k.day === day.date)
@@ -585,6 +613,7 @@ export function Matchday({
   }
   const kuponProps = kupons && { kupons, views, now, day: day.date, record: data.kupon_record_2014_26, timeZone, point }
   const whyNots = count(day.matches, 'whyNot')
+  const twists = count(day.matches, 'plotTwist')
 
   // After kickoff the pen rings one mark: the best-priced call of the day that landed.
   let ringFor: string | undefined
@@ -621,7 +650,7 @@ export function Matchday({
         <span key={kind} className={kind === 'why' ? 'md-ch md-ch-air' : 'md-ch md-ch-solid'}>
           <span className="md-ch-kind">
             <KindGlyph kind={kind} size={14} />
-            {kind === 'why' ? 'Why not' : 'Solid'}
+            {KIND_NAME[kind]}
           </span>
           <b className="md-odds">{data.odds_source}</b>
           <span className="md-ours">ours</span>
@@ -649,13 +678,15 @@ export function Matchday({
           const selected = d.date === day.date
           const s = count(d.matches, 'call')
           const w = count(d.matches, 'whyNot')
+          const t = count(d.matches, 'plotTwist')
+          const tLanded = settled && d.matches.some((m) => outcomeOf(views.get(m.id)?.answer.plotTwist ?? null, m) === 'landed')
           return (
             <button
               key={d.date}
               type="button"
               role="tab"
               aria-selected={selected}
-              aria-label={`${d.weekday} ${d.day}${!settled && d.date === today ? ', today' : ''}: ${s} Solid, ${w} Why not, in ${d.matches.length} matches`}
+              aria-label={`${d.weekday} ${d.day}${!settled && d.date === today ? ', today' : ''}: ${s} Solid, ${w} Why not, ${t ? `${t} Plot twist${tLanded ? ', one landed' : ''}, ` : ''}in ${d.matches.length} matches`}
               className="md-day"
               onClick={() => {
                 // The day lives in the address (so Back from a match returns to it) without adding a history step.
@@ -666,6 +697,12 @@ export function Matchday({
               <span className="md-day-name">
                 {!settled && d.date === today ? <i className="md-today" /> : null}
                 {d.weekday} <span className="num">{d.day}</span>
+                {t ? (
+                  <span className={tLanded ? 'md-day-tw md-day-tw-landed' : 'md-day-tw'} aria-hidden="true">
+                    <KindGlyph kind="twist" size={12} />
+                    <span className="num">{t}</span>
+                  </span>
+                ) : null}
               </span>
               <small aria-hidden="true">
                 <span className={s ? 'md-dk' : 'md-dk md-dk-zero'}>
@@ -691,7 +728,7 @@ export function Matchday({
         </div>
       ) : null}
 
-      <div className="md-leagues" role="group" aria-label="Leagues">
+      <div className={twists ? 'md-leagues md-leagues-tw' : 'md-leagues'} role="group" aria-label="Leagues">
         <button type="button" className="md-plate" aria-pressed={kinds.solid} onClick={() => pickKinds({ ...kinds, solid: !kinds.solid })}>
           <KindGlyph kind="solid" />
           Solid <span className="num">{solids}</span>
@@ -700,6 +737,12 @@ export function Matchday({
           <KindGlyph kind="why" />
           Why not <span className="num">{whyNots}</span>
         </button>
+        {twists ? (
+          <button type="button" className="md-plate" aria-pressed={kinds.twist} onClick={() => pickKinds({ ...kinds, twist: !kinds.twist })}>
+            <KindGlyph kind="twist" />
+            Plot twist <span className="num">{twists}</span>
+          </button>
+        ) : null}
         <span className="md-filter-rule" aria-hidden="true" />
         <button type="button" aria-pressed={pickedLeague === null} onClick={() => setLeague(null)}>
           All <span className="num">{pool.length}</span>
@@ -763,7 +806,7 @@ export function Matchday({
       ) : (
         <p className="md-empty">
           No calls on this day.{' '}
-          <button type="button" className="md-empty-all" onClick={() => pickKinds({ solid: false, why: false })}>
+          <button type="button" className="md-empty-all" onClick={() => pickKinds(NO_KINDS)}>
             Show all <span className="num">{day.matches.length}</span> matches
           </button>
         </p>

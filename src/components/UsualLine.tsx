@@ -1,10 +1,13 @@
 import { X } from '@phosphor-icons/react'
 import type { CSSProperties, ReactNode } from 'react'
+import { PenRing } from './Pen'
 
 /** The scale stops here so a very bold belief does not run off the cell. Tenths of the usual rate past it. */
 const MIN_AT = -2.2
 const MAX_AT = 14.6
 const clamp = (at: number) => Math.max(MIN_AT, Math.min(MAX_AT, at))
+/** A plot twist past 2.4 times usual is pinned here, its streak broken just before the head, clear of the figures. */
+export const TWIST_MAX = 14
 
 /**
  * One row's piece of the usual line. The upright line is how often this happens in the league, the faint one 1.3
@@ -20,6 +23,7 @@ export function UsualLine({
   air,
   ghost = false,
   mark = true,
+  twist,
   children,
 }: {
   /** From `lineAt`: 0 on the usual line, 3 at 1.3 times usual. */
@@ -32,6 +36,8 @@ export function UsualLine({
   ghost?: boolean
   /** False leaves the ground bare: a "why not" with no Solid and no price-too-short belief under it. */
   mark?: boolean
+  /** A plot twist: a straight streak from the usual rule to a diamond at `at`, on its own track under the ground. */
+  twist?: { at: number; outcome?: 'landed' | 'missed' }
   children?: ReactNode
 }) {
   const g = clamp(at)
@@ -68,12 +74,40 @@ export function UsualLine({
       </>
     )
   }
+  let turn = null
+  if (twist) {
+    const off = twist.at > TWIST_MAX
+    const t = Math.max(0, Math.min(TWIST_MAX, twist.at))
+    turn = (
+      <span
+        className={`usual-line-twist${twist.outcome ? ` usual-line-twist-${twist.outcome}` : ''}`}
+        style={{ '--t': t } as CSSProperties}
+      >
+        <i className="usual-line-streak" />
+        {off ? <i className="usual-line-break" /> : null}
+        {twist.outcome === 'landed' ? <i className="usual-line-twist-glow" /> : null}
+        {twist.outcome === 'missed' ? (
+          <i className="usual-line-twist-x">
+            <X size={11} weight="bold" />
+          </i>
+        ) : (
+          <i className="usual-line-twist-head" />
+        )}
+        {twist.outcome === 'landed' ? (
+          <i className="usual-line-twist-pen">
+            <PenRing radius={7} seed={11} />
+          </i>
+        ) : null}
+      </span>
+    )
+  }
   return (
     <span className={outcome ? 'usual-line usual-line-settled' : 'usual-line'} style={{ '--g': g } as CSSProperties} aria-hidden="true">
       <i className="usual-line-thread" style={thread} />
       {isCall && !ghost ? <i className="usual-line-beam" /> : null}
       {dot}
       {lob}
+      {turn}
       {children}
     </span>
   )

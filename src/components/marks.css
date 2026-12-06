@@ -241,6 +241,137 @@
   transform: translate(-50%, -50%) rotate(-8deg);
 }
 
+/* A plot twist: a thin streak from the usual rule to a small diamond, on its own track under the ground. Never lit
+   like a Solid: no glow until it lands. Where the track sits is the page's call (--tw-top, --tw-bottom). */
+.usual-line {
+  --streak: rgb(var(--lamp) / 0.72);
+}
+
+:root[data-theme='light'] .usual-line {
+  --streak: rgb(110 72 30 / 0.62);
+}
+
+.usual-line .usual-line-twist {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--tw-top, 50%);
+  bottom: var(--tw-bottom, auto);
+  height: 0;
+  pointer-events: none;
+}
+
+.usual-line-twist i {
+  top: 0;
+}
+
+.usual-line-streak {
+  height: 1.5px;
+  margin-top: -0.75px;
+  left: var(--x0);
+  width: calc(var(--t) * var(--k));
+  transform-origin: left center;
+  background: linear-gradient(90deg, transparent, var(--streak));
+}
+
+.usual-line-twist-head {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  left: calc(var(--x0) + var(--t) * var(--k));
+  background: var(--text);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* Off the scale: two short slashes just before the pinned head. */
+.usual-line-break {
+  width: 7px;
+  height: 11px;
+  margin: -5.5px 0 0 -15px;
+  left: calc(var(--x0) + var(--t) * var(--k));
+  background:
+    linear-gradient(110deg, transparent 1.5px, var(--text-2) 1.5px 2.7px, transparent 2.7px) 0 0 / 3.5px 100% no-repeat,
+    linear-gradient(110deg, transparent 1.5px, var(--text-2) 1.5px 2.7px, transparent 2.7px) 3.5px 0 / 3.5px 100% no-repeat,
+    var(--bg);
+}
+
+.usual-line-twist-missed .usual-line-streak {
+  opacity: 0.3;
+}
+
+.usual-line-twist-x {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  left: calc(var(--x0) + var(--t) * var(--k));
+  display: grid;
+  place-items: center;
+  color: var(--bad);
+  background: var(--bg);
+  border-radius: 50%;
+}
+
+.usual-line-twist-x svg {
+  display: block;
+}
+
+.usual-line-twist-landed .usual-line-twist-head {
+  background: var(--good);
+  box-shadow: none;
+}
+
+.usual-line-twist-landed .usual-line-break {
+  margin-left: -24px;
+}
+
+.usual-line-twist-glow {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  left: calc(var(--x0) + var(--t) * var(--k));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--lamp) / 0.5), transparent);
+}
+
+:root[data-theme='light'] .usual-line-twist-glow {
+  background: radial-gradient(closest-side, rgb(122 80 34 / 0.2), transparent);
+}
+
+.usual-line-twist-pen {
+  left: calc(var(--x0) + var(--t) * var(--k));
+}
+
+.usual-line-twist-pen .pen-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .usual-line-streak {
+    animation: usual-line-streak 0.38s var(--stroke, ease-out) 0.3s both;
+  }
+
+  .usual-line-twist-head {
+    animation: usual-line-turn 0.44s var(--land, ease-out) 0.68s both;
+  }
+}
+
+@keyframes usual-line-streak {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes usual-line-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.3);
+  }
+}
+
 @media (max-width: 379px) {
   .usual-line {
     --x0: 12px;

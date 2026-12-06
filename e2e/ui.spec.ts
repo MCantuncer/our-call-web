@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'twist' | 'down'
 }
 
 // The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
@@ -24,6 +24,10 @@ const FILES = {
   played: new URL('./fixtures/played-matchday.json', import.meta.url),
   // The odds run of 5 Dec 2026 12:15 UTC, the first with the day's Kupons, plus the Kupon replay record.
   kupon: new URL('./fixtures/kupon-matchday.json', import.meta.url),
+  // The odds run of 6 Dec 2026 07:26 UTC with the plot twist record, every match stamped by today's rules. Made up, to
+  // show each state: Marseille v Nice 2/1 at 4.6% (a twist alone), Go Ahead v Twente 1/2 at 4.5% (beside a Solid), and
+  // Leverkusen v Gladbach's usual 2/1 at 2.5% (a twist that landed, 3-1 after 0-1). Frosinone v Inter is real (4-4).
+  twist: new URL('./fixtures/twist-matchday.json', import.meta.url),
 }
 // The same run later that evening. These results are made up, to show each slip state: the 5+ live with two legs in,
 // the 12+ lost on Man Utd's handicap and torn across under it.
@@ -57,6 +61,7 @@ const NOW = {
   kupon: '2026-12-05T12:20:00Z',
   kuponPlayed: '2026-12-05T20:10:00Z',
   kuponDropped: '2026-12-05T12:20:00Z',
+  twist: '2026-12-06T07:46:00Z',
 }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
