@@ -31,6 +31,22 @@ describe('Kupons on Matchday', () => {
   // A sheet you fold stays folded for that day: each test starts fresh.
   beforeEach(() => sessionStorage.clear())
 
+  // First in the file: a Kupon arrives once per page, and the page outlives each test.
+  it('lets a Kupon arrive once: folding and opening it again does not replay it', () => {
+    const { data, views } = withKupons()
+    render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
+    const line = () => screen.getByRole('button', { name: /^Kupon 12\+, / })
+    expect(line()).toHaveClass('kp-arrive')
+    fireEvent.click(line())
+    const sheet = () => screen.getAllByRole('region', { name: 'Kupon 12+' })[0]
+    expect(sheet()).toHaveClass('kp-arrive')
+    expect(sheet().querySelector('.kp-legs > li')).toHaveStyle({ '--i': '0' })
+    fireEvent.click(screen.getByRole('button', { name: /^Kupon 12\+ made / }))
+    expect(line()).not.toHaveClass('kp-arrive')
+    fireEvent.click(line())
+    expect(sheet()).not.toHaveClass('kp-arrive')
+  })
+
   it('shows both Kupons closed as their sums; a tap opens one in place and the day keeps that choice', () => {
     const { data, views } = withKupons()
     const { unmount } = render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)

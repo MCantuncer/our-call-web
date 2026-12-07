@@ -672,3 +672,75 @@ button.kp-line:focus-visible,
     max-width: 1960px;
   }
 }
+
+/* ---------- motion: once, as a Kupon first arrives; opacity and transform only ----------
+   The legs come in 70ms apart, the total lands last, a cross or dot lands with its leg, the light fades up and a live
+   dot breathes three times, then everything rests. With reduced motion everything is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .kp-arrive .kp-leg,
+  .kp-arrive .kp-sum,
+  .kp-arrive .kp-drop,
+  .kp-arrive .kp-rec {
+    animation: kp-arrive 340ms var(--arrive) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  .kp-arrive .kp-sum {
+    --i: var(--n, 0);
+  }
+
+  .kp-arrive .kp-drop {
+    --i: calc(var(--n, 0) + 1);
+  }
+
+  .kp-arrive .kp-rec {
+    --i: calc(var(--n, 0) + 2);
+  }
+
+  .kp-arrive .kp-sum .kp-total {
+    animation: kp-land 420ms var(--land) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 140ms);
+  }
+
+  .kp-arrive .kp-legs .kp-mk-in,
+  .kp-arrive .kp-legs .kp-mk-out {
+    animation: kp-land 380ms var(--land) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 160ms);
+  }
+
+  .kp-arrive .kp-light::before {
+    animation: kp-glow 900ms ease both;
+    animation-delay: 240ms;
+  }
+
+  .kp-arrive .kp-mk-live {
+    animation: kp-breathe 1600ms ease-in-out 3;
+  }
+}
+
+@keyframes kp-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes kp-land {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes kp-glow {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes kp-breathe {
+  50% {
+    transform: scale(1.35);
+    opacity: 0.55;
+  }
+}
