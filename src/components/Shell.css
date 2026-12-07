@@ -297,3 +297,27 @@
   color: var(--faint);
   white-space: nowrap;
 }
+
+/* An open goal watch alert: a small lit dot on Matchday's icon, top tabs and dock alike. */
+.sh-glyph {
+  position: relative;
+  display: inline-flex;
+}
+
+.sh-alert-dot {
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--lamp));
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 10px 1px rgb(var(--lamp) / 0.6);
+}
+
+:root[data-theme='light'] .sh-alert-dot {
+  background: rgb(196 120 24);
+  box-shadow: 0 0 0 2px var(--bg);
+}

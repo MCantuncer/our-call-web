@@ -1,5 +1,7 @@
 import { CalendarDots, Flag, Moon, SealCheck, Sun, type Icon } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLiveDay } from '../lib/goalwatch/live'
+import { openAlerts } from '../lib/goalwatch/notice'
 import { hrefOf, type Section } from '../lib/route'
 import { applyTheme, savedTheme, type Theme } from '../lib/theme'
 import { Mark } from './Mark'
@@ -11,11 +13,15 @@ const NAV: { section: Section; label: string; icon: Icon }[] = [
   { section: 'results', label: 'Results', icon: Flag },
 ]
 
-function NavLinks({ current, className }: { current: Section; className: string }) {
+function NavLinks({ current, className, alert }: { current: Section; className: string; alert: boolean }) {
   return NAV.map(({ section, label, icon: Glyph }) => (
     <a key={section} className={className} href={hrefOf(section)} aria-current={section === current ? 'page' : undefined}>
-      <Glyph size={20} weight={section === current ? 'fill' : 'regular'} aria-hidden="true" />
+      <span className="sh-glyph">
+        <Glyph size={20} weight={section === current ? 'fill' : 'regular'} aria-hidden="true" />
+        {alert && section === 'matchday' ? <i className="sh-alert-dot" aria-hidden="true" /> : null}
+      </span>
       <span>{label}</span>
+      {alert && section === 'matchday' ? <span className="sr-only">, a goal alert is open</span> : null}
     </a>
   ))
 }
@@ -50,6 +56,8 @@ function useLampOn(current: Section) {
 /** The room: a top bar (sections on wide screens), the page, and a bottom bar on phones. */
 export function Shell({ current, note, children }: { current: Section; note?: string; children: ReactNode }) {
   const room = useLampOn(current)
+  // An open goal watch alert lights a dot on Matchday, in the top tabs and the dock.
+  const alert = openAlerts(useLiveDay()).length > 0
   const [theme, setTheme] = useState<Theme>(savedTheme)
   const next: Theme = theme === 'dark' ? 'light' : 'dark'
   const toggle = () => {
@@ -68,7 +76,7 @@ export function Shell({ current, note, children }: { current: Section; note?: st
             <span>Our Call</span>
           </a>
           <nav className="sh-tabs" aria-label="Sections">
-            <NavLinks current={current} className="sh-tab" />
+            <NavLinks current={current} className="sh-tab" alert={alert} />
           </nav>
           <span className="sh-grow" />
           {note ? <span className="sh-note">{note}</span> : null}
@@ -80,7 +88,7 @@ export function Shell({ current, note, children }: { current: Section; note?: st
       <main className="sh-in sh-main">{children}</main>
       <nav className="sh-dock" aria-label="Sections">
         <div className="sh-dock-in">
-          <NavLinks current={current} className="sh-dock-item" />
+          <NavLinks current={current} className="sh-dock-item" alert={alert} />
         </div>
       </nav>
     </div>
