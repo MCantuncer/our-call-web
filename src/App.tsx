@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { GoalNotice } from './components/GoalNotice'
 import { LinesState } from './components/LinesState'
 import { Shell } from './components/Shell'
 import { LiveProvider } from './lib/goalwatch/live'
@@ -15,6 +16,10 @@ export default function App() {
   const ready = state.status === 'ready' ? state : null
   const data = ready?.data
   const views = useMemo(() => (data ? viewsOf(data) : new Map<string, MatchView>()), [data])
+  const names = useMemo(
+    () => new Map((data?.matches ?? []).map((m) => [m.id, [m.home.short, m.away.short] as const])),
+    [data],
+  )
   const clock = useClock(Boolean(ready) && ready?.fixedNow === null)
   const now = ready?.fixedNow ?? clock
   const view = route.match ? views.get(route.match) : undefined
@@ -36,6 +41,7 @@ export default function App() {
 
   return (
     <LiveProvider matches={data?.matches ?? []} now={now}>
+      <GoalNotice names={names} />
       <Shell current={route.section} note={data?.odds_are_illustrative ? 'Odds illustrative' : undefined}>
         {page}
       </Shell>
