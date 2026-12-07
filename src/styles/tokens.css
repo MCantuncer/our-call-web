@@ -44,13 +44,6 @@
   --neutral-club: #cfc6b8; /* a club whose colour would read as gold or green */
   --halo: 45%; /* club light at its crest, on the side a bet backs */
 
-  /* The slip is paper. */
-  --paper: #ddd3c1;
-  --paper-ink: #1d1915;
-  --paper-2: #574d41;
-  --paper-rule: #cdbfa8;
-  --paper-gold: #8f5200;
-
   --shadow: 0 1px 0 rgb(255 240 220 / 0.03) inset, 0 8px 24px -10px rgb(0 0 0 / 0.6);
   --lift: 0 1px 0 rgb(255 240 220 / 0.05) inset, 0 14px 32px -14px rgb(0 0 0 / 0.75), 0 2px 6px -2px rgb(0 0 0 / 0.4);
   --rim: rgb(255 240 220 / 0.06);
@@ -111,12 +104,6 @@
   --now-ink: var(--gold-text); /* the gold that reads at one pixel on a light floor */
   --neutral-club: #6f6457;
   --halo: 30%;
-
-  --paper: #fffdf8;
-  --paper-ink: #1a1714;
-  --paper-2: #5a5044;
-  --paper-rule: #e4dccd;
-  --paper-gold: #8f5200;
 
   --shadow: 0 1px 2px rgb(70 45 20 / 0.05), 0 6px 18px -6px rgb(70 45 20 / 0.1);
   --lift: 0 1px 2px rgb(70 45 20 / 0.06), 0 12px 28px -12px rgb(70 45 20 / 0.22);

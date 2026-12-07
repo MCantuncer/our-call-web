@@ -14,10 +14,14 @@ import {
   kuponState,
   kuponView,
   legState,
+  railOf,
+  standing,
   kuponsFor,
   stampKupons,
   type Kupon,
   type KuponLeg,
+  type KuponView,
+  type LegState,
 } from './kupons'
 import { viewsOf } from './views'
 
@@ -212,5 +216,34 @@ describe('the slip as drawn', () => {
     const won = kuponView(k, ko + 4 * 3600e3, () => ({ ft: [1, 0], ht: [0, 0] }))
     expect(won.state).toBe('landed')
     expect(won.lostAt).toBe(-1)
+  })
+})
+
+describe('the sum written out', () => {
+  const leg = (ours: number) => ({ ours }) as KuponLeg
+  const view = (...states: LegState[]) => ({ legs: states.map((state, i) => ({ leg: leg([0.5, 0.4, 0.3][i]), state })) }) as KuponView
+  it('keeps the chance still standing: landed counts 1, lost 0, the rest their own', () => {
+    expect(standing(view('wait', 'wait', 'wait'))).toBeCloseTo(0.06)
+    expect(standing(view('in', 'live', 'wait'))).toBeCloseTo(0.12)
+    expect(standing(view('in', 'out', 'wait'))).toBe(0)
+    expect(standing(view('in', 'in', 'in'))).toBe(1)
+  })
+  it('draws the rail solid where it held, ghost to come, and nothing after the break', () => {
+    expect(railOf(view('in', 'live', 'wait'))).toEqual({
+      legs: [
+        { above: 'none', below: 'solid', dead: false },
+        { above: 'solid', below: 'ghost', dead: false },
+        { above: 'ghost', below: 'ghost', dead: false },
+      ],
+      end: 'ghost',
+    })
+    expect(railOf(view('in', 'out', 'in'))).toEqual({
+      legs: [
+        { above: 'none', below: 'solid', dead: false },
+        { above: 'solid', below: 'none', dead: false },
+        { above: 'none', below: 'none', dead: true },
+      ],
+      end: 'none',
+    })
   })
 })
