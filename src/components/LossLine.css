@@ -1,0 +1,50 @@
+/* How a lost call was lost: quiet facts under the call. Our side's figure in full ink, theirs muted. */
+.lx-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-2);
+}
+
+.lx-line .lx-f {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.lx-line .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.lx-sep {
+  color: var(--faint);
+}
+
+.lx-o {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.lx-t {
+  color: var(--muted);
+}
+
+.lx-n {
+  color: var(--text-2);
+}
+
+/* A red card, drawn in ink. */
+.lx-card {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 10px;
+  border-radius: 1.5px;
+  background: var(--text);
+  rotate: 9deg;
+}
