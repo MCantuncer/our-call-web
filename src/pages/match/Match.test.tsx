@@ -127,6 +127,8 @@ describe('after full time', () => {
     expect(call).not.toHaveTextContent('as of')
     expect(within(call).getByRole('note', { name: /^How it was lost: / })).toBeInTheDocument()
     expect(within(call).getByRole('img', { name: /^Goals expected: .* said .*, happened 1\.24; .* said .*, happened 0\.81$/ })).toBeInTheDocument()
+    expect(within(call).getByRole('img', { name: /, half time \d-\d\. expected goals .* shots on target / })).toBeInTheDocument()
+    expect(within(call).queryByRole('link', { name: /Open match/ })).toBeNull()
   })
 
   it('marks a landed call without the edge or a loss line', () => {
