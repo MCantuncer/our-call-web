@@ -141,4 +141,11 @@ describe('a day of goal watch', () => {
     expect(m.alerts[0]).toMatchObject({ minute: 16, outcome: 'landed' })
     expect(m.points.length).toBe(2)
   })
+
+  it('keeps every minute either copy read when two looks ran apart', () => {
+    const a = replay([looks[0], looks[2]])
+    const b = replay([looks[0], looks[1], looks[3]])
+    const m = merge(a, b).matches['rennes-brest']
+    expect(m.points.map((p) => p.minute)).toEqual([16, 25, 34, 43])
+  })
 })

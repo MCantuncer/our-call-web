@@ -102,6 +102,10 @@ async function writeBlob(path: string, value: unknown, etag: string | null): Pro
   return r.etag
 }
 
+/** Another look wrote the file since we read it. (The SDK's error keeps the plain name "Error", so check both.) */
+const conflict = (e: unknown) =>
+  e instanceof BlobPreconditionFailedError || (e instanceof Error && /precondition failed/i.test(e.message))
+
 /** What a visitor sees changing: alerts, goals, phases and scores (not every minute's reading). */
 const shownOf = (d: DayWatch) =>
   JSON.stringify(Object.values(d.matches).map((m) => [m.id, m.phase, m.score, m.reds, m.goals.length, m.alerts]))
@@ -116,10 +120,11 @@ async function addToRecord(entries: RecordEntry[]) {
       else alerts.push(e)
     }
     try {
-      await writeBlob(RECORD, { alerts }, cur?.etag ?? null)
+      // Last try without the version check: an entry is replaced by id and target, so nothing is lost twice.
+      await writeBlob(RECORD, { alerts }, attempt < 2 ? (cur?.etag ?? null) : null)
       return
     } catch (e) {
-      if (!(e instanceof BlobPreconditionFailedError)) throw e
+      if (!conflict(e)) throw e
     }
   }
 }
@@ -201,11 +206,13 @@ async function look(): Promise<Response> {
       try {
         mem.etag = await writeBlob(STATE, mem.day, mem.etag)
       } catch (e) {
-        if (!(e instanceof BlobPreconditionFailedError)) throw e
-        // Another look wrote first: take its copy in, then write the two together.
+        if (!conflict(e)) throw e
+        // Another look wrote first: take its copy in, then write the two together. The merge keeps every alert,
+        // goal and point of both, so this write needs no version check (the version a read returns does not
+        // always match what a write expects, which made the checked retry fail every time).
         const cur = await readBlob<DayWatch>(STATE)
         if (cur) mem.day = merge(cur.value, mem.day)
-        mem.etag = await writeBlob(STATE, mem.day, cur?.etag ?? null)
+        mem.etag = await writeBlob(STATE, mem.day, null)
       }
       mem.written = now
       mem.read = now
