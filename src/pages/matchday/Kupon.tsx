@@ -2,9 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
+import { HowItWent } from '../../components/HowItWent'
+import { LossLine } from '../../components/LossLine'
 import { betWords } from '../../lib/betWords'
+import { backs } from '../../lib/bets'
 import type { KuponReplayRow, Match } from '../../lib/football'
 import { kickoffOf, kuponView, type DroppedLeg, type Kupon, type KuponLeg, type KuponView, type LegState } from '../../lib/kupons'
+import { lossLine, minutesOf } from '../../lib/lossLine'
 import { clockOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { matchHref } from '../../lib/route'
@@ -122,6 +126,8 @@ function Leg({
   views,
   timeZone,
   point,
+  open = false,
+  onToggle,
 }: {
   leg: KuponLeg
   state: LegState
@@ -130,12 +136,20 @@ function Leg({
   views: Map<string, MatchView>
   timeZone?: string
   point?: Pointing
+  /** A played leg's 0-90′ strip is open under it. */
+  open?: boolean
+  onToggle?: (match: string) => void
 }) {
   const { codes } = useNotation()
   const view = views.get(leg.match)
   // The leg carries its clubs and bet, so it reads right even once its match has left the file.
-  const match = view?.match ?? (leg as unknown as Match)
   const result = leg.result ?? view?.match.result
+  const match: Match = { ...(view?.match ?? (leg as unknown as Match)), ...(result ? { result } : {}) }
+  // A played leg opens its strip in place; one still to play (or still on) opens its match as before.
+  const played = Boolean(result) && (state === 'in' || state === 'out')
+  const toggles = played && Boolean(onToggle)
+  const stripId = `kp-hw-${leg.match}-${leg.key}`
+  const loss = state === 'out' && result ? lossLine(leg.kind, match) : null
   const grid = view?.match.ours.score_grid_home_rows_away_cols_0to4 ?? [[0]]
   const shared = other?.legs.some((l) => l.match === leg.match && l.key === leg.key)
   const score = result ? `${result.ft[0]}–${result.ft[1]}` : null
@@ -153,7 +167,14 @@ function Leg({
         onPointerLeave={() => point?.onLight(null)}
         onFocus={() => point?.onLight(leg.match)}
         onBlur={() => point?.onLight(null)}
+        aria-expanded={toggles ? open : undefined}
+        aria-controls={toggles && open ? stripId : undefined}
         onClick={(e) => {
+          if (toggles) {
+            e.preventDefault()
+            onToggle?.(leg.match)
+            return
+          }
           // Wide screens: the leg's match opens in the pane beside its row; elsewhere the link opens the match.
           if (point?.onPick && window.matchMedia?.(WIDE).matches) {
             e.preventDefault()
@@ -183,6 +204,16 @@ function Leg({
           <span className="md-pc">%</span>
         </span>
       </a>
+      {loss ? <LossLine line={loss} match={match} className="kp-loss" /> : null}
+      {toggles && open ? (
+        <HowItWent
+          match={match}
+          id={stripId}
+          ours={backs(leg.kind)}
+          minutes={minutesOf(leg.kind)}
+          outcome={state === 'in' ? 'landed' : 'missed'}
+        />
+      ) : null}
     </li>
   )
 }
@@ -247,6 +278,22 @@ function useTearing(state: KuponView['state']): boolean {
 function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
   const k = view.kupon
   const tearing = useTearing(view.state)
+  // The leg that tore the slip shows how it went as the sheet opens; a tap on any played leg opens or closes its own.
+  const [opened, setOpened] = useState<Set<string>>(() => new Set(view.lostAt >= 0 ? [view.legs[view.lostAt].leg.match] : []))
+  // A slip that loses while the page is open opens the leg that lost it too.
+  const lostMatch = view.lostAt >= 0 ? view.legs[view.lostAt].leg.match : null
+  const [seenLost, setSeenLost] = useState(lostMatch)
+  if (lostMatch !== seenLost) {
+    setSeenLost(lostMatch)
+    if (lostMatch) setOpened((prev) => new Set(prev).add(lostMatch))
+  }
+  const onToggle = (m: string) =>
+    setOpened((prev) => {
+      const next = new Set(prev)
+      if (next.has(m)) next.delete(m)
+      else next.add(m)
+      return next
+    })
   const line =
     view.state === 'landed' ? (
       <p className="kp-line">
@@ -294,6 +341,8 @@ function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
           views={views}
           timeZone={timeZone}
           point={point}
+          open={opened.has(leg.match)}
+          onToggle={onToggle}
         />
       )
     })
