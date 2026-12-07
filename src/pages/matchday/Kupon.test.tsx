@@ -47,6 +47,8 @@ describe('Kupons on Matchday', () => {
     const sheet = screen.getAllByRole('region', { name: 'Kupon 5+' })[0]
     expect(sheet.querySelectorAll('.kp-legs > li')).toHaveLength(2)
     expect(sheet.querySelector('.kp-legs .kp-mk')).toBeNull()
+    // No mark, so no gap: the rail runs straight past legs still to come.
+    expect(sheet.querySelector('.kp-has-mk')).toBeNull()
     unmount()
     render(<Matchday data={data} views={views} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
     fireEvent.click(screen.getByRole('button', { name: /^Kupon 5\+ made / }))
@@ -145,7 +147,7 @@ describe('Kupons on Matchday', () => {
     expect(document.querySelector('.md-call-kp')).toBeNull()
   })
 
-  it('shows how a played Kupon went: one cross, the losing leg open with its line and strip, a tap opens any played leg', () => {
+  it('shows how a played Kupon went: one cross, a dot on every leg that landed, the losing leg open with its line and strip, a tap opens any played leg', () => {
     const { data } = withKupons()
     const k = data.kupons![0]
     const scores: [number, number][] = [
@@ -178,12 +180,12 @@ describe('Kupons on Matchday', () => {
     expect(within(lostRow).getByRole('img', { name: /, half time \d-\d/ })).toBeInTheDocument()
     expect(lostRow.querySelector('.hw-lost')).toBeNull()
     expect(lostRow).toHaveClass('kp-b-none')
-    // One cross for the loss; the leg after the break has no mark, only its score.
+    // One cross for the loss; a leg that landed after the break still gets its dot, in full ink.
     expect(sheet.querySelectorAll('.kp-mk-out')).toHaveLength(1)
     const afterRow = after.closest('li')!
-    expect(afterRow).toHaveClass('kp-dead')
-    expect(afterRow.querySelector('.kp-mk')).toBeNull()
-    expect(after).toHaveAccessibleName(/played after the Kupon was lost/)
+    expect(afterRow).not.toHaveClass('kp-dead')
+    expect(afterRow.querySelector('.kp-mk-in')).not.toBeNull()
+    expect(after).toHaveAccessibleName(/landed after the Kupon was lost/)
     expect(after).toHaveAttribute('aria-expanded', 'false')
     expect(within(afterRow).queryByRole('note')).toBeNull()
     fireEvent.click(after)
