@@ -354,9 +354,16 @@ export function step(model: GoalModel, day: DayWatch, lines: WatchLine[], feed: 
   return changed
 }
 
+/** Every minute either copy read, once each, in match order (two instances each miss the minutes the other read). */
+function unionPoints<P extends { half: number; minute: number }>(a: P[], b: P[]): P[] {
+  const byMinute = new Map<string, P>()
+  for (const p of [...a, ...b]) byMinute.set(`${p.half}|${p.minute}`, p)
+  return [...byMinute.values()].sort((p, q) => p.half - q.half || p.minute - q.minute)
+}
+
 /**
  * Two copies of a day, merged (two looks at once, or a stale read): every alert keeps its first firing and the most
- * settled outcome, goals and points are the longer run, the live state is the most recent look.
+ * settled outcome, goals are the longer run, points every minute either read, the live state is the most recent look.
  */
 export function merge(a: DayWatch, b: DayWatch): DayWatch {
   const out: DayWatch = {
@@ -391,7 +398,7 @@ export function merge(a: DayWatch, b: DayWatch): DayWatch {
     out.matches[id] = {
       ...newer,
       goals: x.goals.length >= y.goals.length ? x.goals : y.goals,
-      points: x.points.length >= y.points.length ? x.points : y.points,
+      points: unionPoints(x.points, y.points),
       alerts,
       checked: [...new Set([...x.checked, ...y.checked])],
     }
