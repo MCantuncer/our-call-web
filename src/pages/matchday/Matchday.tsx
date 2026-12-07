@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
+import { HowItWent } from '../../components/HowItWent'
 import { KindGlyph, type Kind } from '../../components/KindGlyph'
 import { Lantern } from '../../components/Lantern'
 import { LossLine } from '../../components/LossLine'
@@ -13,7 +14,7 @@ import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bet
 import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
-import { lossLine } from '../../lib/lossLine'
+import { lossLine, minutesOf } from '../../lib/lossLine'
 import { scorecardOf } from '../../lib/scorecard'
 import { hrefOf, matchHref } from '../../lib/route'
 import type { MatchCall } from '../../lib/bets'
@@ -122,6 +123,19 @@ const POINT_WAIT = 90
 /** Where the row you opened is kept, so Back lands on it again. */
 const PICK_KEY = 'mdPick'
 
+/** Where the Results rows you opened are kept, so Back from a match finds them open. */
+const OPEN_KEY = 'mdOpen'
+
+const openOnBack = (): string[] => {
+  try {
+    const s = window.history.state as Record<string, unknown> | null
+    const ids = s?.[OPEN_KEY]
+    return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 const pickedOnBack = (): string | null => {
   try {
     const s = window.history.state as Record<string, unknown> | null
@@ -207,8 +221,14 @@ function Row({
   legs = [],
   pointed = false,
   onLight,
+  open = false,
+  onToggle,
 }: {
   view: MatchView
+  /** Results: the row's strip is open. */
+  open?: boolean
+  /** Results: a tap on a played row opens or closes its strip in place. */
+  onToggle?: (id: string) => void
   /** This match's Kupon legs, if any. */
   legs?: readonly BoardLeg[]
   /** Its leg is pointed at on a slip (or the row itself is). */
@@ -296,6 +316,11 @@ function Row({
       ).find(([bet]) => bet)
     : undefined
   const loss = lost?.[0] ? lossLine(lost[0].kind, match) : null
+  // The strip draws the minutes of the call it tells about: the lost one, else the row's first call.
+  const told = lost?.[0] ?? (solid ? call : null) ?? whyNot ?? twist
+  const toggles = Boolean(settled && onToggle && match.result)
+  const stripOpen = toggles && open
+  const stripId = `hw-${match.id}`
   const shownKeys = [solid ? call?.key : undefined, whyNot?.key, twist?.key]
   const ownLines = legs.filter((l) => !shownKeys.includes(l.leg.key))
   const legLine = ({ leg, targets }: BoardLeg) => (
@@ -337,7 +362,8 @@ function Row({
   if (ko) classes.push('md-row-first')
   if (ownLines.length) classes.push('md-row-kp')
   if (pointed) classes.push('kp-lit')
-  if (loss) classes.push('lx-row')
+  if (loss || stripOpen) classes.push('lx-row')
+  if (stripOpen) classes.push('hw-row')
   const light = (on: boolean) => {
     if (legs.length) onLight?.(on ? match.id : null)
   }
@@ -368,7 +394,14 @@ function Row({
           light(true)
         }}
         onBlur={() => light(false)}
-        onClick={() => onOpen(match.id)}
+        aria-expanded={toggles ? stripOpen : undefined}
+        aria-controls={stripOpen ? stripId : undefined}
+        onClick={(e) => {
+          if (toggles) {
+            e.preventDefault()
+            onToggle?.(match.id)
+          } else onOpen(match.id)
+        }}
       />
       {ko ? (
         <span className="md-ko-cell num" aria-hidden="true">
@@ -407,8 +440,18 @@ function Row({
       {whyNot ? callLine(whyNot, 'why', whyOutcome) : null}
       {ownLines.map(legLine)}
       {twist ? callLine(twist, 'twist', twistOutcome) : null}
-      {loss ? <span className="usual-line md-line-only lx-lane" aria-hidden="true" /> : null}
+      {loss || stripOpen ? <span className="usual-line md-line-only lx-lane" aria-hidden="true" /> : null}
       {loss ? <LossLine line={loss} match={match} className={`lx-at-${lost?.[1]}`} /> : null}
+      {stripOpen ? (
+        <HowItWent
+          match={match}
+          id={stripId}
+          ours={told ? backs(told.kind) : null}
+          minutes={told ? minutesOf(told.kind) : undefined}
+          outcome={told ? outcomeOf(told, match) : undefined}
+          onOpen={() => onOpen(match.id)}
+        />
+      ) : null}
     </li>
   )
 }
@@ -542,6 +585,19 @@ export function Matchday({
   const [kinds, setKinds] = useState(readKinds)
   // The pane's match: the row you point at (mouse, after a short wait) or focus; Back restores the row you opened.
   const [picked, setPicked] = useState<string | null>(pickedOnBack)
+  // Results: the rows whose strip is open, each on its own.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(openOnBack()))
+  const onToggle = (id: string) => {
+    const next = new Set(opened)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setOpened(next)
+    try {
+      window.history.replaceState({ ...(window.history.state ?? {}), [OPEN_KEY]: [...next] }, '')
+    } catch {
+      // Not kept; Back shows the rows closed.
+    }
+  }
   // The match lit from a Kupon leg or its row: both light together.
   const [lit, setLit] = useState<string | null>(null)
   const wait = useRef<number | undefined>(undefined)
@@ -813,6 +869,8 @@ export function Matchday({
                       legs={boardLegs.get(m.id)}
                       pointed={lit === m.id}
                       onLight={setLit}
+                      open={opened.has(m.id)}
+                      onToggle={settled ? onToggle : undefined}
                     />
                   ) : null
                 }),

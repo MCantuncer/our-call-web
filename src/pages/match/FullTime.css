@@ -1,0 +1,161 @@
+/* The match card after full time: state on the title line, a coral edge when the call was lost, how it was lost and
+   said → happened per club. */
+
+.mt-call.mt-call-missed {
+  border-left: 3px solid var(--bad);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--bad) 8%, transparent), transparent 40%);
+}
+
+.ft-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ft-x {
+  color: var(--bad);
+}
+
+.ft-v {
+  color: var(--good);
+}
+
+.ft-after {
+  margin: 14px 0 4px;
+}
+
+.ft-line {
+  margin-bottom: 4px;
+}
+
+.ft-db-box {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) 38px minmax(60px, 1fr) 42px;
+  grid-template-rows: 20px 34px 34px;
+  column-gap: 10px;
+  align-items: center;
+}
+
+.ft-db-head,
+.ft-db-r {
+  display: contents;
+}
+
+.ft-db-head span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ft-db-head span:nth-child(2),
+.ft-db-head span:nth-child(4) {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.ft-db-r > * {
+  font-size: 14px;
+}
+
+.ft-db-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.ft-db-t span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ft-db-t img {
+  flex: none;
+}
+
+.ft-db-on .ft-db-t {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ft-db-s {
+  text-align: right;
+  color: var(--muted);
+}
+
+.ft-db-h {
+  font-weight: 650;
+  text-align: right;
+  color: var(--text-2);
+}
+
+.ft-db-on .ft-db-h {
+  color: var(--text);
+}
+
+.ft-db {
+  position: relative;
+  height: 12px;
+}
+
+.ft-db::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5.5px;
+  height: 1px;
+  background: var(--border);
+}
+
+.ft-db-l {
+  position: absolute;
+  top: 4.5px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--muted);
+}
+
+.ft-db-on .ft-db-l {
+  background: var(--text-2);
+}
+
+.ft-db-ring,
+.ft-db-dot {
+  position: absolute;
+  top: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+}
+
+.ft-db-ring {
+  border: 1.6px solid var(--text-2);
+  background: var(--surface);
+}
+
+.ft-db-dot {
+  background: var(--text);
+}
+
+/* The final score's cell in the lantern. */
+.lantern .lantern-label-ft {
+  font-weight: 800;
+  fill: var(--text);
+}
+
+.lantern .lantern-ft {
+  fill: var(--text);
+}
+
+/* Each kind's own mark beside its name when a Solid and a Why not share the card. */
+.mt-kind-name .ft-x,
+.mt-kind-name .ft-v {
+  margin-left: 2px;
+}

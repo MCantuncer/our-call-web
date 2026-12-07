@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, SAMPLE_NOW } from '../../lib/sample'
 import { viewsOf } from '../../lib/views'
@@ -49,5 +49,19 @@ describe('Results', () => {
     const rings = container.querySelectorAll('.pen-ring')
     expect(rings).toHaveLength(1)
     expect(rings[0].closest('li')).toHaveTextContent('Málaga')
+  })
+
+  it('opens a played row’s strip in place on a tap, and closes it on the next', async () => {
+    show('2026-11-28')
+    const row = screen.getByRole('link', { name: /^Betis 0, Rayo 1, half time \d-\d$/ })
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(row)
+    expect(row).toHaveAttribute('aria-expanded', 'true')
+    const strip = document.getElementById(row.getAttribute('aria-controls')!)!
+    expect(within(strip).getByRole('img', { name: /^Betis 0, Rayo 1, half time \d-\d/ })).toBeInTheDocument()
+    expect(within(strip).getByRole('link', { name: 'Open match' })).toHaveAttribute('href', row.getAttribute('href'))
+    fireEvent.click(row)
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+    expect(row).not.toHaveAttribute('aria-controls')
   })
 })
