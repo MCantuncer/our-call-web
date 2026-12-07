@@ -37,3 +37,35 @@ describe('Kupon record', () => {
     expect(container).toBeEmptyDOMElement()
   })
 })
+
+describe('Kupons by day', () => {
+  // Saturday's results made up to show each end: the 5+ landed, the 12+ lost on Man Utd's handicap.
+  const played = () => {
+    const data = file()
+    const res: Record<string, { ft: [number, number]; ht: [number, number] }> = {
+      'leeds-ipswich': { ft: [2, 0], ht: [1, 0] },
+      'forest-brighton': { ft: [1, 1], ht: [0, 1] },
+      'az-psv': { ft: [0, 2], ht: [0, 1] },
+      'aston-villa-palace': { ft: [2, 1], ht: [1, 1] },
+      'man-utd-coventry': { ft: [1, 0], ht: [0, 0] },
+    }
+    for (const m of data.matches) if (res[m.id]) m.result = res[m.id]
+    return data
+  }
+  it('draws each started Kupon on the day clock, newest day first, and says how it ended', () => {
+    render(<KuponRecord data={played()} now={Date.parse('2026-12-05T21:30:00Z')} />)
+    const rows = within(screen.getByRole('group', { name: 'Kupons by day' })).getAllByRole('img')
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Sat 5, Kupon 5+, 5.07, landed',
+      expect.stringMatching(/^Sat 5, Kupon 12\+, 12\.20, lost on Man Utd v Coventry at \d\d:00$/),
+    ])
+    expect(rows[0].querySelector('.rc-kr-dot')).not.toBeNull()
+    expect(rows[0].querySelector('.rc-kr-light')).not.toBeNull()
+    expect(rows[1].querySelectorAll('.rc-kr-x')).toHaveLength(1)
+    expect(rows[1].querySelector('.rc-kr-light')).toBeNull()
+  })
+  it('leaves Kupons still to start off the ledger', () => {
+    render(<KuponRecord data={file()} now={Date.parse('2026-12-05T12:00:00Z')} />)
+    expect(screen.queryByRole('group', { name: 'Kupons by day' })).toBeNull()
+  })
+})

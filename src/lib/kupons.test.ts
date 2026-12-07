@@ -15,6 +15,8 @@ import {
   kuponView,
   legState,
   railOf,
+  routeOf,
+  MATCH_RUN_MS,
   standing,
   kuponsFor,
   stampKupons,
@@ -245,5 +247,34 @@ describe('the sum written out', () => {
       ],
       end: 'none',
     })
+  })
+})
+
+describe('a Kupon on the day clock', () => {
+  const T0 = Date.parse('2026-12-06T12:00:00Z')
+  const leg = (h: number, odds: number) => ({ kickoff_utc: new Date(T0 + h * 3_600_000).toISOString(), odds }) as KuponLeg
+  const view = (state: KuponView['state'], ...legs: [KuponLeg, LegState][]) => ({ state, legs: legs.map(([l, s]) => ({ leg: l, state: s })) }) as KuponView
+  const at = (h: number) => T0 + h * 3_600_000
+  const ft = (h: number) => at(h) + MATCH_RUN_MS
+  it('steps up only at a landed leg’s full time and ends there with every price in', () => {
+    const r = routeOf(view('landed', [leg(0, 2), 'in'], [leg(3, 2.5), 'in']), at(9))!
+    expect(r.points).toEqual([
+      { at: at(0), odds: 1 },
+      { at: ft(0), odds: 1 },
+      { at: ft(0), odds: 2 },
+      { at: ft(3), odds: 2 },
+      { at: ft(3), odds: 5 },
+    ])
+    expect(r.end).toEqual({ at: ft(3), odds: 5, state: 'landed' })
+  })
+  it('stays flat to the full time of the leg that broke it, and goes no further', () => {
+    const r = routeOf(view('lost', [leg(0, 2), 'in'], [leg(3, 2.5), 'out'], [leg(5, 1.5), 'in']), at(9))!
+    expect(r.end).toEqual({ at: ft(3), odds: 2, state: 'lost' })
+    expect(r.points.at(-1)).toEqual({ at: ft(3), odds: 2 })
+    expect(Math.max(...r.points.map((p) => p.odds))).toBe(2)
+  })
+  it('runs up to now while a leg is on, and draws nothing before the first kickoff', () => {
+    expect(routeOf(view('live', [leg(0, 2), 'in'], [leg(3, 2.5), 'live']), at(4))!.end).toEqual({ at: at(4), odds: 2, state: 'live' })
+    expect(routeOf(view('waiting', [leg(0, 2), 'wait']), at(-1))).toBeNull()
   })
 })

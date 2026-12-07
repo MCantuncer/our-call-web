@@ -1,6 +1,7 @@
 import type { KuponReplayRow, MatchdayData } from '../../lib/football'
 import { KUPON_TARGETS, kuponRecord } from '../../lib/kupons'
 import { windowOf } from '../../lib/record'
+import { KuponDays } from './KuponDays'
 
 /** Settled Kupons on the site before their own line is judged, like a range under 200 matches. */
 export const KUPON_LIVE_MIN = 100
@@ -51,7 +52,8 @@ export function Row({ line, unit = 'Kupon' }: { line: Line; unit?: string }) {
 
 /**
  * The Kupons' record per target, as "said X%, happened Y%": the slips the engine would have made on every matchday
- * of the blind seasons and the older ones, then the site's own settled Kupons once there are any.
+ * of the blind seasons and the older ones, then the site's own settled Kupons once there are any; under them, the
+ * site's own Kupons day by day on the day's clock.
  */
 export function KuponRecord({ data, now }: { data: MatchdayData; now: number }) {
   const replay = data.kupon_record_2014_26 ?? []
@@ -90,6 +92,7 @@ export function KuponRecord({ data, now }: { data: MatchdayData; now: number }) 
           )
         })}
       </div>
+      <KuponDays data={data} now={now} />
     </section>
   )
 }
