@@ -866,3 +866,76 @@
 .rc-tw .rc-kp-ledger {
   max-width: 560px;
 }
+
+/* Goal watch: one ledger per alert rule, the usual under each, then every settled alert. */
+.rc-gw-grid > .rc-kp-ledger {
+  margin-top: 28px;
+}
+
+.rc-gw-usual {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.rc-gw-usual b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rc-gw-every-title {
+  margin-top: 32px;
+}
+
+.rc-gw-every {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-gw-every li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rc-gw-every .ga {
+  width: auto;
+}
+
+.rc-gw-match {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rc-gw-match > .num {
+  flex: none;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.rc-gw-match a {
+  display: block;
+  line-height: 44px;
+}
+
+.rc-gw-match a,
+.rc-gw-match > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.rc-gw-none {
+  margin: 8px 0 0;
+  color: var(--text-2);
+}

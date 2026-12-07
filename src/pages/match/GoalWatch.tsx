@@ -2,17 +2,19 @@ import { SealCheck } from '@phosphor-icons/react'
 import { GoalAlert } from '../../components/GoalAlert'
 import { Pulse } from '../../components/Pulse'
 import { pct, watchWords, type MatchWatch } from '../../lib/goalwatch/live'
+import { BLIND } from '../../lib/goalwatch/blind'
+import type { Rule } from '../../lib/goalwatch/model'
 import { pulseOf } from '../../lib/goalwatch/pulse'
 import './GoalWatch.css'
 
-/** How the alert rules did in the blind test (2021-26, first alert per match). The Record's Goal Watch tab replaces it. */
-const BLIND = {
-  ht: { name: 'Half time', said: 68, happened: 68, usual: 57 },
-  ft: { name: 'Full time', said: 77, happened: 77, usual: 69 },
-  late: { name: 'Late full time', said: 55, happened: 54, usual: 45 },
-  win: { name: 'Win from here', said: 49, happened: 54, usual: 31 },
-  n10: { name: 'Next 10 minutes', said: 37, happened: 36, usual: 26 },
-} as const
+/** The rule's short name on the card; its blind-test numbers (2021-26, first alert per match) are the Record's. */
+const CARD_NAME: Record<Rule, string> = {
+  ht: 'Half time',
+  ft: 'Full time',
+  late: 'Late full time',
+  win: 'Win from here',
+  n10: 'Next 10 minutes',
+}
 
 /**
  * Goal watch on the match card: the chances that count now against their usual, the chart of the whole match with its
@@ -100,8 +102,9 @@ export function GoalWatch({ watch, now, names }: { watch: MatchWatch; now: numbe
         <p className="gw-card-record">
           <SealCheck size={16} aria-hidden="true" />
           <span>
-            {BLIND[newest.rule].name} alerts in the blind test: said <b className="num">{BLIND[newest.rule].said}%</b>, happened{' '}
-            <b className="num">{BLIND[newest.rule].happened}%</b> · usual <span className="num">{BLIND[newest.rule].usual}%</span>
+            {CARD_NAME[newest.rule]} alerts in the blind test: said <b className="num">{Math.round(BLIND[newest.rule].said)}%</b>,
+            happened <b className="num">{Math.round(BLIND[newest.rule].happened)}%</b> · usual{' '}
+            <span className="num">{Math.round(BLIND[newest.rule].usual)}%</span>
           </span>
         </p>
       ) : null}

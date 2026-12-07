@@ -46,5 +46,6 @@
   {"name": "goalwatch-card", "path": "/#match/rennes-brest", "data": "goalwatch"},
   {"name": "goalwatch-card-landed", "path": "/#match/kalamata-levadiakos", "data": "goalwatch"},
   {"name": "goalwatch-card-missed", "path": "/#match/lazio-atalanta", "data": "goalwatch"},
+  {"name": "goalwatch-record", "path": "/#record", "data": "goalwatch"},
   {"name": "lines-unavailable", "path": "/#matchday", "data": "down"}
 ]

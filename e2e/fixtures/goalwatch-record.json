@@ -1,0 +1,109 @@
+{
+ "alerts": [
+  {
+   "target": "ft",
+   "rule": "ft",
+   "at": "2026-12-06T14:22:00.000Z",
+   "minute": 64,
+   "score": [
+    2,
+    1
+   ],
+   "said": 0.635,
+   "usual": 0.572,
+   "outcome": "landed",
+   "id": "kalamata-levadiakos",
+   "league": "Greek Super League",
+   "kickoffUtc": "2026-12-06T13:00:00Z",
+   "names": [
+    "Kalamata",
+    "Levadiakos"
+   ]
+  },
+  {
+   "target": "win",
+   "rule": "win",
+   "side": "home",
+   "at": "2026-12-06T14:22:00.000Z",
+   "minute": 63,
+   "score": [
+    1,
+    1
+   ],
+   "said": 0.435,
+   "usual": 0.294,
+   "outcome": "landed",
+   "id": "besiktas-samsunspor",
+   "league": "Süper Lig",
+   "kickoffUtc": "2026-12-06T13:00:00Z",
+   "names": [
+    "Beşiktaş",
+    "Samsunspor"
+   ]
+  },
+  {
+   "target": "ft",
+   "rule": "late",
+   "at": "2026-12-06T15:37:00.000Z",
+   "minute": 79,
+   "score": [
+    2,
+    2
+   ],
+   "said": 0.495,
+   "usual": 0.413,
+   "outcome": "missed",
+   "id": "lazio-atalanta",
+   "league": "Serie A",
+   "kickoffUtc": "2026-12-06T14:00:00Z",
+   "names": [
+    "Lazio",
+    "Atalanta"
+   ]
+  },
+  {
+   "target": "ht",
+   "rule": "ht",
+   "at": "2026-12-06T16:22:00.000Z",
+   "minute": 21,
+   "score": [
+    1,
+    0
+   ],
+   "said": 0.648,
+   "usual": 0.525,
+   "outcome": "landed",
+   "goalMinute": 31,
+   "goalHalf": 1,
+   "id": "trabzonspor-corum",
+   "league": "Süper Lig",
+   "kickoffUtc": "2026-12-06T16:00:00Z",
+   "names": [
+    "Trabzonspor",
+    "Çorum"
+   ]
+  },
+  {
+   "target": "ht",
+   "rule": "ht",
+   "at": "2026-12-06T16:31:00.000Z",
+   "minute": 16,
+   "score": [
+    0,
+    0
+   ],
+   "said": 0.68,
+   "usual": 0.569,
+   "outcome": "landed",
+   "goalMinute": 25,
+   "goalHalf": 1,
+   "id": "rennes-brest",
+   "league": "Ligue 1",
+   "kickoffUtc": "2026-12-06T16:15:00Z",
+   "names": [
+    "Rennes",
+    "Brest"
+   ]
+  }
+ ]
+}

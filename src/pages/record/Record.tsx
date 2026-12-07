@@ -8,6 +8,8 @@ import { useNotation } from '../../lib/notation'
 import { RECORD_TABS, chanceOf, linesOf, optionsOf, type RecordLine, type RecordTab } from '../../lib/record'
 import { matchHref, recordHref, type Route } from '../../lib/route'
 import type { MatchView } from '../../lib/views'
+import { useGoalWatchRecord } from '../../lib/goalwatch/record'
+import { GoalWatchRecord } from './GoalWatchRecord'
 import { KuponRecord } from './KuponRecord'
 import { TwistRecord } from './TwistRecord'
 import { RecordChart, type FromMatch } from './RecordChart'
@@ -195,6 +197,7 @@ export function Record({ data, views, place }: { data: MatchdayData; views?: Map
   const option = options.find((o) => o.id === place?.option) ?? options[0]
   const lines = linesOf(data.record_said_vs_happened_2021_26, option.kind)
   const tabsRef = useCurrentInView(tab)
+  const goalWatch = useGoalWatchRecord()
 
   const match = place?.match ? data.matches.find((m) => m.id === place.match) : undefined
   const chance = match ? chanceOf(option.kind, match) : null
@@ -246,6 +249,7 @@ export function Record({ data, views, place }: { data: MatchdayData; views?: Map
 
       <KuponRecord data={data} now={Date.now()} />
       <TwistRecord data={data} views={views} />
+      <GoalWatchRecord entries={goalWatch} matchIds={new Set(data.matches.map((m) => m.id))} />
     </div>
   )
 }
