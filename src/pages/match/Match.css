@@ -225,9 +225,25 @@
 }
 
 .mt-call-fig {
-  display: flex;
-  gap: 26px;
-  align-items: flex-end;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  grid-auto-columns: auto;
+  justify-content: start;
+  column-gap: 26px;
+}
+
+/* Figures on one baseline row, their labels on the row under it, so a label that wraps never lifts its figure. */
+.mt-call-fig > div {
+  display: contents;
+}
+
+.mt-call-fig > div > b {
+  align-self: end;
+}
+
+.mt-call-fig > div > span {
+  align-self: start;
 }
 
 .mt-call-fig > div > b {
@@ -242,6 +258,12 @@
   color: var(--text-2);
   font-weight: 500;
   white-space: nowrap;
+}
+
+/* A long league name wraps under the usual rate instead of pushing the price off the card. */
+.mt-call-fig > .mt-fig-quiet:not(:last-child) > span {
+  white-space: normal;
+  line-height: 1.25;
 }
 
 /* Usual and iddaa's price: quieter than ours. */
