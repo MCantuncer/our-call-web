@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import model from '../../data/goal-watch-model.json'
 import { alike, phaseOf, placeIn, type Feed } from './feed'
-import { chanceAt, ruleMet, stateOf, type GoalModel } from './model'
+import { chanceAt, next10At, ruleMet, stateOf, winAt, type GoalModel } from './model'
 import { emptyDay, merge, step, type DayWatch, type WatchLine } from './watch'
 
 const M = model as unknown as GoalModel
@@ -42,6 +42,23 @@ describe('goal watch model', () => {
     expect(c.ours).toBeCloseTo(0.6798, 3)
     expect(c.usual).toBeCloseTo(0.5688, 3)
     expect(ruleMet('ht', 16, c.ours, c.usual)).toBe('ht')
+  })
+
+  it('says who wins from here (Rennes v Brest 60\', 1-1)', () => {
+    const w = winAt(M, 'fra-1', 2.2, 1.37, 60, 1, 1)!
+    expect(w.ours[0]).toBeCloseTo(0.4017, 3)
+    expect(w.ours[1]).toBeCloseTo(0.3782, 3)
+    expect(w.ours[2]).toBeCloseTo(0.2201, 3)
+    expect(w.usual[0]).toBeCloseTo(0.3216, 3)
+    expect(w.ours[0] + w.ours[1] + w.ours[2]).toBeCloseTo(1, 6)
+  })
+
+  it('gives a goal in the next 10 minutes, never across the break', () => {
+    const n = next10At(M, 'fra-1', 2.2, 1.37, 55, 'level')!
+    expect(n.ours).toBeCloseTo(0.3476, 3)
+    expect(n.usual).toBeCloseTo(0.3118, 3)
+    expect(next10At(M, 'fra-1', 2.2, 1.37, 40, 'level')).toBeNull()
+    expect(next10At(M, 'fra-1', 2.2, 1.37, 85, 'level')).toBeNull()
   })
 
   it('reads the fixed rules', () => {

@@ -10,8 +10,10 @@
  */
 
 export type Target = 'ht' | 'ft'
-/** Which alert rule fired: half time, full time, or the late full-time rule. */
-export type Rule = 'ht' | 'ft' | 'late'
+/** What an alert is about: a goal by half time or full time, who wins from here, or a goal in the next 10 minutes. */
+export type AlertKind = Target | 'win' | 'n10'
+/** Which alert rule fired: half time, full time, the late full-time rule, who wins, the next 10 minutes. */
+export type Rule = 'ht' | 'ft' | 'late' | 'win' | 'n10'
 
 export interface GoalModel {
   /** Share of a match's goals that come in the first half. */
@@ -27,6 +29,21 @@ export interface GoalModel {
   usual_all: Record<string, [number, number]>
   HT_T: number[]
   FT_T: number[]
+  /** Share of a match's goals scored by minute t (0-100; first-half stoppage counts at 46, second-half at 91). */
+  F: Record<string, number>
+  /** Minutes the next-10 rule reads (no window across half time). */
+  N10_T: number[]
+  /** Next 10 minutes: factor by "period|state". */
+  kC: Record<string, number>
+  /** Who wins: each side's goal-rate factor by "period|its own lead (-2..2)". */
+  kh: Record<string, number>
+  ka: Record<string, number>
+  /** "league|minute|state" -> [rate of a goal in the next 10 minutes, matches]; "minute|state" -> rate, all leagues. */
+  u10: Record<string, [number, number]>
+  u10_all: Record<string, number>
+  /** "league|minute|home lead (-2..2)" -> [home win, draw, away win, matches]; "minute|lead" -> [h, d, a]. */
+  uwin: Record<string, [number, number, number, number]>
+  uwin_all: Record<string, [number, number, number]>
 }
 
 /** The leagues the model knows, by the name the matchday file gives them. */
@@ -55,6 +72,10 @@ export const RULES = {
   ht: { from: 15, to: 35, ours: 0.6, gap: 0.08 },
   ft: { from: 46, to: 80, ours: 0.65, gap: 0.08 },
   late: { from: 71, to: 85, ours: 0.5, gap: 0.1 },
+  /** The side not ahead to win from here (blind 2021-26: said 49%, happened 54%, usual 31%). */
+  win: { from: 46, to: 80, ours: 0.4, gap: 0.08 },
+  /** A goal in the next 10 minutes (blind 2021-26: said 36.5%, happened 35.9%, usual 26.2%). */
+  n10: { from: 10, to: 80, ours: 0.35, gap: 0.08 },
 } as const
 
 export function ruleMet(target: Target, minute: number, ours: number, usual: number): Rule | null {
@@ -127,4 +148,82 @@ export function chanceAt(
   if (usual === null) return null
   const ours = ourChance(m, lam, mu, target, t, state)
   return { ours, usual, said: usual + SHRINK[target] * (ours - usual) }
+}
+
+const clampLead = (d: number) => Math.max(-2, Math.min(2, d))
+const shareBy = (m: GoalModel, t: number) => m.F[String(Math.max(0, Math.min(100, Math.round(t))))] ?? 1
+
+/** Straight between the grid minutes around t, from a reader that may not know a minute. */
+function between<T extends number[]>(grid: number[], t: number, at: (g: number) => T | null): T | null {
+  const lo = Math.max(...grid.filter((x) => x <= t), grid[0])
+  const hi = Math.min(...grid.filter((x) => x >= t), grid[grid.length - 1])
+  const a = at(lo)
+  const b = at(hi)
+  if (!a || !b) return a ?? b
+  if (hi === lo) return a
+  return a.map((v, i) => v + ((b[i] - v) * (t - lo)) / (hi - lo)) as T
+}
+
+const FACT = [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800]
+const poisson = (L: number) => FACT.map((f, k) => (Math.exp(-L) * L ** k) / f)
+
+export interface WinChance {
+  /** Home win, draw, away win from here. */
+  ours: [number, number, number]
+  usual: [number, number, number]
+}
+
+/** Who wins from minute t at h-a: each side's goals still to come, from its own pre-match goals and its lead. */
+export function winAt(
+  m: GoalModel,
+  league: string,
+  lam: number,
+  mu: number,
+  t: number,
+  h: number,
+  a: number,
+): WinChance | null {
+  const period = periodOf(t)
+  const lead = clampLead(h - a)
+  const usual = between(m.FT_T, t, (g) => {
+    const own = m.uwin[`${league}|${g}|${lead}`]
+    if (own && own[3] >= 30) return [own[0], own[1], own[2]] as [number, number, number]
+    const all = m.uwin_all[`${g}|${lead}`]
+    return all ? ([...all] as [number, number, number]) : null
+  })
+  if (!usual) return null
+  const rest = 1 - shareBy(m, t)
+  const ph = poisson(lam * rest * (m.kh[`${period}|${lead}`] ?? 1))
+  const pa = poisson(mu * rest * (m.ka[`${period}|${-lead}`] ?? 1))
+  const ours: [number, number, number] = [0, 0, 0]
+  for (let x = 0; x < ph.length; x++)
+    for (let y = 0; y < pa.length; y++) {
+      const d = h + x - (a + y)
+      ours[d > 0 ? 0 : d === 0 ? 1 : 2] += ph[x] * pa[y]
+    }
+  const sum = ours[0] + ours[1] + ours[2]
+  return { ours: ours.map((v) => v / sum) as [number, number, number], usual }
+}
+
+/** A goal in the next 10 minutes, from minute t (first half to 35', second half 46-80'; never across the break). */
+export function next10At(
+  m: GoalModel,
+  league: string,
+  lam: number,
+  mu: number,
+  t: number,
+  state: string,
+): { ours: number; usual: number } | null {
+  if (!((t >= 10 && t <= 35) || (t >= 46 && t <= 80))) return null
+  const grid = m.N10_T.filter((g) => (t <= 45 ? g <= 45 : g > 45))
+  const usual = between(grid, t, (g) => {
+    const own = m.u10[`${league}|${g}|${state}`]
+    if (own && own[1] >= 30) return [own[0]]
+    const all = m.u10_all[`${g}|${state}`] ?? m.u10_all[`${g}|${state.replace('+red', '')}`]
+    return all === undefined ? null : [all]
+  })
+  if (!usual) return null
+  const k = m.kC[`${periodOf(t)}|${state}`] ?? m.kC[`${periodOf(t)}|${state.replace('+red', '')}`] ?? 1
+  const goals = (lam + mu) * (shareBy(m, t + 10) - shareBy(m, t))
+  return { ours: 1 - Math.exp(-goals * k), usual: usual[0] }
 }

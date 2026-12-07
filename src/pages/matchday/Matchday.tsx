@@ -215,10 +215,21 @@ function Teams({
  * it), then "Goal by full time 57% usual 51%". Each alert is a small notice under it; a finished match keeps only its
  * alerts, and most matches never have one.
  */
-function GoalWatchRow({ w, now, live }: { w: MatchWatch; now: number; live: boolean }) {
-  const open = w.alerts.find((a) => a.outcome === 'open')
-  const settled = w.alerts.filter((a) => a !== open).reverse()
-  const chance = live && !open ? chanceNow(w) : null
+function GoalWatchRow({
+  w,
+  now,
+  live,
+  names,
+}: {
+  w: MatchWatch
+  now: number
+  live: boolean
+  names: readonly [string, string]
+}) {
+  const opens = w.alerts.filter((a) => a.outcome === 'open')
+  const settled = w.alerts.filter((a) => a.outcome !== 'open').reverse()
+  // An open goal alert already says the chance; the line comes back once it settles.
+  const chance = live && !opens.some((a) => a.target === 'ht' || a.target === 'ft') ? chanceNow(w) : null
   const age = stalledFor(w, now)
   return (
     <>
@@ -250,9 +261,11 @@ function GoalWatchRow({ w, now, live }: { w: MatchWatch; now: number; live: bool
             ) : null}
           </span>
         ) : null}
-        {open ? <GoalAlert alert={open} /> : null}
+        {opens.map((a) => (
+          <GoalAlert key={a.target} alert={a} names={names} />
+        ))}
         {settled.map((a) => (
-          <GoalAlert key={a.target} alert={a} />
+          <GoalAlert key={a.target} alert={a} names={names} />
         ))}
       </span>
     </>
@@ -448,7 +461,7 @@ function Row({
         aria-label={
           (score
             ? `${match.home.short} ${score[0]}, ${match.away.short} ${score[1]}${half ? `, half time ${half[0]}-${half[1]}` : ''}`
-            : `${match.home.short} v ${match.away.short}`) + (gw && watch ? `. ${watchWords(watch, now)}` : '')
+            : `${match.home.short} v ${match.away.short}`) + (gw && watch ? `. ${watchWords(watch, now, [match.home.short, match.away.short])}` : '')
         }
         onFocus={() => {
           onPoint(match.id, false)
@@ -501,7 +514,7 @@ function Row({
       {whyNot ? callLine(whyNot, 'why', whyOutcome) : null}
       {ownLines.map(legLine)}
       {twist ? callLine(twist, 'twist', twistOutcome) : null}
-      {gw && watch ? <GoalWatchRow w={watch} now={now} live={playing} /> : null}
+      {gw && watch ? <GoalWatchRow w={watch} now={now} live={playing} names={[match.home.short, match.away.short]} /> : null}
       {gw ? <span className="usual-line md-line-only md-gw-lane" aria-hidden="true" /> : null}
       {loss || stripOpen ? <span className="usual-line md-line-only lx-lane" aria-hidden="true" /> : null}
       {loss ? <LossLine line={loss} match={match} className={`lx-at-${lost?.[1]}`} /> : null}

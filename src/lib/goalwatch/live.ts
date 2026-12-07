@@ -126,23 +126,34 @@ export const pct = (x: number) => Math.round(x * 100)
 const targetWords = (t: Target) => (t === 'ht' ? 'by half time' : 'by full time')
 
 /** What a screen reader hears for a match's goal watch. */
-export function watchWords(w: MatchWatch, now: number): string {
+export function watchWords(w: MatchWatch, now: number, names?: readonly [string, string]): string {
   const parts: string[] = []
-  if (inPlay(w, now)) parts.push(`live, ${w.phase === 'HT' ? 'half time' : `${w.minute} minutes`}, ${w.score[0]}-${w.score[1]}`)
+  if (inPlay(w, now))
+    parts.push(`live, ${w.phase === 'HT' ? 'half time' : `${w.minute} minutes`}, ${w.score[0]}-${w.score[1]}`)
   const c = inPlay(w, now) ? chanceNow(w) : null
   if (c) parts.push(`a goal ${targetWords(c.target)} ${pct(c.said)}%, usually ${pct(c.usual)}%`)
-  for (const a of w.alerts) parts.push(alertWords(a))
+  for (const a of w.alerts) parts.push(alertWords(a, names))
   return `Goal watch: ${parts.join('; ')}`
 }
 
-export function alertWords(a: Alert): string {
+export function alertWords(a: Alert, names?: readonly [string, string]): string {
+  const at = `at ${a.minute} minutes, ${a.score[0]}-${a.score[1]}: ${pct(a.said)}%, usually ${pct(a.usual)}%`
+  if (a.target === 'win') {
+    const team = names?.[a.side === 'away' ? 1 : 0] ?? (a.side === 'away' ? 'the away side' : 'the home side')
+    const out =
+      a.outcome === 'open' ? 'waiting for full time' : a.outcome === 'landed' ? `${team} won` : `${team} did not win`
+    return `${team} to win from here, ${at}, ${out}`
+  }
   const out =
     a.outcome === 'open'
-      ? 'waiting for a goal'
+      ? a.target === 'n10'
+        ? `waiting until ${a.minute + 10} minutes`
+        : 'waiting for a goal'
       : a.outcome === 'missed'
         ? 'no goal'
         : a.goalMinute !== undefined && a.goalMinute >= 0
           ? `goal at ${a.goalMinute} minutes`
           : 'a goal came'
-  return `goal alert ${targetWords(a.target)} at ${a.minute} minutes, ${a.score[0]}-${a.score[1]}: ${pct(a.said)}%, usually ${pct(a.usual)}%, ${out}`
+  const what = a.target === 'n10' ? 'in the next 10 minutes' : targetWords(a.target)
+  return `goal alert ${what} ${at}, ${out}`
 }
