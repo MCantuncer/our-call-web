@@ -3,7 +3,8 @@ import { GRID_SIZE } from '../lib/football'
 /**
  * The match's picture: its score grid turned 45° into a lantern. 0–0 sits at the top, home goals run down-left and
  * visitor goals down-right, and each cell glows by our chance of that score. When a bet is given, its cells glow and
- * the rest dim, and its edge is drawn: in the pen's ink for a call, in ghost for "No bet".
+ * the rest dim, and its edge is drawn: in the pen's ink for a call, in ghost for "No bet". After full time the final
+ * score's cell carries a filled dot.
  */
 export function Lantern({
   grid,
@@ -11,12 +12,15 @@ export function Lantern({
   isCall = false,
   width = 236,
   labels = true,
+  ft,
 }: {
   grid: number[][]
   region?: ((home: number, away: number) => boolean) | null
   isCall?: boolean
   width?: number
   labels?: boolean
+  /** The full-time score, home first: its cell gets a dot. Scores past the grid get none. */
+  ft?: readonly [number, number]
 }) {
   const s = width / 10
   const cx = width / 2
@@ -39,9 +43,15 @@ export function Lantern({
           style={{ fill: `rgb(var(--lantern) / ${alpha.toFixed(3)})` }}
         />,
       )
+      const final = ft?.[0] === h && ft[1] === a
       if (labels) {
         words.push(
-          <text key={`t${h}-${a}`} x={x} y={y + 4} className={alpha > 0.42 ? 'lantern-label lantern-label-lit' : 'lantern-label'}>
+          <text
+            key={`t${h}-${a}`}
+            x={x}
+            y={y + 4}
+            className={`lantern-label${alpha > 0.42 ? ' lantern-label-lit' : ''}${final ? ' lantern-label-ft' : ''}`}
+          >
             {h}–{a}
           </text>,
         )
@@ -80,6 +90,9 @@ export function Lantern({
       {cells}
       {edge ? <path d={edge} className={isCall ? 'lantern-edge lantern-edge-call' : 'lantern-edge'} /> : null}
       {words}
+      {ft && ft[0] < GRID_SIZE && ft[1] < GRID_SIZE ? (
+        <circle className="lantern-ft" cx={at(ft[0], ft[1])[0]} cy={at(ft[0], ft[1])[1] + s * 0.5} r={2.4} />
+      ) : null}
     </svg>
   )
 }
