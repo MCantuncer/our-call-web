@@ -162,7 +162,7 @@
 }
 
 .lx-card rect {
-  fill: var(--text-2);
+  fill: var(--card-red);
   stroke: var(--bg);
   stroke-width: 1.4;
   paint-order: stroke;
