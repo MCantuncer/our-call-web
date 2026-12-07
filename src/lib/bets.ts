@@ -535,6 +535,12 @@ export function betsOf(match: Match, lookup: RecordLookup, bolds: BoldLookup = (
  * always pick the plain win, the bet everyone (iddaa too) already leans to.
  */
 export const boldestFirst = (a: Bet, b: Bet) => (b.times ?? 0) - (a.times ?? 0) || (b.lift ?? 0) - (a.lift ?? 0)
+/**
+ * Sorts the bet we give the higher chance first, then the bolder one. A match's "why not" is picked this way (Can,
+ * 2026-12-07): by most times usual, the pick landed under what we said in 2 of 5 blind seasons; surest first holds in
+ * 5 of 5 (said 21.4%, happened 21.9%) and 5 of 7 older, as before. Test: project files our-call-design/why-not-variety/.
+ */
+export const surestFirst = (a: Bet, b: Bet) => (Math.abs(b.ours - a.ours) > EPS ? b.ours - a.ours : boldestFirst(a, b))
 
 /** Every half-time and full-time score up to five goals a side in each half. */
 const STATES: { ht: Score; ft: Score }[] = []
@@ -555,7 +561,7 @@ export function backsUp(narrow: Bet, wide: Bet): boolean {
 }
 
 /**
- * The match's answer. The "why not" comes first, and the call is then the surest Solid it backs, so the two tell one
+ * The match's answer. The "why not" comes first (the one we are surest of, surestFirst), and the call is then the surest Solid it backs, so the two tell one
  * story (Spurs v Arsenal: the visitor to win, and why not 0/2). Without a "why not", the surest Solid (SOLID_FLOOR to
  * SOLID_CAP); else "No call" with our likeliest result.
  */
@@ -583,7 +589,7 @@ export const isPlotTwist = (bet: Bet) =>
 /** `plotTwists`: the file's plot twist record held up (plotTwistsHeld); without it no match shows one. */
 export function callOf(bets: readonly Bet[], plotTwists = false): MatchCall {
   let whyNot: Bet | null = null
-  for (const bet of bets) if (bet.isWhyNot && (!whyNot || boldestFirst(bet, whyNot) < 0)) whyNot = bet
+  for (const bet of bets) if (bet.isWhyNot && (!whyNot || surestFirst(bet, whyNot) < 0)) whyNot = bet
   const fits = (bet: Bet) => !whyNot || backsUp(whyNot, bet)
   let call: Bet | null = null
   let likeliest: Bet | null = null

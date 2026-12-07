@@ -421,6 +421,21 @@ describe('both teams score, team goals and handicaps', () => {
     expect(callOf(betsOf(m, noRecord, bolds, whyNots)).whyNot?.key).toBe('handicap+2-0')
   })
 
+  it('picks the "why not" we give the higher chance, not the one most times its usual rate', () => {
+    const m = sideMatch()
+    m.ours.handicap!['+2'] = [0.75, 0.2, 0.05] // visitor by exactly 2: 20%, 2.5 times usual
+    m.ours.handicap!['+1'] = [0.5, 0.26, 0.24] // visitor by 2 or more: 24%, 1.7 times usual
+    const whyNots = whyNotLookup([
+      { bet: 'handicap+2-0', times: '2+', matches: 746, usual: 8.7, said: 20.4, happened: 21.8, older_matches: 815, older_said: 20.5, older_happened: 23.1 },
+      { bet: 'handicap+1-2', times: '1.6-2', matches: 1716, usual: 12.9, said: 22.4, happened: 22.4, older_matches: 2291, older_said: 21.9, older_happened: 22.1 },
+    ])
+    const bets = betsOf(m, noRecord, bolds, whyNots)
+    const [wide, narrow] = [byKey(bets, 'handicap+1-2'), byKey(bets, 'handicap+2-0')]
+    expect(wide.isWhyNot && narrow.isWhyNot).toBe(true)
+    expect(narrow.times!).toBeGreaterThan(wide.times!)
+    expect(callOf(bets).whyNot?.key).toBe('handicap+1-2')
+  })
+
   it('settles on the full-time score', () => {
     const ft = { ft: [2, 1] as [number, number], ht: [0, 0] as [number, number] }
     expect(landed({ group: 'btts', yes: true }, ft)).toBe(true)
