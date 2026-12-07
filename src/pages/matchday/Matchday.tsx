@@ -12,11 +12,13 @@ import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bet
 import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
+import { scorecardOf } from '../../lib/scorecard'
 import { hrefOf, matchHref } from '../../lib/route'
 import type { MatchCall } from '../../lib/bets'
 import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Matchday.css'
+import { DayScorecard } from './DayScorecard'
 import { KuponSlips, KuponStubs, type Pointing } from './Kupon'
 import type { Kupon, KuponLeg } from '../../lib/kupons'
 
@@ -614,6 +616,12 @@ export function Matchday({
   const kuponProps = kupons && { kupons, views, now, day: day.date, record: data.kupon_record_2014_26, timeZone, point }
   const whyNots = count(day.matches, 'whyNot')
   const twists = count(day.matches, 'plotTwist')
+  // Results: the day's scorecard as the odds job wrote it, else scored here from the same frozen answers.
+  const card = settled ? (data.scorecards?.[day.date] ?? scorecardOf(views.values(), data.kupons ?? [], day.date, now, '')) : null
+  const dayLong = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(
+    Date.parse(`${day.date}T12:00:00Z`),
+  )
+  const leaguesPlayed = new Set(day.matches.filter((m) => m.result).map((m) => m.league)).size
 
   // After kickoff the pen rings one mark: the best-priced call of the day that landed.
   let ringFor: string | undefined
@@ -721,6 +729,8 @@ export function Matchday({
           )
         })}
       </div>
+
+      {card ? <DayScorecard card={card} data={data} dayLong={dayLong} leaguesPlayed={leaguesPlayed} /> : null}
 
       {kuponProps ? (
         <div className="kp-phone">
