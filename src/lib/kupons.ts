@@ -340,3 +340,42 @@ export function railOf(view: KuponView): { legs: { above: Rail; below: Rail; dea
   })
   return { legs, end: prev }
 }
+
+/** About how long a match runs, kickoff to full time, for drawing a Kupon on the day's clock. */
+export const MATCH_RUN_MS = 115 * 60_000
+
+export interface KuponRoute {
+  /** The route's corners in order: when (ms) and the odds made by then. It starts at 1 at the first kickoff. */
+  points: { at: number; odds: number }[]
+  /** Where it ends and how: landed (all in), lost (flat from the break), live (still running, up to now). */
+  end: { at: number; odds: number; state: 'landed' | 'lost' | 'live' }
+}
+
+/**
+ * A Kupon as a route on the day's clock: flat while a leg plays, a step up at a landed leg's full time (by its price),
+ * flat to the full time of the leg that broke it and no further. A Kupon still to start has no route.
+ */
+export function routeOf(view: KuponView, now: number): KuponRoute | null {
+  if (view.state === 'waiting') return null
+  const legs = [...view.legs].sort((a, b) => kickoffOf(a.leg) - kickoffOf(b.leg))
+  let at = kickoffOf(legs[0].leg)
+  let odds = 1
+  const points = [{ at, odds }]
+  for (const { leg, state } of legs) {
+    const ft = Math.max(at, kickoffOf(leg) + MATCH_RUN_MS)
+    if (state === 'out') {
+      points.push({ at: ft, odds })
+      return { points, end: { at: ft, odds, state: 'lost' } }
+    }
+    if (state !== 'in') {
+      const until = Math.max(at, Math.min(now, ft))
+      points.push({ at: until, odds })
+      return { points, end: { at: until, odds, state: 'live' } }
+    }
+    points.push({ at: ft, odds })
+    odds *= leg.odds
+    points.push({ at: ft, odds })
+    at = ft
+  }
+  return { points, end: { at, odds, state: 'landed' } }
+}

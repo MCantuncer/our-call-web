@@ -642,7 +642,135 @@
   font-family: var(--font-num);
   font-size: 17px;
   font-weight: 700;
-  color: var(--gold-text);
+  color: var(--text);
+}
+
+/* ---------- the site's own Kupons day by day: each a route on the day's clock (12:00 to 01:00) ---------- */
+.rc-kr {
+  margin-top: 28px;
+  max-width: 720px;
+}
+
+.rc-kr-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 52px;
+  column-gap: 10px;
+  align-items: end;
+}
+
+.rc-kr-axis {
+  height: 20px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.rc-kr-ticks {
+  position: relative;
+  height: 14px;
+}
+
+.rc-kr-ticks span {
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+}
+
+.rc-kr-day {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.rc-kr-day .rc-kr-row {
+  min-height: 44px;
+  padding-bottom: 2px;
+}
+
+.rc-kr-d {
+  display: grid;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--text-2);
+}
+
+.rc-kr-d b {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rc-kr-route {
+  position: relative;
+  display: block;
+  height: 40px;
+}
+
+.rc-kr-route > .rc-kr-svg {
+  display: block;
+  width: 100%;
+  height: 40px;
+  overflow: visible;
+}
+
+.rc-kr-ink {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rc-kr-landed .rc-kr-ink {
+  stroke: var(--text);
+}
+
+/* Light only under a route that landed: a gradient, no edge. */
+.rc-kr-lamp-a {
+  stop-color: rgb(var(--lantern) / 0.42);
+}
+
+.rc-kr-lamp-b {
+  stop-color: rgb(var(--lantern) / 0);
+}
+
+
+.rc-kr-mk {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.rc-kr-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.rc-kr-dot.rc-kr-live {
+  background: var(--now-ink);
+}
+
+.rc-kr-x {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  overflow: visible;
+}
+
+.rc-kr-o {
+  padding-bottom: 6px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rc-kr-lost .rc-kr-o {
+  color: var(--muted);
 }
 
 .rc-kp-row {
