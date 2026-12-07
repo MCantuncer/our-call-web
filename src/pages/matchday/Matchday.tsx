@@ -9,6 +9,8 @@ import { Lantern } from '../../components/Lantern'
 import { LossLine } from '../../components/LossLine'
 import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
+import { GoalAlert, RedCard } from '../../components/GoalAlert'
+import { chanceNow, inPlay, liveClockOf, pct as livePct, stalledFor, useMatchWatch, watchWords, type MatchWatch } from '../../lib/goalwatch/live'
 import { betWords } from '../../lib/betWords'
 import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bets'
 import type { Match, MatchdayData } from '../../lib/football'
@@ -208,6 +210,55 @@ function Teams({
   )
 }
 
+/**
+ * Goal watch on the board, in plain words. A match in play adds a line under its calls: the minute (a red card after
+ * it), then "Goal by full time 57% usual 51%". Each alert is a small notice under it; a finished match keeps only its
+ * alerts, and most matches never have one.
+ */
+function GoalWatchRow({ w, now, live }: { w: MatchWatch; now: number; live: boolean }) {
+  const open = w.alerts.find((a) => a.outcome === 'open')
+  const settled = w.alerts.filter((a) => a !== open).reverse()
+  const chance = live && !open ? chanceNow(w) : null
+  const age = stalledFor(w, now)
+  return (
+    <>
+      {live ? (
+        <span className={`md-gw-min${age || w.phase === 'HT' ? ' md-gw-min-quiet' : ''}`} aria-hidden="true">
+          <span className="num">{liveClockOf(w)}</span>
+          <RedCard n={w.reds} />
+        </span>
+      ) : null}
+      <span className={live ? 'md-gw' : 'md-gw md-gw-over'} aria-hidden="true">
+        {chance || age ? (
+          <span className="md-gw-line">
+            {chance ? (
+              <>
+                <span className="md-gw-what">{chance.target === 'ht' ? 'Goal by half time' : 'Goal by full time'}</span>
+                <b className="num">
+                  {livePct(chance.said)}
+                  <span className="md-pc">%</span>
+                </b>
+                <span className="md-gw-usual">
+                  usual <span className="num">{livePct(chance.usual)}%</span>
+                </span>
+              </>
+            ) : null}
+            {age ? (
+              <span className="md-gw-age">
+                <span className="num">{age}</span> min ago
+              </span>
+            ) : null}
+          </span>
+        ) : null}
+        {open ? <GoalAlert alert={open} /> : null}
+        {settled.map((a) => (
+          <GoalAlert key={a.target} alert={a} />
+        ))}
+      </span>
+    </>
+  )
+}
+
 function Row({
   view,
   penOk,
@@ -223,7 +274,10 @@ function Row({
   onLight,
   open = false,
   onToggle,
+  now,
 }: {
+  /** The clock (goal watch: how long ago the feed last moved). */
+  now: number
   view: MatchView
   /** Results: the row's strip is open. */
   open?: boolean
@@ -262,6 +316,12 @@ function Row({
   const whyOutcome = over ? outcomeOf(whyNot, match) : undefined
   const twistOutcome = over ? outcomeOf(twist, match) : undefined
   const winner = score ? (score[0] > score[1] ? 0 : score[0] < score[1] ? 1 : -1) : -1
+  // Goal watch: a match in play shows the feed's score between the clubs and its line under the calls; a finished
+  // one keeps only the alerts it raised. Matchday only (Results tells the whole match its own way).
+  const watch = useMatchWatch(match.id)
+  const playing = Boolean(watch && !over && inPlay(watch, now))
+  const liveScore = playing ? watch?.score : undefined
+  const gw = Boolean(watch && !settled && (playing || watch.alerts.length))
 
   const said = (bet: Bet, kind: string, out?: 'landed' | 'missed') =>
     `${kind}: ${betWords(bet.kind, match, codes)}, ours ${ourPct(bet.ours)}%${bet.usual !== null ? `, usually ${ourPct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
@@ -361,6 +421,7 @@ function Row({
   if (selected) classes.push('md-row-sel')
   if (ko) classes.push('md-row-first')
   if (ownLines.length) classes.push('md-row-kp')
+  if (gw) classes.push('md-row-gw')
   if (pointed) classes.push('kp-lit')
   if (loss || stripOpen) classes.push('lx-row')
   if (stripOpen) classes.push('hw-row')
@@ -385,9 +446,9 @@ function Row({
         className="md-open"
         href={matchHref(match.id)}
         aria-label={
-          score
+          (score
             ? `${match.home.short} ${score[0]}, ${match.away.short} ${score[1]}${half ? `, half time ${half[0]}-${half[1]}` : ''}`
-            : `${match.home.short} v ${match.away.short}`
+            : `${match.home.short} v ${match.away.short}`) + (gw && watch ? `. ${watchWords(watch, now)}` : '')
         }
         onFocus={() => {
           onPoint(match.id, false)
@@ -410,9 +471,9 @@ function Row({
       ) : null}
       <Teams
         match={match}
-        score={score}
+        score={score ?? liveScore}
         half={half}
-        winner={winner}
+        winner={liveScore ? -1 : winner}
         lit={lit}
         tail={
           quiet ? (
@@ -440,6 +501,8 @@ function Row({
       {whyNot ? callLine(whyNot, 'why', whyOutcome) : null}
       {ownLines.map(legLine)}
       {twist ? callLine(twist, 'twist', twistOutcome) : null}
+      {gw && watch ? <GoalWatchRow w={watch} now={now} live={playing} /> : null}
+      {gw ? <span className="usual-line md-line-only md-gw-lane" aria-hidden="true" /> : null}
       {loss || stripOpen ? <span className="usual-line md-line-only lx-lane" aria-hidden="true" /> : null}
       {loss ? <LossLine line={loss} match={match} className={`lx-at-${lost?.[1]}`} /> : null}
       {stripOpen ? (
@@ -871,6 +934,7 @@ export function Matchday({
                       onLight={setLit}
                       open={opened.has(m.id)}
                       onToggle={settled ? onToggle : undefined}
+                      now={now}
                     />
                   ) : null
                 }),
