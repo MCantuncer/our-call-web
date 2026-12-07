@@ -42,7 +42,7 @@ The record sits one tap away from everywhere, always as **said X%, happened Y%**
 | Slip | Picked bets, total odds and our chance of the whole slip | 🛠️ |
 | Record | Said X%, happened Y% for every bet and band, too-early bands marked, linked from each call | ✅ |
 | Results | Scores, a green dot or coral cross for each call, what happened against what we said | ✅ |
-| Goal watch (live) | While a top-flight match is live: the chance of another goal before half time and full time against the usual for that minute and score, alerts frozen as they fire and settled by the next goal or the final whistle. On Matchday a live row shows the minute, the chance line in words and its goal alerts; the match card adds the minute and score, a chart of our chance against the usual and every alert (`/api/live`) | 🛠️ |
+| Goal watch (live) | While a top-flight match is live: the chance of another goal before half time and full time against the usual for that minute and score, alerts frozen as they fire and settled by the next goal or the final whistle. On Matchday a live row shows the minute, the chance line in words and its goal alerts; the match card adds the minute and score, a chart of our chance against the usual and every alert. Also who wins from here and a goal in the next 10 minutes, each with its usual and its own alert (`/api/live`) | 🛠️ |
 | Live data | The week's real matches, iddaa's prices and our chances from the odds job, twice a day; a plain "Lines unavailable" when they can't load | ✅ |
 
 ## 🎨 Design
