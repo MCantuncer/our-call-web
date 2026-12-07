@@ -40,6 +40,13 @@ export interface Pulse {
   alerts: PulseAlert[]
   /** The chances the card names now: both while the first half runs, then full time only. */
   chances: { target: Target; said: number; usual: number }[]
+  /** Who wins from here, now: ours and usual, home / draw / away. */
+  win: {
+    ours: [number, number, number]
+    usual: [number, number, number]
+  } | null
+  /** A goal in the next 10 minutes, now. */
+  next10: { said: number; usual: number } | null
   /** Minutes since the feed last moved, when long enough to say so. */
   age: number | null
 }
@@ -50,8 +57,12 @@ export function pulseOf(w: MatchWatch, now: number): Pulse {
   const age = stalledFor(w, now)
   const phase: PulsePhase =
     w.phase === 'FT' ? 'final' : !inPlay(w, now) ? 'lost' : w.phase === 'HT' ? 'ht' : age ? 'stalled' : 'live'
-  const first = w.points.filter((p) => p.half === 1 && p.ht).map((p) => ({ minute: p.minute, gap: gapOf(p.ht![0], p.ht![1]) }))
-  const second = w.points.filter((p) => p.half === 2 && p.ft).map((p) => ({ minute: p.minute, gap: gapOf(p.ft![0], p.ft![1]) }))
+  const first = w.points
+    .filter((p) => p.half === 1 && p.ht)
+    .map((p) => ({ minute: p.minute, gap: gapOf(p.ht![0], p.ht![1]) }))
+  const second = w.points
+    .filter((p) => p.half === 2 && p.ft)
+    .map((p) => ({ minute: p.minute, gap: gapOf(p.ft![0], p.ft![1]) }))
 
   // Goals before our first look count in the score but have no minute to stand at.
   let h = 0
@@ -63,18 +74,21 @@ export function pulseOf(w: MatchWatch, now: number): Pulse {
     if (g.minute >= 0) goals.push({ minute: g.minute, half: g.half, score: `${h}–${a}` })
   }
 
-  const alerts = w.alerts.map((alert): PulseAlert => {
-    const half = alert.target === 'ht' || alert.minute <= 45 ? 1 : 2
-    const endMinute =
-      alert.outcome === 'landed' && alert.goalMinute !== undefined && alert.goalMinute >= 0
-        ? alert.goalMinute
-        : alert.outcome === 'missed'
-          ? half === 1
-            ? 45
-            : Math.max(90, w.minute)
-          : undefined
-    return { alert, half, gap: gapOf(alert.said, alert.usual), endMinute }
-  })
+  // The chart draws the goal-by-whistle alerts; who wins and the next 10 minutes are told in words under it.
+  const alerts = w.alerts
+    .filter((alert) => alert.target === 'ht' || alert.target === 'ft')
+    .map((alert): PulseAlert => {
+      const half = alert.target === 'ht' || alert.minute <= 45 ? 1 : 2
+      const endMinute =
+        alert.outcome === 'landed' && alert.goalMinute !== undefined && alert.goalMinute >= 0
+          ? alert.goalMinute
+          : alert.outcome === 'missed'
+            ? half === 1
+              ? 45
+              : Math.max(90, w.minute)
+            : undefined
+      return { alert, half, gap: gapOf(alert.said, alert.usual), endMinute }
+    })
 
   const last = w.points[w.points.length - 1]
   const chances: Pulse['chances'] = []
@@ -82,5 +96,25 @@ export function pulseOf(w: MatchWatch, now: number): Pulse {
     if (last.ht && w.phase === '1H') chances.push({ target: 'ht', said: last.ht[0], usual: last.ht[1] })
     if (last.ft) chances.push({ target: 'ft', said: last.ft[0], usual: last.ft[1] })
   }
-  return { id: w.id, phase, minute: w.minute, first, second, goals, alerts, chances, age }
+  const live = last && phase !== 'final' && phase !== 'lost' ? last : undefined
+  const win = live?.win
+    ? {
+        ours: live.win.slice(0, 3) as [number, number, number],
+        usual: live.win.slice(3) as [number, number, number],
+      }
+    : null
+  const next10 = live?.n10 && phase === 'live' ? { said: live.n10[0], usual: live.n10[1] } : null
+  return {
+    id: w.id,
+    phase,
+    minute: w.minute,
+    first,
+    second,
+    goals,
+    alerts,
+    chances,
+    win,
+    next10,
+    age,
+  }
 }

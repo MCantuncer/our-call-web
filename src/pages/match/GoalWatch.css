@@ -85,6 +85,40 @@
   font-weight: 650;
 }
 
+/* Who wins: the three outcomes side by side, each with its usual under it. */
+.gw-card-win {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 2px;
+}
+
+.gw-card-win small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.gw-card-side {
+  display: grid;
+  min-width: 0;
+}
+
+.gw-card-side-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-card-side b {
+  font-size: 20px;
+  font-weight: 650;
+}
+
 .gw-card-chance-quiet b {
   color: var(--text-2);
 }

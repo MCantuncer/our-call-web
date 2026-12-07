@@ -10,20 +10,22 @@ const BLIND = {
   ht: { name: 'Half time', said: 68, happened: 68, usual: 57 },
   ft: { name: 'Full time', said: 77, happened: 77, usual: 69 },
   late: { name: 'Late full time', said: 55, happened: 54, usual: 45 },
+  win: { name: 'Win from here', said: 49, happened: 54, usual: 31 },
+  n10: { name: 'Next 10 minutes', said: 37, happened: 36, usual: 26 },
 } as const
 
 /**
  * Goal watch on the match card: the chances that count now against their usual, the chart of the whole match with its
  * key, and every alert in words under it. Nothing shows before the feed's first word on the match.
  */
-export function GoalWatch({ watch, now }: { watch: MatchWatch; now: number }) {
+export function GoalWatch({ watch, now, names }: { watch: MatchWatch; now: number; names: readonly [string, string] }) {
   const pulse = pulseOf(watch, now)
   const open = watch.alerts.some((a) => a.outcome === 'open')
   const newest = watch.alerts[watch.alerts.length - 1]
   const quiet = pulse.phase === 'stalled' || pulse.phase === 'ht'
 
   return (
-    <section className={`gw-card gw-card-${pulse.phase}${open ? ' gw-card-fired' : ''}`} aria-label={watchWords(watch, now)}>
+    <section className={`gw-card gw-card-${pulse.phase}${open ? ' gw-card-fired' : ''}`} aria-label={watchWords(watch, now, names)}>
       <div className="gw-card-head" aria-hidden="true">
         {pulse.chances.length ? (
           <div className="gw-card-chances">
@@ -41,6 +43,37 @@ export function GoalWatch({ watch, now }: { watch: MatchWatch; now: number }) {
                 </span>
               </p>
             ))}
+            {pulse.next10 ? (
+              <p className={quiet ? 'gw-card-chance gw-card-chance-quiet' : 'gw-card-chance'}>
+                <small>Goal in the next 10 minutes</small>
+                <span className="gw-card-figs">
+                  <b className="num">
+                    {pct(pulse.next10.said)}
+                    <span className="gw-pc">%</span>
+                  </b>
+                  <span className="gw-card-usual">
+                    usual <span className="num">{pct(pulse.next10.usual)}%</span>
+                  </span>
+                </span>
+              </p>
+            ) : null}
+            {pulse.win ? (
+              <p className="gw-card-win">
+                <small>Who wins from here</small>
+                {([0, 1, 2] as const).map((i) => (
+                  <span key={i} className="gw-card-side">
+                    <span className="gw-card-side-name">{i === 0 ? names[0] : i === 1 ? 'Draw' : names[1]}</span>
+                    <b className="num">
+                      {pct(pulse.win!.ours[i])}
+                      <span className="gw-pc">%</span>
+                    </b>
+                    <span className="gw-card-usual">
+                      usual <span className="num">{pct(pulse.win!.usual[i])}%</span>
+                    </span>
+                  </span>
+                ))}
+              </p>
+            ) : null}
           </div>
         ) : (
           <p className="gw-card-title">Goal watch</p>
@@ -59,7 +92,7 @@ export function GoalWatch({ watch, now }: { watch: MatchWatch; now: number }) {
       {watch.alerts.length ? (
         <div className="gw-card-alerts">
           {[...watch.alerts].reverse().map((a) => (
-            <GoalAlert key={a.target} alert={a} />
+            <GoalAlert key={a.target} alert={a} names={names} />
           ))}
         </div>
       ) : null}

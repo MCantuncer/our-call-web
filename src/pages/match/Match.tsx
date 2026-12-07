@@ -480,7 +480,7 @@ export function Match({
         ))}
       </section>
 
-      {watch ? <GoalWatch watch={watch} now={at} /> : null}
+      {watch ? <GoalWatch watch={watch} now={at} names={[match.home.short, match.away.short]} /> : null}
 
       <section className={`mt-call${state ? ` mt-call-${state}` : ''}`} aria-labelledby="mt-call-title">
         <div className="mt-call-who">
