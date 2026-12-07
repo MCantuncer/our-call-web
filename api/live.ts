@@ -4,8 +4,8 @@
  * (vercel.json), so alerts fire and settle whether or not anyone has the page open; visitors read the answer through
  * Vercel's cache (30 s), so iddaa sees about one look a minute however many people watch.
  *
- * The watch is kept in a private Vercel Blob file (BLOB_READ_WRITE_TOKEN, set when a Blob store is connected to the
- * project), so every visitor sees the same alerts and they survive restarts. Settled alerts are also added to the
+ * The watch is kept in a private Vercel Blob file (BLOB_READ_WRITE_TOKEN or BLOB_STORE_ID, set when a Blob store is
+ * connected to the project), so every visitor sees the same alerts and they survive restarts. Settled alerts are also added to the
  * record file. Without the token it still answers, from this instance's memory only.
  *
  * Nothing is fetched from iddaa when no match on the board is within its live window.
@@ -137,7 +137,8 @@ const json = (body: unknown, cache: string, status = 200) =>
 
 export async function GET(): Promise<Response> {
   const now = Date.now()
-  const stored = Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+  // A read-write token, or the store id with Vercel's own sign-in (OIDC): either lets the SDK read and write.
+  const stored = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID)
   let list: WatchLine[]
   try {
     list = await loadLines(now)
