@@ -132,10 +132,22 @@ function prune(d: DayWatch, list: WatchLine[], now: number) {
   }
 }
 
+const errorOf = (e: unknown) => `${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`.slice(0, 300)
+
 const json = (body: unknown, cache: string, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': cache } })
 
 export async function GET(): Promise<Response> {
+  try {
+    return await look()
+  } catch (e) {
+    // Never a bare 500: say what broke, uncached, so the next look tries again.
+    console.error('goal watch: look failed', e)
+    return json({ error: errorOf(e) }, 'no-store', 500)
+  }
+}
+
+async function look(): Promise<Response> {
   const now = Date.now()
   // A read-write token, or the store id with Vercel's own sign-in (OIDC): either lets the SDK read and write.
   const stored = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID)
@@ -182,24 +194,31 @@ export async function GET(): Promise<Response> {
     }
   }
 
+  // Saving never takes the answer down: a failed write is said in the answer (and the logs), and tried again next look.
+  let storeError: string | undefined
   if (stored && (shown !== mem.shown || (live && now - mem.written > WRITE_EVERY))) {
     try {
-      mem.etag = await writeBlob(STATE, mem.day, mem.etag)
+      try {
+        mem.etag = await writeBlob(STATE, mem.day, mem.etag)
+      } catch (e) {
+        if (!(e instanceof BlobPreconditionFailedError)) throw e
+        // Another look wrote first: take its copy in, then write the two together.
+        const cur = await readBlob<DayWatch>(STATE)
+        if (cur) mem.day = merge(cur.value, mem.day)
+        mem.etag = await writeBlob(STATE, mem.day, cur?.etag ?? null)
+      }
+      mem.written = now
+      mem.read = now
+      if (settledNow.length) await addToRecord(settledNow)
+      mem.shown = shown
     } catch (e) {
-      if (!(e instanceof BlobPreconditionFailedError)) throw e
-      // Another look wrote first: take its copy in, then write the two together.
-      const cur = await readBlob<DayWatch>(STATE)
-      if (cur) mem.day = merge(cur.value, mem.day)
-      mem.etag = await writeBlob(STATE, mem.day, cur?.etag ?? null)
+      storeError = errorOf(e)
+      console.error('goal watch: saving failed', e)
     }
-    mem.written = now
-    mem.read = now
-    if (settledNow.length) await addToRecord(settledNow)
-  }
-  mem.shown = shown
+  } else mem.shown = shown
 
   return json(
-    { updated: mem.day.updated, stored, matches: mem.day.matches },
+    { updated: mem.day.updated, stored: stored && !storeError, ...(storeError ? { storeError } : {}), matches: mem.day.matches },
     'public, max-age=0, s-maxage=30, stale-while-revalidate=30',
   )
 }
