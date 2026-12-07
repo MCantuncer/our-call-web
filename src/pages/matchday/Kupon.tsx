@@ -187,18 +187,18 @@ function Leg({
   const shared = other?.legs.some((l) => l.match === leg.match && l.key === leg.key)
   const score = result ? `${result.ft[0]}–${result.ft[1]}` : null
   const ko = clockOf(kickoffOf(leg), timeZone)
-  const word = rail.dead ? (score ? 'played after the Kupon was lost' : 'after the Kupon was lost') : STATE_WORD[state]
+  // After the break a played leg still says how its own call went; one still to play is muted, with no mark.
+  const quiet = rail.dead && !played
+  const word = rail.dead ? (played ? `${STATE_WORD[state]} after the Kupon was lost` : 'after the Kupon was lost') : STATE_WORD[state]
   const label = `${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short} ${ko}, iddaa ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%, ${word}${score ? `, ${score}` : ''}${shared ? `, also in Kupon ${other?.target}+` : ''}`
-  const mark = rail.dead ? null : <KuponMark state={state} />
+  // The rail stops short of a mark; a leg still to come has none, so the rail runs straight past it.
+  const marked = !quiet && state !== 'wait'
+  const mark = marked ? <KuponMark state={state} /> : null
   const inner = (
     <>
       <span className="kp-leg-mk">{mark}</span>
       <span className="kp-meta">
-        {state === 'live' && !rail.dead ? (
-          <b className="kp-live">Live</b>
-        ) : (
-          <b className={score ? undefined : 'num'}>{score ? 'FT' : ko}</b>
-        )}
+        {state === 'live' && !quiet ? <b className="kp-live">Live</b> : <b className={score ? undefined : 'num'}>{score ? 'FT' : ko}</b>}
         <Crest club={leg.home} size={16} />
         <span className="kp-club">{leg.home.short}</span>
         {score ? <span className="kp-sc num">{score}</span> : <span aria-hidden="true">–</span>}
@@ -225,7 +225,7 @@ function Leg({
   }
   const cls = `kp-row${point?.lit === leg.match ? ' kp-lit' : ''}`
   return (
-    <li className={`kp-leg kp-leg-${state}${rail.dead ? ' kp-dead' : ''}${mark ? ' kp-has-mk' : ''} kp-a-${rail.above} kp-b-${rail.below}`}>
+    <li className={`kp-leg kp-leg-${state}${quiet ? ' kp-dead' : ''}${mark ? ' kp-has-mk' : ''} kp-a-${rail.above} kp-b-${rail.below}`}>
       {played ? (
         <button
           type="button"

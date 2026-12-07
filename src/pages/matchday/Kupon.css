@@ -238,7 +238,7 @@ button.kp-line:focus-visible,
    nothing after the leg that broke it. It stops short of every mark. --my is the middle of the bet line. */
 .kp-leg {
   position: relative;
-  --my: 45px;
+  --my: 46px;
 }
 
 .kp-leg::before,
@@ -264,6 +264,11 @@ button.kp-line:focus-visible,
 
 .kp-leg.kp-has-mk {
   --gap: 10px;
+}
+
+/* No mark: the two halves overlap a pixel, so the rail reads as one line with no seam. */
+.kp-leg:not(.kp-has-mk)::before {
+  height: calc(var(--my) + 2px);
 }
 
 .kp-leg.kp-a-none::before,
