@@ -320,3 +320,23 @@ export function kuponView(k: Kupon, now: number, resultOf: (match: string) => { 
     lostAt >= 0 ? 'lost' : legs.every((l) => l.state === 'in') ? 'landed' : kuponStarted(k, now) ? 'live' : 'waiting'
   return { kupon: k, legs, state, lostAt, locks: Math.min(...k.legs.map(kickoffOf)) }
 }
+
+/** Our chance still standing: a landed leg counts 1, a lost one 0, the rest their own chance. */
+export const standing = (view: KuponView) =>
+  view.legs.reduce((c, { leg, state }) => c * (state === 'in' ? 1 : state === 'out' ? 0 : leg.ours), 1)
+
+export type Rail = 'solid' | 'ghost' | 'none'
+/** The rail between legs: solid where the chain held, ghost where it is still to come, none after the break. */
+export function railOf(view: KuponView): { legs: { above: Rail; below: Rail; dead: boolean }[]; end: Rail } {
+  let dead = false
+  let prev: Rail = 'none'
+  const legs = view.legs.map(({ state }, i) => {
+    const above: Rail = i === 0 ? 'none' : prev
+    const below: Rail = dead || state === 'out' ? 'none' : state === 'in' ? 'solid' : 'ghost'
+    const leg = { above, below, dead }
+    if (state === 'out') dead = true
+    prev = below
+    return leg
+  })
+  return { legs, end: prev }
+}

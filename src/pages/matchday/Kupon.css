@@ -1,415 +1,231 @@
-/* Kupon: the day's two slips are paper. Page-own tokens: the paper and its inks, checked on the paper's darkest
-   point (the foot). Dark: ink 8.0, ink-2 5.6, marks 3.5+. Light: white paper needs its own edge on the cream wall. */
-:root {
-  --kp-paper-hi: #cbc1ae;
-  --kp-paper-lo: #b9af9c;
-  --kp-edge: transparent;
-  --kp-ink: #1d1915;
-  --kp-ink-2: #3d342a;
-  --kp-ghost: #5c5245;
-  --kp-rule: rgb(29 25 21 / 0.14);
-  --kp-good: #0b5a36;
-  --kp-bad: #9a2e1c;
-  --kp-live: #7a4400;
-  --kp-gold-text: #6a3a00;
-  --kp-shadow: 0 14px 28px -16px rgb(0 0 0 / 0.9), 0 2px 4px -2px rgb(0 0 0 / 0.6);
-  --kp-shadow-torn: 0 22px 34px -16px rgb(0 0 0 / 0.95), 0 4px 8px -3px rgb(0 0 0 / 0.6);
-  --kp-pad: #8f8676;
-  /* The torn edges: a row of 9px teeth along the top or the foot of a piece. */
-  --kp-tear-top: conic-gradient(from 45deg at 50% 6px, #000 270deg, transparent 0) 0 0 / 9px 100% repeat-x;
-  --kp-tear-bot: conic-gradient(from 225deg at 50% calc(100% - 6px), #000 270deg, transparent 0) 0 0 / 9px 100% repeat-x;
-}
+/* Kupon: the day's two Kupons as sums, on the house's own surface. No paper, no pen, no tear.
+   Marks only on legs: nothing to come, gold dot live, green dot landed, one coral cross lost. */
 
-:root[data-theme='light'] {
-  --kp-paper-hi: #fffdf8;
-  --kp-paper-lo: #fcf8f0;
-  --kp-edge: #d6ccba;
-  --kp-ink: #1a1714;
-  --kp-ink-2: #5a5044;
-  --kp-ghost: #857a6c;
-  --kp-rule: rgb(26 23 20 / 0.1);
-  --kp-good: #0e6e43;
-  --kp-bad: #a93522;
-  --kp-live: #8f5200;
-  --kp-gold-text: #8f5200;
-  --kp-shadow: 0 10px 22px -14px rgb(70 45 20 / 0.45), 0 1px 2px rgb(70 45 20 / 0.12);
-  --kp-shadow-torn: 0 18px 30px -14px rgb(70 45 20 / 0.5), 0 2px 5px rgb(70 45 20 / 0.14);
-  --kp-pad: #cfc5b4;
-}
-
-/* ---------- Kupon: the stubs (phone: two square tabs; desktop: the slip heads) ---------- */
 .kp {
+  display: grid;
+  gap: 10px;
   margin-top: 14px;
-  /* Room for the pad under a waiting slip and the dropped piece of a lost one. */
-  padding-bottom: 14px;
 }
 
-.kp-heads {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  position: relative;
-  z-index: 2;
+.kp-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
-.kp-stub {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto auto;
-  align-items: baseline;
-  column-gap: 8px;
-  padding: 9px 12px 9px;
-  min-height: 44px;
-  text-align: left;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  color: var(--text);
+:root[data-theme='light'] .kp-card {
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--border);
 }
 
-/* The pad's gold lip: gold marks the slip. */
-.kp-stub::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  top: -1px;
-  height: 2px;
-  background: var(--gold);
-  border-radius: 0 0 2px 2px;
-}
-
-.kp-name {
-  grid-column: 1;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-  white-space: nowrap;
-}
-
-.kp-name b {
-  font-family: var(--font-num);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--gold-text);
-  margin-left: 3px;
-}
-
-.kp-state {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  align-self: center;
-  display: inline-flex;
-}
-
-.kp-total {
-  grid-column: 1;
-  grid-row: 2;
-  font-size: 24px;
-  font-weight: 650;
-  line-height: 1.15;
-  margin-top: 2px;
-}
-
-.kp-chance {
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: end;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.kp-route {
-  grid-column: 1 / -1;
-  grid-row: 3;
+/* ---------- marks ---------- */
+.kp-mk {
   display: block;
-  width: 100%;
-  height: 16px;
-  margin-top: 6px;
+  flex: none;
+}
+
+.kp-mk-in,
+.kp-mk-live {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.kp-mk-live {
+  background: var(--now-ink);
+}
+
+.kp-mk-out {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 2.2;
+  stroke-linecap: round;
   overflow: visible;
 }
 
-.kp-none-mark {
+/* ---------- the light: our chance still standing, one soft pool behind the figure, no edge ---------- */
+.kp-light {
+  position: relative;
+  isolation: isolate;
+}
+
+.kp-light::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 48px;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(var(--lantern) / calc(var(--kp-glow) * var(--c, 0))), rgb(var(--lantern) / 0));
+  pointer-events: none;
+}
+
+:root {
+  --kp-glow: 0.34;
+}
+
+:root[data-theme='light'] {
+  --kp-glow: 0.22;
+}
+
+/* ---------- closed: the Kupon is its sum ---------- */
+.kp-line {
+  display: grid;
+  grid-template-columns: 18px auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 66px;
+  margin: 0;
+  padding: 10px 16px 10px 14px;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--text);
+}
+
+.kp-line-mk {
+  display: grid;
+  place-items: center;
+}
+
+.kp-total {
+  font-size: 27px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.kp-lost .kp-total,
+.kp-lost .kp-big,
+.kp-line-none .kp-total {
+  color: var(--muted);
+}
+
+.kp-line-mid {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kp-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kp-note {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-2);
 }
 
-/* The open stub IS the top of the paper slip. */
-.kp-stub[aria-expanded='true'],
-.kp-desk .kp-stub {
-  border-color: transparent;
-  color: var(--kp-ink);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--kp-paper-hi);
-  box-shadow: inset 0 0 0 1px var(--kp-edge);
+.kp-note b {
+  color: var(--text);
+  font-weight: 600;
 }
 
-.kp-stub[aria-expanded='true'] .kp-name,
-.kp-desk .kp-stub .kp-name {
-  color: var(--kp-ink-2);
-}
-
-.kp-stub[aria-expanded='true'] .kp-name b,
-.kp-desk .kp-stub .kp-name b {
-  color: var(--kp-gold-text);
-}
-
-.kp-stub[aria-expanded='true'] .kp-chance,
-.kp-desk .kp-stub .kp-chance {
-  color: var(--kp-ink-2);
-}
-
-:root[data-theme='light'] .kp-stub[aria-expanded='true'],
-:root[data-theme='light'] .kp-desk .kp-stub {
-  box-shadow: inset 1px 1px 0 var(--kp-edge), inset -1px 0 0 var(--kp-edge);
-}
-
-.kp-stub[aria-expanded='true']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -8px;
-  height: 9px;
-  background: var(--kp-paper-hi);
-}
-
-:root[data-theme='light'] .kp-stub[aria-expanded='true']::after {
-  box-shadow: inset 1px 0 0 var(--kp-edge), inset -1px 0 0 var(--kp-edge);
-}
-
-.kp-torn .kp-stub[aria-expanded='true']::after,
-.kp-desk .kp-torn .kp-stub::after {
-  display: none;
-}
-
-/* The route: each leg a lane, as long as its price (log scale, the same for 5+ and 12+) and as thick as the chance
-   that every leg so far lands. The 12+ runs longer and ends in a hairline. Gold tick = the target. */
-.kp-seg {
-  fill: var(--ghost);
-}
-
-.kp-seg-in {
-  fill: var(--good);
-}
-
-.kp-seg-live {
-  fill: var(--gold);
-}
-
-.kp-seg-out {
-  fill: var(--bad);
-}
-
-.kp-tick {
-  stroke: var(--gold);
-  stroke-width: 1.5;
-}
-
-.kp-stub[aria-expanded='true'] .kp-seg,
-.kp-desk .kp-seg {
-  fill: var(--kp-ghost);
-}
-
-.kp-stub[aria-expanded='true'] .kp-seg-in,
-.kp-desk .kp-seg-in {
-  fill: var(--kp-good);
-}
-
-.kp-stub[aria-expanded='true'] .kp-seg-live,
-.kp-desk .kp-seg-live {
-  fill: var(--kp-live);
-}
-
-.kp-stub[aria-expanded='true'] .kp-seg-out,
-.kp-desk .kp-seg-out {
-  fill: var(--kp-bad);
-}
-
-.kp-stub[aria-expanded='true'] .kp-tick,
-.kp-desk .kp-tick {
-  stroke: var(--kp-live);
-}
-
-.kp-seg-wait {
-  fill: var(--text-2);
-}
-
-.kp-stub[aria-expanded='true'] .kp-seg-wait,
-.kp-desk .kp-seg-wait {
-  fill: var(--kp-ink-2);
-}
-
-/* A leg on both slips carries the other's figure, in gold. */
-.kp-fig {
-  flex: none;
-  font-family: var(--font-num);
+.kp-formula {
   font-size: 12.5px;
-  font-weight: 700;
-  color: var(--gold-text);
-  letter-spacing: 0;
-  margin-left: 2px;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kp-formula i {
+  font-style: normal;
+  margin: 0 3px;
+}
+
+.kp-pc {
+  display: grid;
+  justify-items: end;
+  line-height: 1.05;
+  min-width: 44px;
+}
+
+.kp-big {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.kp-pc small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-2);
   white-space: nowrap;
 }
 
-/* ---------- the sheet ---------- */
+.kp-pc small .num {
+  color: var(--text);
+  font-weight: 600;
+}
+
+button.kp-line:focus-visible,
+.kp-head:focus-visible,
+.kp-row:focus-visible,
+.kp-fold:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* ---------- open: the factors that build it ---------- */
 .kp-sheet {
-  position: relative;
-  color: var(--kp-ink);
-  z-index: 1;
+  padding: 4px 14px 6px;
 }
 
-.kp-piece {
-  position: relative;
-  padding: 0 14px 8px;
-}
-
-/* The paper is drawn behind the words, so it can tilt and tear while the figures stay upright and in their columns. */
-.kp-piece::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  background: linear-gradient(var(--kp-paper-hi), var(--kp-paper-lo));
-  box-shadow: var(--kp-shadow), inset 0 0 0 1px var(--kp-edge);
-  transition: transform 0.6s var(--land), box-shadow 0.6s var(--arrive);
-}
-
-.kp-piece-top::before {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
-.kp-sheet:not(.kp-split) .kp-piece-top::before {
-  box-shadow: var(--kp-shadow), inset 1px 0 0 var(--kp-edge), inset -1px 0 0 var(--kp-edge), inset 0 -1px 0 var(--kp-edge);
-}
-
-/* Waiting: still glued to the pad, two more sheets under it. */
-.kp-pad {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: -4px;
-  height: 4px;
-  border-radius: 0 0 8px 8px;
-  background: var(--kp-pad);
-  z-index: -2;
-  transition: transform 0.5s var(--arrive), opacity 0.3s;
-}
-
-.kp-pad + .kp-pad {
-  left: 12px;
-  right: 12px;
-  bottom: -8px;
-  filter: brightness(0.82);
-}
-
-/* Torn at the first kickoff: a perforated top edge, dropped a little, paper (only) tilted, deeper shadow, the pad gone. */
-.kp-torn .kp-sheet {
-  transform: translateY(7px);
-  transition: transform 0.6s var(--land);
-}
-
-.kp-sheet {
-  transition: transform 0.6s var(--land);
-}
-
-.kp-torn .kp-piece-top::before {
-  -webkit-mask: var(--kp-tear-top);
-  mask: var(--kp-tear-top);
-  transform: rotate(-0.6deg);
-  box-shadow: var(--kp-shadow-torn);
-}
-
-.kp-torn .kp-pad {
-  transform: translateY(10px);
-  opacity: 0;
-}
-
-.kp-torn .kp-piece-top {
-  padding-top: 12px;
-}
-
-/* Lost: torn across under the leg that lost it. The rest keeps settling, in ink-2 (passes AA), never faded. */
-.kp-split .kp-piece-top::before {
-  -webkit-mask: var(--kp-tear-top), var(--kp-tear-bot);
-  mask: var(--kp-tear-top), var(--kp-tear-bot);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-  border-radius: 0;
-  padding-bottom: 0;
-}
-
-.kp-split .kp-piece-top {
-  padding-bottom: 14px;
-}
-
-.kp-piece-rest {
-  margin-top: 2px;
-  padding-top: 14px;
-  transform: translateY(12px);
-  transition: transform 0.6s var(--land);
-}
-
-.kp-piece-rest::before {
-  -webkit-mask: var(--kp-tear-top);
-  mask: var(--kp-tear-top);
-  transform: rotate(1.4deg);
-  transform-origin: 20% 0;
-  box-shadow: var(--kp-shadow-torn);
-}
-
-.kp-piece-rest .kp-leg-b,
-.kp-piece-rest .kp-odds,
-.kp-piece-rest .kp-leg-m b {
-  color: var(--kp-ink-2);
-}
-
-.kp-sheet.kp-split {
-  padding-bottom: 12px;
-}
-
-.kp-line {
+.kp-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 28px;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
   margin: 0;
+  padding: 4px 0;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+}
+
+.kp-head .kp-name {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.kp-when {
+  min-width: 0;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--kp-ink-2);
-  border-bottom: 1px solid var(--kp-rule);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.kp-line b {
-  color: var(--kp-ink);
-  font-weight: 650;
-}
-
-.kp-line .num {
+.kp-when b {
+  color: var(--text);
   font-weight: 600;
 }
 
-.kp-line-end {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--kp-ink);
-  font-weight: 650;
-  font-size: 14px;
+.kp-caret {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  color: var(--text-2);
 }
 
-.kp-line-end .pen {
-  position: absolute;
-  left: -2px;
-  bottom: -7px;
-}
-
-.kp-line-end .pen path {
-  stroke: var(--kp-ink);
+.kp-head .kp-caret {
+  margin-left: auto;
+  rotate: 180deg;
 }
 
 .kp-legs {
@@ -418,116 +234,139 @@
   padding: 0;
 }
 
-.kp-legs > li + li {
-  border-top: 1px solid var(--kp-rule);
-}
-
+/* The rail: the chain the legs make, in the house's ink. Solid where it held, ghost where it is still to come, and
+   nothing after the leg that broke it. It stops short of every mark. --my is the middle of the bet line. */
 .kp-leg {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto auto;
-  grid-template-rows: auto auto;
-  column-gap: 8px;
-  align-items: center;
-  padding: 6px 0 7px;
-  min-height: 50px;
   position: relative;
-  border-radius: 6px;
+  --my: 45px;
 }
 
-.kp-leg:hover,
-.kp-leg.kp-lit {
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.16), transparent 80%);
+.kp-leg::before,
+.kp-leg::after,
+.kp-sum::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text-2);
 }
 
-:root[data-theme='light'] .kp-leg:hover,
-:root[data-theme='light'] .kp-leg.kp-lit {
+.kp-leg::before {
+  top: -1px;
+  height: calc(var(--my) - var(--gap, 0px) + 1px);
+}
+
+.kp-leg::after {
+  top: calc(var(--my) + var(--gap, 0px));
+  bottom: -1px;
+}
+
+.kp-leg.kp-has-mk {
+  --gap: 10px;
+}
+
+.kp-leg.kp-a-none::before,
+.kp-leg.kp-b-none::after,
+.kp-sum.kp-a-none::before {
+  display: none;
+}
+
+.kp-leg.kp-a-ghost::before,
+.kp-leg.kp-b-ghost::after,
+.kp-sum.kp-a-ghost::before {
+  left: 10.25px;
+  width: 1.5px;
+  background: var(--ghost);
+}
+
+.kp-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 46px 46px;
+  column-gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 12px 0 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+}
+
+.kp-row:hover,
+.kp-row.kp-lit {
+  background: linear-gradient(90deg, rgb(var(--lamp) / 0.07), transparent 80%);
+}
+
+:root[data-theme='light'] .kp-row:hover,
+:root[data-theme='light'] .kp-row.kp-lit {
   background: linear-gradient(90deg, rgb(233 162 30 / 0.1), transparent 80%);
 }
 
-.kp-leg:focus-visible {
-  outline: 2px solid var(--kp-live);
-  outline-offset: -1px;
+.kp-leg-mk {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
 }
 
-.kp-leg-m {
-  grid-column: 2 / -1;
+.kp-meta {
+  grid-column: 2 / 5;
   grid-row: 1;
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--kp-ink-2);
-  white-space: nowrap;
   min-width: 0;
+  margin-bottom: 4px;
+  font-size: 12.5px;
   line-height: 18px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.kp-leg-m .crest {
+.kp-meta > b {
+  margin-right: 3px;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.kp-meta > b.kp-live {
+  color: var(--gold-text);
+}
+
+.kp-meta .crest {
   --crest: 16px;
 }
 
-.kp-leg-m b {
-  font-family: var(--font-num);
-  font-weight: 650;
-  color: var(--kp-ink);
-  margin-right: 5px;
-  font-size: 13px;
-}
-
-.kp-leg-m .kp-sc {
-  font-family: var(--font-num);
-  font-weight: 650;
-  color: var(--kp-ink);
-  margin: 0 1px;
-}
-
-.kp-leg-m .kp-dash {
-  color: var(--kp-ink-2);
-}
-
 .kp-club {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.kp-mk {
-  grid-column: 1;
-  grid-row: 2;
-  width: 14px;
-  height: 14px;
-  display: block;
-  justify-self: center;
+.kp-sc {
+  color: var(--text);
+  font-weight: 650;
 }
 
-.kp-leg-b {
+.kp-bet {
   grid-column: 2;
   grid-row: 2;
-  display: flex;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
-  font-size: 15.5px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.01em;
-  line-height: 1.2;
-  margin-top: 2px;
 }
 
-.kp-leg-b .bet-glyph {
-  width: 18px;
-  height: 18px;
-}
-
-.kp-leg-b b {
+.kp-bet b {
   font-weight: 700;
-}
-
-.kp-leg-m .kp-fig {
-  margin-left: auto;
-  padding-left: 8px;
-  color: var(--kp-gold-text);
-  font-size: 13px;
 }
 
 .kp-odds,
@@ -535,204 +374,255 @@
   grid-row: 2;
   text-align: right;
   white-space: nowrap;
-  margin-top: 2px;
-  font-size: 15.5px;
 }
 
 .kp-odds {
   grid-column: 3;
-  font-weight: 650;
-  color: var(--kp-ink);
-  min-width: 2.5em;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .kp-ours {
   grid-column: 4;
-  font-weight: 600;
-  color: var(--kp-ink-2);
-  min-width: 2.7em;
+  font-size: 15px;
+  font-weight: 550;
 }
 
-/* The glyphs read on paper in paper ink. */
-.kp-sheet .bet-glyph polygon {
-  fill: rgb(60 40 20 / var(--a, 0.5)) !important;
+/* After the break: no mark, muted ink, the score only. */
+.kp-dead .kp-bet,
+.kp-dead .kp-bet b,
+.kp-dead .kp-odds,
+.kp-dead .kp-ours {
+  color: var(--muted);
+  font-weight: 500;
 }
 
-.kp-sheet .htft-path,
-.kp-sheet .htft-level {
-  stroke: var(--kp-ink);
+/* How the losing leg was lost, under its bet; its 0-90′ strip, neutral, in a quiet well. */
+.kp-loss {
+  margin: -4px 0 8px 30px;
 }
 
-.kp-sheet .bet-glyph-tick {
-  stroke: var(--kp-ink-2);
+.kp-strip {
+  margin: 2px 0 10px 30px;
 }
 
-.kp-rec {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  align-items: baseline;
+.kp-strip .hw {
+  z-index: auto;
   margin: 0;
-  padding: 7px 0 0;
-  border-top: 1px solid var(--kp-rule);
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--kp-ink-2);
+  border-left: 0;
 }
 
-.kp-rec b {
-  color: var(--kp-ink);
-  font-weight: 650;
-  font-family: var(--font-num);
+:root[data-theme='light'] .kp-strip .hw {
+  background: var(--surface-2);
 }
 
-.kp-none {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  margin-top: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-2);
-  border-bottom: 1px solid var(--border);
+/* ---------- the sum: one rule under both columns, then both products ---------- */
+.kp-sum {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 46px 46px;
+  column-gap: 8px;
+  align-items: end;
+  padding: 0 0 12px;
 }
 
-.kp-none b {
-  color: var(--text);
-  font-weight: 650;
+.kp-sum::before {
+  top: -1px;
+  height: 23px;
 }
 
-.kp-none .kp-name b {
-  color: var(--gold-text);
+.kp-rule {
+  grid-column: 3 / 5;
+  grid-row: 1;
+  height: 2px;
+  margin: 4px 0 8px;
+  border-radius: 1px;
+  background: var(--text);
 }
 
-/* Taken off by a later run: kept for the day, struck by the pen, in ink-2 (passes AA), never faded. */
-.kp-was .kp-leg-b,
-.kp-was .kp-odds,
-.kp-was .kp-ours {
-  color: var(--kp-ink-2);
-  font-weight: 550;
-}
-
-.kp-was .kp-strike {
+.kp-sum .kp-total {
   grid-column: 2 / 4;
   grid-row: 2;
-  align-self: center;
-  width: 100%;
-  height: 12px;
-  margin-top: 3px;
-  z-index: 1;
+  justify-self: end;
+  font-size: 32px;
+  letter-spacing: -0.025em;
+  line-height: 0.95;
 }
 
-.kp-was .kp-strike path {
-  fill: none;
-  stroke: var(--kp-ink);
-  stroke-width: 1.9;
-  stroke-linecap: round;
+.kp-sum .kp-pc {
+  grid-column: 4;
+  grid-row: 2;
+  min-width: 0;
 }
 
-/* Leg marks: shape first, colour second. Ring = to come, half-filled = live, dot = landed, cross = lost. */
-.mk-ring {
-  fill: none;
-  stroke: var(--kp-ghost);
-  stroke-width: 1.6;
+.kp-sum .kp-pc small {
+  font-size: 11px;
 }
 
-.mk-half-ring {
-  fill: none;
-  stroke: var(--kp-live);
-  stroke-width: 1.6;
-}
-
-.mk-half {
-  fill: var(--kp-live);
-}
-
-.mk-dot {
-  fill: var(--kp-good);
-}
-
-.mk-x {
-  stroke: var(--kp-bad);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.kp-heads .kp-stub:not([aria-expanded='true']) .mk-ring {
-  stroke: var(--ghost);
-}
-
-.kp-heads .kp-stub:not([aria-expanded='true']) .mk-half-ring {
-  stroke: var(--gold);
-}
-
-.kp-heads .kp-stub:not([aria-expanded='true']) .mk-half {
-  fill: var(--gold);
-}
-
-.kp-heads .kp-stub:not([aria-expanded='true']) .mk-dot {
-  fill: var(--good);
-}
-
-.kp-heads .kp-stub:not([aria-expanded='true']) .mk-x {
-  stroke: var(--bad);
-}
-
-.kp-stub {
-  font: inherit;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.kp-stub:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.kp-stub-none {
-  cursor: default;
+.kp-left {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  padding-bottom: 2px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
-.kp-stub-none::before {
-  display: none;
+.kp-left .num {
+  color: var(--text);
+  font-weight: 600;
 }
 
-.kp-stub-none .kp-total {
-  grid-row: 2;
+/* ---------- dropped legs: kept, quiet, outside the sum, never struck ---------- */
+.kp-drop {
+  border-top: 1px solid var(--border);
 }
 
-.kp-sc {
+.kp-fold {
+  display: grid;
+  grid-template-columns: 22px auto minmax(0, 1fr) 20px;
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--text-2);
+}
+
+.kp-fold > span:first-child {
+  grid-column: 2;
+}
+
+.kp-fold-odds {
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--faint);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kp-fold-odds span + span {
+  margin-left: 7px;
+}
+
+.kp-fold .kp-caret {
+  width: 16px;
+  height: 16px;
+  transition: rotate 200ms var(--arrive);
+}
+
+.kp-drop-open .kp-fold .kp-caret {
+  rotate: 180deg;
+}
+
+.kp-drop-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 46px 46px;
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 9px 0;
+  color: var(--faint);
+}
+
+.kp-drop-row + .kp-drop-row {
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.kp-drop-meta {
+  grid-column: 2 / 5;
+  margin-bottom: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kp-drop-meta b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.kp-drop-bet {
+  grid-column: 2;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.kp-drop-bet b {
+  font-weight: 600;
+}
+
+.kp-drop-odds,
+.kp-drop-ours {
+  text-align: right;
+  font-size: 14px;
   white-space: nowrap;
 }
 
+/* ---------- the record, at every sheet's foot ---------- */
+.kp-rec {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.kp-rec b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.kp-rec-r {
+  display: flex;
+  gap: 12px;
+}
+
+.kp-none {
+  display: grid;
+  gap: 10px;
+}
+
 @media (max-width: 379px) {
-  .kp-piece {
-    padding: 0 12px 8px;
-  }
-
-  .kp-leg {
-    column-gap: 6px;
-  }
-
-  .kp-leg-b,
-  .kp-odds,
-  .kp-ours {
-    font-size: 14.5px;
-  }
-
-  .kp-leg-b {
-    gap: 5px;
+  .kp-line {
+    column-gap: 10px;
+    padding-inline: 12px 14px;
   }
 
   .kp-total {
-    font-size: 22px;
+    font-size: 24px;
+  }
+
+  .kp-sheet {
+    padding-inline: 12px;
+  }
+
+  .kp-row,
+  .kp-sum,
+  .kp-drop-row {
+    column-gap: 6px;
+    grid-template-columns: 22px minmax(0, 1fr) 42px 40px;
+  }
+
+  .kp-bet,
+  .kp-odds {
+    font-size: 15px;
+  }
+
+  .kp-ours {
+    font-size: 14px;
   }
 }
 
-/* Phones and the middle widths: the stubs under the day strip. From 1280px the slips stand whole in the pane. */
+/* ---------- where it lives: phones get the sum lines, from 1280px the pane shows both open ---------- */
 .kp-desk {
   display: none;
 }
@@ -748,260 +638,32 @@
 
   .kp-desk {
     display: grid;
+    gap: 16px;
+    align-items: start;
+    padding: 2px 2px 20px;
+  }
+
+  .kp-desk .kp-bet {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Can's wide screen: the pane is wide enough for both Kupons side by side. */
+@container (min-width: 700px) {
+  .kp-desk {
     grid-template-columns: 1fr 1fr;
-    column-gap: 16px;
-    row-gap: 0;
-    grid-template-rows: auto auto;
-    padding: 2px 2px 26px;
-  }
-
-  .kp-desk .kp-slip {
-    display: grid;
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-    align-content: start;
-  }
-
-  .kp-desk .kp-sheet {
-    align-self: start;
-  }
-
-  .kp-desk .kp-stub {
-    padding: 14px 16px 12px;
-    cursor: default;
-  }
-
-  .kp-desk .kp-stub-none {
-    padding: 14px 16px 12px;
-    align-self: start;
-  }
-
-  .kp-desk .kp-total {
-    font-size: 32px;
-  }
-
-  .kp-desk .kp-chance {
-    font-size: 18px;
-  }
-
-  .kp-desk .kp-name {
-    font-size: 14px;
-  }
-
-  .kp-desk .kp-route {
-    height: 18px;
-    margin-top: 10px;
-  }
-
-  .kp-desk .kp-stub:not(.kp-stub-none)::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -8px;
-    height: 9px;
-    background: var(--kp-paper-hi);
-  }
-
-  :root[data-theme='light'] .kp-desk .kp-stub:not(.kp-stub-none)::after {
-    box-shadow: inset 1px 0 0 var(--kp-edge), inset -1px 0 0 var(--kp-edge);
-  }
-
-  .kp-desk .kp-torn .kp-stub::after {
-    display: none;
-  }
-
-  .kp-desk .kp-stub-none {
-    background: none;
-    box-shadow: none;
-    color: var(--text-2);
-    border-color: var(--border);
-    border-radius: var(--radius-sm);
-  }
-
-  .kp-desk .kp-piece {
-    padding: 4px 16px 10px;
-  }
-
-  .kp-desk .kp-leg-b,
-  .kp-desk .kp-odds,
-  .kp-desk .kp-ours {
-    font-size: 16px;
-  }
-
-  .kp-desk .kp-leg-m,
-  .kp-desk .kp-line,
-  .kp-desk .kp-rec {
-    font-size: 13.5px;
   }
 
   .kp-desk .kp-none {
     grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
   }
 }
 
-/* A narrow pane: one slip under the other rather than two thin ones. */
-@container (max-width: 619px) {
-  .kp-desk {
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-  }
-
-  .kp-desk .kp-slip {
-    display: block;
-  }
-}
-
-/* Can's 2050px screen: the room widens so both slips stand side by side above the pointed match. */
 @media (min-width: 1920px) {
   .sh:has(.kp-desk) .sh-in {
     max-width: 1960px;
   }
-}
-
-/* The tear: once, at the first kickoff, the slip drops off the pad. */
-@media (prefers-reduced-motion: reduce) {
-  .kp-sheet,
-  .kp-pad,
-  .kp-piece-rest {
-    transition: none;
-  }
-}
-
-/* ---------- motion: the slips arrive, the route grows leg by leg, the marks land, the pen last ----------
-   The tear happens once, when the first leg kicks off with the page open: the sheet drops off the pad, the paper
-   tilts. A lost slip's lower piece falls away from the tear. Reduced motion: everything simply stands. */
-.mk-live {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .kp-heads,
-  .kp-desk .kp-stub {
-    animation: kp-rise 0.5s var(--arrive) backwards;
-  }
-
-  .kp-sheet {
-    animation: kp-unroll 0.46s var(--arrive) 0.14s backwards;
-  }
-
-  .kp-seg {
-    transform-box: fill-box;
-    transform-origin: left;
-    animation: kp-grow 0.52s var(--arrive) backwards;
-    animation-delay: calc(280ms + var(--i) * 130ms);
-  }
-
-  .kp-mk {
-    animation: kp-land 0.34s var(--land) backwards;
-    animation-delay: calc(700ms + var(--i) * 90ms);
-  }
-
-  .kp-line-end .pen path,
-  .kp-was .kp-strike path {
-    stroke-dasharray: 1;
-    animation: kp-draw 0.4s var(--stroke) 1.14s both;
-  }
-
-  .mk-live {
-    animation: kp-breathe 2.8s ease-in-out 3;
-  }
-
-  .kp-tearing .kp-piece-top::before {
-    animation: kp-tilt 0.62s var(--land) backwards;
-  }
-
-  .kp-piece-rest {
-    animation: kp-drop 0.62s var(--land) 0.1s backwards;
-  }
-
-  .kp-piece-rest::before {
-    animation: kp-tilt 0.62s var(--land) 0.1s backwards;
-  }
-}
-
-@keyframes kp-rise {
-  from {
-    transform: translateY(14px);
-    opacity: 0;
-  }
-}
-
-@keyframes kp-unroll {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-
-  to {
-    clip-path: inset(0 0 -40px 0);
-  }
-}
-
-@keyframes kp-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes kp-land {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-}
-
-@keyframes kp-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes kp-breathe {
-  50% {
-    transform: scale(1.18);
-  }
-}
-
-@keyframes kp-tilt {
-  from {
-    transform: rotate(0);
-  }
-}
-
-@keyframes kp-drop {
-  from {
-    transform: translateY(0);
-  }
-}
-
-/* A played leg: how a lost one was lost under it, and its 0–90′ strip on tap, both inked on the paper. */
-.kp-legs .lx-line,
-.kp-legs .hw {
-  --text: var(--kp-ink);
-  --text-2: var(--kp-ink-2);
-  --muted: var(--kp-ghost);
-  --faint: var(--kp-ghost);
-  --ghost: var(--kp-rule);
-  --border: var(--kp-rule);
-  --bad: var(--kp-bad);
-  --good: var(--kp-good);
-  --accent-text: var(--kp-gold-text);
-  --floor: color-mix(in srgb, var(--kp-paper-hi) 94%, var(--kp-ink));
-  --surface: var(--kp-paper-hi);
-}
-
-.kp-loss {
-  margin: -3px 0 8px;
-  padding-left: 26px;
-}
-
-.kp-legs .hw {
-  z-index: auto;
-  margin: 0 0 10px;
 }

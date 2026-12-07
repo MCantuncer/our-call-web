@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { BetGlyph } from '../../components/BetGlyph'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { BetName } from '../../components/BetName'
 import { Crest } from '../../components/Crest'
 import { HowItWent } from '../../components/HowItWent'
@@ -7,7 +6,18 @@ import { LossLine } from '../../components/LossLine'
 import { betWords } from '../../lib/betWords'
 import { backs } from '../../lib/bets'
 import type { KuponReplayRow, Match } from '../../lib/football'
-import { kickoffOf, kuponView, type DroppedLeg, type Kupon, type KuponLeg, type KuponView, type LegState } from '../../lib/kupons'
+import {
+  kickoffOf,
+  kuponView,
+  railOf,
+  standing,
+  type DroppedLeg,
+  type Kupon,
+  type KuponLeg,
+  type KuponView,
+  type LegState,
+  type Rail,
+} from '../../lib/kupons'
 import { lossLine, minutesOf } from '../../lib/lossLine'
 import { clockOf } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
@@ -16,15 +26,22 @@ import type { MatchView } from '../../lib/views'
 import './Kupon.css'
 
 /**
- * The day's two Kupons as paper slips. Before the first kickoff a slip sits glued to its pad; at the first kickoff
- * it is torn off; a lost slip is torn across under the leg that lost it. Phones get two stubs that open one sheet;
- * the desktop pane shows both slips whole.
+ * The day's two Kupons as sums. Closed, a Kupon is one line: its mark, its total, the prices that make it and our
+ * chance. Open, it is the sum written out: each leg's bet, price and chance, a rule under both number columns, then
+ * the two products. Phones start with both closed; the desktop pane shows both open.
  */
 
 const pct = (x: number) => Math.round(x * 100)
 const WIDE = '(min-width: 1280px)'
+const OPEN_KEY = 'kp-open-'
+const STATE_WORD: Record<LegState, string> = {
+  wait: 'to come',
+  live: 'in play',
+  in: 'landed',
+  out: 'lost',
+}
 
-/** Pointing links between a slip and the board: the leg and its row light together. */
+/** Pointing links between a Kupon and the board: the leg and its row light together. */
 export interface Pointing {
   /** The match lit now, from either side. */
   lit: string | null
@@ -32,256 +49,314 @@ export interface Pointing {
   /** Wide screens: show the leg's match in the pane. */
   onPick?: (match: string) => void
 }
-const OPEN_KEY = 'kp-open-'
-const STATE_WORD: Record<LegState, string> = { wait: 'to come', live: 'kicked off', in: 'landed', out: 'lost' }
 
-/** A leg's state, by shape as well as colour: ring to come, half live, dot landed, cross lost. */
-export function KuponMark({ state, i = 0, className = 'kp-mk' }: { state: LegState; i?: number; className?: string }) {
-  return (
-    <svg className={className} style={{ '--i': i } as CSSProperties} viewBox="0 0 14 14" aria-hidden="true">
-      {state === 'in' ? (
-        <circle className="mk-dot" cx="7" cy="7" r="5.6" />
-      ) : state === 'out' ? (
-        <path className="mk-x" d="M2.6 2.6 11.4 11.4M11.4 2.6 2.6 11.4" />
-      ) : state === 'live' ? (
-        <g className="mk-live">
-          <circle className="mk-half-ring" cx="7" cy="7" r="5" />
-          <path className="mk-half" d="M7 1.2A5.8 5.8 0 0 0 7 12.8Z" />
-        </g>
-      ) : (
-        <circle className="mk-ring" cx="7" cy="7" r="5" />
-      )}
-    </svg>
-  )
-}
-
-/** The scale every slip shares: log odds up to 14, so 5+ and 12+ read on one ruler. */
-const XMAX = Math.log(14)
-
-/**
- * The route: one segment per leg, as long as the leg's price (log scale), as thick as the chance still standing.
- * The gold tick is the target; a lost leg breaks it, and the legs after it go grey.
- */
-export function KuponRoute({ view, w = 160, h = 16 }: { view: KuponView; w?: number; h?: number }) {
-  const x = (o: number) => (Math.log(o) / XMAX) * w
-  let run = 1
-  let chance = 1
-  let broke = false
-  const segs = view.legs.map(({ leg, state }, i) => {
-    const a = x(run)
-    run *= leg.odds
-    chance *= leg.ours
-    const b = x(run)
-    const t = Math.max(1.25, 15 * chance)
-    const cls = broke ? 'kp-seg' : `kp-seg kp-seg-${state}`
-    if (state === 'out') broke = true
+/** A leg's mark: nothing to come, a gold dot live, a green dot landed, the one coral cross lost. */
+export function KuponMark({ state }: { state: LegState | 'waiting' | 'live' | 'landed' | 'lost' }) {
+  if (state === 'in' || state === 'landed') return <i className="kp-mk kp-mk-in" aria-hidden="true" />
+  if (state === 'live') return <i className="kp-mk kp-mk-live" aria-hidden="true" />
+  if (state === 'out' || state === 'lost')
     return (
-      <rect
-        key={leg.match}
-        className={cls}
-        style={{ '--i': i } as CSSProperties}
-        x={(a + (i ? 1.5 : 0)).toFixed(1)}
-        y={(h / 2 - t / 2).toFixed(2)}
-        width={Math.max(1, b - a - (i ? 1.5 : 0)).toFixed(1)}
-        height={t.toFixed(2)}
-        rx={Math.min(1.5, t / 2).toFixed(2)}
-      />
+      <svg className="kp-mk kp-mk-out" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M2 2l8 8M10 2l-8 8" />
+      </svg>
     )
-  })
-  const tx = x(view.kupon.target).toFixed(1)
+  return null
+}
+
+/** The Kupon's chance: before kickoff what we said; in play what still stands beside what we said; settled, what we said. */
+function Chance({ view }: { view: KuponView }) {
+  const k = view.kupon
+  const now = standing(view)
+  // One soft pool of lantern light behind the figure, as strong as the chance still standing: out where it broke.
+  const glow = {
+    '--c': Math.sqrt(view.state === 'waiting' ? k.chance : now).toFixed(3),
+  } as CSSProperties
+  const big = (x: number) => (
+    <span className="kp-big num kp-light" style={glow}>
+      {pct(x)}
+      <span className="md-pc">%</span>
+    </span>
+  )
+  if (view.state === 'waiting') return <span className="kp-pc">{big(k.chance)}</span>
+  if (view.state === 'live')
+    return (
+      <span className="kp-pc">
+        {big(now)}
+        <small>
+          said <span className="num">{pct(k.chance)}%</span>
+        </small>
+      </span>
+    )
   return (
-    <svg className="kp-route" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-      <line className="kp-tick" x1={tx} x2={tx} y1="0" y2={h} />
-      {segs}
-    </svg>
+    <span className="kp-pc">
+      <small>said</small>
+      {big(k.chance)}
+    </span>
   )
 }
 
-function Underline({ w }: { w: number }) {
+const toCome = (view: KuponView) => view.legs.filter((l) => l.state === 'wait').length
+
+const sumLabel = (v: KuponView) => {
+  const k = v.kupon
+  const chance = v.state === 'live' ? `ours now ${pct(standing(v))}%, said ${pct(k.chance)}%` : `ours ${pct(k.chance)}%`
+  return `Kupon ${k.target}+, ${v.state === 'waiting' ? 'to come' : v.state}, ${k.odds.toFixed(2)}, ${chance}, ${k.legs.length} legs`
+}
+
+/** A closed Kupon: one line, its sum. */
+function SumLine({ view, timeZone, onOpen }: { view: KuponView; timeZone?: string; onOpen: () => void }) {
+  const k = view.kupon
+  const left = toCome(view)
+  const note =
+    view.state === 'waiting' ? (
+      <>
+        locks <b className="num">{clockOf(view.locks, timeZone)}</b>
+      </>
+    ) : view.state === 'live' && left ? (
+      <>
+        <span className="num">{left}</span> to come
+      </>
+    ) : null
   return (
-    <svg className="pen" width={w + 8} height="8" viewBox={`0 0 ${w + 8} 8`} aria-hidden="true">
-      <path pathLength={1} d={`M1,4.6 C${w * 0.28},6.4 ${w * 0.62},2.2 ${w + 7},3.8`} />
+    <button
+      type="button"
+      id={`kp-tg-${k.target}`}
+      className={`kp-line kp-${view.state}`}
+      aria-expanded="false"
+      aria-controls={`kp-sheet-${k.target}`}
+      aria-label={sumLabel(view)}
+      onClick={onOpen}
+    >
+      <span className="kp-line-mk">
+        <KuponMark state={view.state} />
+      </span>
+      <span className="kp-total num">{k.odds.toFixed(2)}</span>
+      <span className="kp-line-mid">
+        <span className="kp-name">
+          Kupon <span className="num">{k.target}+</span>
+          {note ? <span className="kp-note">{note}</span> : null}
+        </span>
+        <span className="kp-formula num">
+          {k.legs.map((l, i) => (
+            <span key={`${l.match}-${l.key}`}>
+              {i ? <i>×</i> : null}
+              {l.odds.toFixed(2)}
+            </span>
+          ))}
+        </span>
+      </span>
+      <Chance view={view} />
+    </button>
+  )
+}
+
+function Leg({
+  leg,
+  state,
+  rail,
+  other,
+  views,
+  timeZone,
+  point,
+  open,
+  onToggle,
+}: {
+  leg: KuponLeg
+  state: LegState
+  rail: { above: Rail; below: Rail; dead: boolean }
+  other?: Kupon
+  views: Map<string, MatchView>
+  timeZone?: string
+  point?: Pointing
+  /** A played leg's 0-90′ strip is open under it. */
+  open: boolean
+  onToggle: (match: string) => void
+}) {
+  const { codes } = useNotation()
+  const view = views.get(leg.match)
+  // The leg carries its clubs and bet, so it reads right even once its match has left the file.
+  const result = leg.result ?? view?.match.result
+  const match: Match = {
+    ...(view?.match ?? (leg as unknown as Match)),
+    ...(result ? { result } : {}),
+  }
+  // A played leg opens its strip in place; one still to play (or still on) opens its match.
+  const played = Boolean(result) && (state === 'in' || state === 'out')
+  const stripId = `kp-hw-${leg.match}-${leg.key}`
+  const loss = state === 'out' && !rail.dead && result ? lossLine(leg.kind, match) : null
+  const shared = other?.legs.some((l) => l.match === leg.match && l.key === leg.key)
+  const score = result ? `${result.ft[0]}–${result.ft[1]}` : null
+  const ko = clockOf(kickoffOf(leg), timeZone)
+  const word = rail.dead ? (score ? 'played after the Kupon was lost' : 'after the Kupon was lost') : STATE_WORD[state]
+  const label = `${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short} ${ko}, iddaa ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%, ${word}${score ? `, ${score}` : ''}${shared ? `, also in Kupon ${other?.target}+` : ''}`
+  const mark = rail.dead ? null : <KuponMark state={state} />
+  const inner = (
+    <>
+      <span className="kp-leg-mk">{mark}</span>
+      <span className="kp-meta">
+        {state === 'live' && !rail.dead ? (
+          <b className="kp-live">Live</b>
+        ) : (
+          <b className={score ? undefined : 'num'}>{score ? 'FT' : ko}</b>
+        )}
+        <Crest club={leg.home} size={16} />
+        <span className="kp-club">{leg.home.short}</span>
+        {score ? <span className="kp-sc num">{score}</span> : <span aria-hidden="true">–</span>}
+        <Crest club={leg.away} size={16} />
+        <span className="kp-club">{leg.away.short}</span>
+      </span>
+      <span className="kp-bet">
+        <BetName kind={leg.kind} match={match} />
+      </span>
+      <span className="kp-odds num">{leg.odds.toFixed(2)}</span>
+      <span className="kp-ours num">
+        {pct(leg.ours)}
+        <span className="md-pc">%</span>
+      </span>
+    </>
+  )
+  const light = {
+    onPointerEnter: (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') point?.onLight(leg.match)
+    },
+    onPointerLeave: () => point?.onLight(null),
+    onFocus: () => point?.onLight(leg.match),
+    onBlur: () => point?.onLight(null),
+  }
+  const cls = `kp-row${point?.lit === leg.match ? ' kp-lit' : ''}`
+  return (
+    <li className={`kp-leg kp-leg-${state}${rail.dead ? ' kp-dead' : ''}${mark ? ' kp-has-mk' : ''} kp-a-${rail.above} kp-b-${rail.below}`}>
+      {played ? (
+        <button
+          type="button"
+          className={cls}
+          aria-label={label}
+          aria-expanded={open}
+          aria-controls={open ? stripId : undefined}
+          onClick={() => onToggle(leg.match)}
+          {...light}
+        >
+          {inner}
+        </button>
+      ) : (
+        <a
+          className={cls}
+          href={matchHref(leg.match)}
+          aria-label={label}
+          onClick={(e) => {
+            // Wide screens: the leg's match opens in the pane beside its row; elsewhere the link opens the match.
+            if (point?.onPick && window.matchMedia?.(WIDE).matches) {
+              e.preventDefault()
+              point.onPick(leg.match)
+            }
+          }}
+          {...light}
+        >
+          {inner}
+        </a>
+      )}
+      {loss ? <LossLine line={loss} match={match} className="kp-loss" /> : null}
+      {played && open ? (
+        // Inside a Kupon the strip is neutral: the leg's mark already says how it ended.
+        <div className="kp-strip">
+          <HowItWent match={match} id={stripId} ours={backs(leg.kind)} minutes={minutesOf(leg.kind)} />
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+/** A leg an earlier run had on this Kupon: kept, quiet, outside the sum. */
+function Dropped({ dropped, views, timeZone }: { dropped: DroppedLeg; views: Map<string, MatchView>; timeZone?: string }) {
+  const { codes } = useNotation()
+  const { leg, at } = dropped
+  const match = views.get(leg.match)?.match ?? (leg as unknown as Match)
+  const run = clockOf(Date.parse(at), timeZone)
+  const ko = clockOf(kickoffOf(leg), timeZone)
+  return (
+    <div
+      className="kp-drop-row"
+      role="group"
+      aria-label={`Dropped at the ${run} run: ${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short} ${ko}, ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%`}
+    >
+      <span className="kp-drop-meta">
+        dropped <b className="num">{run}</b> · <span className="num">{ko}</span> {leg.home.short} – {leg.away.short}
+      </span>
+      <span className="kp-drop-bet">
+        <BetName kind={leg.kind} match={match} />
+      </span>
+      <span className="kp-drop-odds num">{leg.odds.toFixed(2)}</span>
+      <span className="kp-drop-ours num">
+        {pct(leg.ours)}
+        <span className="md-pc">%</span>
+      </span>
+    </div>
+  )
+}
+
+function DroppedLegs({
+  list,
+  id,
+  views,
+  timeZone,
+}: {
+  list: readonly DroppedLeg[]
+  id: string
+  views: Map<string, MatchView>
+  timeZone?: string
+}) {
+  const [open, setOpen] = useState(false)
+  if (!list.length) return null
+  const rows = list.map((d) => <Dropped key={`${d.leg.match}-${d.leg.key}-${d.at}`} dropped={d} views={views} timeZone={timeZone} />)
+  if (list.length === 1) return <div className="kp-drop">{rows}</div>
+  return (
+    <div className={`kp-drop${open ? ' kp-drop-open' : ''}`}>
+      <button type="button" className="kp-fold" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+        <span>
+          <span className="num">{list.length}</span> dropped
+        </span>
+        <span className="kp-fold-odds num" aria-hidden="true">
+          {list.map((d) => (
+            <span key={`${d.leg.match}-${d.leg.key}-${d.at}`}>{d.leg.odds.toFixed(2)}</span>
+          ))}
+        </span>
+        <Caret />
+      </button>
+      {open ? <div id={id}>{rows}</div> : null}
+    </div>
+  )
+}
+
+function Caret() {
+  return (
+    <svg className="kp-caret" viewBox="0 0 256 256" aria-hidden="true">
+      <path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z" />
     </svg>
   )
 }
 
 const era = (s: string) => `${s.slice(0, 4)}–${s.slice(-2)}`
 
-interface SlipProps {
+interface SheetProps {
   view: KuponView
-  /** The other target's Kupon: a leg on both gets the other's figure. */
+  /** The other target's Kupon: a leg on both says so. */
   other?: Kupon
   views: Map<string, MatchView>
   record?: KuponReplayRow
   timeZone?: string
   id: string
   point?: Pointing
+  /** Phones: the head folds the Kupon back to its sum line. The pane has no fold. */
+  onClose?: () => void
 }
 
-function Leg({
-  leg,
-  state,
-  i,
-  other,
-  views,
-  timeZone,
-  point,
-  open = false,
-  onToggle,
-}: {
-  leg: KuponLeg
-  state: LegState
-  i: number
-  other?: Kupon
-  views: Map<string, MatchView>
-  timeZone?: string
-  point?: Pointing
-  /** A played leg's 0-90′ strip is open under it. */
-  open?: boolean
-  onToggle?: (match: string) => void
-}) {
-  const { codes } = useNotation()
-  const view = views.get(leg.match)
-  // The leg carries its clubs and bet, so it reads right even once its match has left the file.
-  const result = leg.result ?? view?.match.result
-  const match: Match = { ...(view?.match ?? (leg as unknown as Match)), ...(result ? { result } : {}) }
-  // A played leg opens its strip in place; one still to play (or still on) opens its match as before.
-  const played = Boolean(result) && (state === 'in' || state === 'out')
-  const toggles = played && Boolean(onToggle)
-  const stripId = `kp-hw-${leg.match}-${leg.key}`
-  const loss = state === 'out' && result ? lossLine(leg.kind, match) : null
-  const grid = view?.match.ours.score_grid_home_rows_away_cols_0to4 ?? [[0]]
-  const shared = other?.legs.some((l) => l.match === leg.match && l.key === leg.key)
-  const score = result ? `${result.ft[0]}–${result.ft[1]}` : null
-  const ko = clockOf(kickoffOf(leg), timeZone)
-  const label = `${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short} ${ko}, iddaa ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%, ${STATE_WORD[state]}${score ? `, ${score}` : ''}${shared ? `, also in Kupon ${other?.target}+` : ''}`
-  return (
-    <li>
-      <a
-        className={point?.lit === leg.match ? 'kp-leg kp-lit' : 'kp-leg'}
-        href={matchHref(leg.match)}
-        aria-label={label}
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') point?.onLight(leg.match)
-        }}
-        onPointerLeave={() => point?.onLight(null)}
-        onFocus={() => point?.onLight(leg.match)}
-        onBlur={() => point?.onLight(null)}
-        aria-expanded={toggles ? open : undefined}
-        aria-controls={toggles && open ? stripId : undefined}
-        onClick={(e) => {
-          if (toggles) {
-            e.preventDefault()
-            onToggle?.(leg.match)
-            return
-          }
-          // Wide screens: the leg's match opens in the pane beside its row; elsewhere the link opens the match.
-          if (point?.onPick && window.matchMedia?.(WIDE).matches) {
-            e.preventDefault()
-            point.onPick(leg.match)
-          }
-        }}
-      >
-        <span className="kp-leg-m">
-          <b>{result ? 'FT' : ko}</b>
-          <Crest club={leg.home} size={16} />
-          <span className="kp-club">{leg.home.short}</span>
-          {score ? <span className="kp-sc">{score}</span> : <span className="kp-dash">–</span>}
-          <Crest club={leg.away} size={16} />
-          <span className="kp-club">{leg.away.short}</span>
-          {shared ? <span className="kp-fig">{other?.target}+</span> : null}
-        </span>
-        <KuponMark state={state} i={i} />
-        <span className="kp-leg-b">
-          <BetGlyph kind={leg.kind} grid={grid} size={18} />
-          <span>
-            <BetName kind={leg.kind} match={match} />
-          </span>
-        </span>
-        <span className="kp-odds num">{leg.odds.toFixed(2)}</span>
-        <span className="kp-ours num">
-          {pct(leg.ours)}
-          <span className="md-pc">%</span>
-        </span>
-      </a>
-      {loss ? <LossLine line={loss} match={match} className="kp-loss" /> : null}
-      {toggles && open ? (
-        <HowItWent
-          match={match}
-          id={stripId}
-          ours={backs(leg.kind)}
-          minutes={minutesOf(leg.kind)}
-          outcome={state === 'in' ? 'landed' : 'missed'}
-        />
-      ) : null}
-    </li>
-  )
-}
-
-/** A leg an earlier run had on this slip, struck by the pen: kept for the day, so a change never goes unseen. */
-function Was({ dropped, views, timeZone }: { dropped: DroppedLeg; views: Map<string, MatchView>; timeZone?: string }) {
-  const { codes } = useNotation()
-  const { leg, at } = dropped
-  const view = views.get(leg.match)
-  const match = view?.match ?? (leg as unknown as Match)
-  const grid = view?.match.ours.score_grid_home_rows_away_cols_0to4 ?? [[0]]
-  const run = clockOf(Date.parse(at), timeZone)
-  return (
-    <li className="kp-was">
-      <div
-        className="kp-leg"
-        role="group"
-        aria-label={`Taken off after the ${run} run: ${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short}, ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%`}
-      >
-        <span className="kp-leg-m">
-          <b>{clockOf(kickoffOf(leg), timeZone)}</b>
-          <Crest club={leg.home} size={16} />
-          <span className="kp-club">{leg.home.short}</span>
-          <span className="kp-dash">–</span>
-          <Crest club={leg.away} size={16} />
-          <span className="kp-club">{leg.away.short}</span>
-        </span>
-        <span className="kp-leg-b">
-          <BetGlyph kind={leg.kind} grid={grid} size={18} />
-          <span>
-            <BetName kind={leg.kind} match={match} />
-          </span>
-        </span>
-        <span className="kp-odds num">{leg.odds.toFixed(2)}</span>
-        <span className="kp-ours num">
-          {pct(leg.ours)}
-          <span className="md-pc">%</span>
-        </span>
-        <svg className="pen kp-strike" viewBox="0 0 246 12" preserveAspectRatio="none" aria-hidden="true">
-          <path pathLength={1} d="M1,8.5 C72,6.6 168,5 245,3" />
-        </svg>
-      </div>
-    </li>
-  )
-}
-
-/** True for a moment after the slip leaves the pad with the page open, so the tear plays once and only then. */
-function useTearing(state: KuponView['state']): boolean {
-  const was = useRef(state)
-  const [tearing, setTearing] = useState(false)
-  useEffect(() => {
-    const before = was.current
-    was.current = state
-    if (before !== 'waiting' || state === 'waiting') return
-    setTearing(true)
-    const done = window.setTimeout(() => setTearing(false), 800)
-    return () => window.clearTimeout(done)
-  }, [state])
-  return tearing
-}
-
-function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
+/** An open Kupon: the sum written out. */
+function Sheet({ view, other, views, record, timeZone, id, point, onClose }: SheetProps) {
   const k = view.kupon
-  const tearing = useTearing(view.state)
-  // The leg that tore the slip shows how it went as the sheet opens; a tap on any played leg opens or closes its own.
-  const [opened, setOpened] = useState<Set<string>>(() => new Set(view.lostAt >= 0 ? [view.legs[view.lostAt].leg.match] : []))
-  // A slip that loses while the page is open opens the leg that lost it too.
+  // The leg that lost it shows how it went as the Kupon opens; a tap on any played leg opens or closes its own.
   const lostMatch = view.lostAt >= 0 ? view.legs[view.lostAt].leg.match : null
+  const [opened, setOpened] = useState<Set<string>>(() => new Set(lostMatch ? [lostMatch] : []))
+  // A Kupon that loses while the page is open opens the leg that lost it too.
   const [seenLost, setSeenLost] = useState(lostMatch)
   if (lostMatch !== seenLost) {
     setSeenLost(lostMatch)
@@ -294,142 +369,90 @@ function Sheet({ view, other, views, record, timeZone, id, point }: SlipProps) {
       else next.add(m)
       return next
     })
-  const line =
-    view.state === 'landed' ? (
-      <p className="kp-line">
-        <span className="kp-line-end">
-          <KuponMark state="in" className="kp-mk kp-mk-line" />
-          Landed
-          <Underline w={64} />
-        </span>
-      </p>
-    ) : view.state === 'lost' ? (
-      <p className="kp-line">
-        <span className="kp-line-end">
-          <KuponMark state="out" className="kp-mk kp-mk-line" />
-          Lost
-        </span>
-      </p>
-    ) : view.state === 'live' ? (
-      <p className="kp-line">
-        Locked <b className="num">{clockOf(view.locks, timeZone)}</b>
-      </p>
-    ) : (
-      <p className="kp-line">
-        Made <b className="num">{clockOf(Date.parse(k.at), timeZone)}</b>
-        <span aria-hidden="true">·</span>
-        locks <b className="num">{clockOf(view.locks, timeZone)}</b>
-      </p>
-    )
-  // The legs and any the slip dropped, in kickoff order; a dropped leg stands just before what came after it.
-  const rows: ({ was: DroppedLeg } | { i: number })[] = view.legs.map((_, i) => ({ i }))
-  for (const d of k.dropped ?? []) {
-    const at = rows.findIndex((r) => 'i' in r && kickoffOf(view.legs[r.i].leg) > kickoffOf(d.leg))
-    rows.splice(at < 0 ? rows.length : at, 0, { was: d })
-  }
-  const legs = (from: number, to?: number) =>
-    rows.slice(from, to).map((r) => {
-      if ('was' in r) return <Was key={`was-${r.was.leg.match}-${r.was.leg.key}`} dropped={r.was} views={views} timeZone={timeZone} />
-      const { leg, state } = view.legs[r.i]
-      return (
-        <Leg
-          key={leg.match}
-          leg={leg}
-          state={state}
-          i={r.i}
-          other={other}
-          views={views}
-          timeZone={timeZone}
-          point={point}
-          open={opened.has(leg.match)}
-          onToggle={onToggle}
-        />
-      )
-    })
-  const rec = record ? (
-    <p className="kp-rec">
-      <span>
-        <b>{era(record.seasons)}</b> · <b>{record.slips}</b> Kupons
-      </span>
-      <span>
-        said <b>{record.said.toFixed(1)}%</b>
-      </span>
-      <span>
-        happened <b>{record.happened.toFixed(1)}%</b>
-      </span>
-    </p>
-  ) : null
-  if (view.state === 'lost') {
-    const cut = rows.findIndex((r) => 'i' in r && r.i === view.lostAt) + 1
-    return (
-      <div className={`kp-sheet kp-split${tearing ? ' kp-tearing' : ''}`} id={id}>
-        <div className="kp-piece kp-piece-top">
-          {line}
-          <ul className="kp-legs">{legs(0, cut)}</ul>
-        </div>
-        <div className="kp-piece kp-piece-rest">
-          {cut < rows.length ? <ul className="kp-legs">{legs(cut)}</ul> : null}
-          {rec}
-        </div>
-      </div>
-    )
-  }
-  return (
-    <div className={`kp-sheet${tearing ? ' kp-tearing' : ''}`} id={id}>
-      <div className="kp-piece kp-piece-top">
-        {line}
-        <ul className="kp-legs">{legs(0)}</ul>
-        {rec}
-      </div>
-      {view.state === 'waiting' ? (
-        <>
-          <i className="kp-pad" aria-hidden="true" />
-          <i className="kp-pad" aria-hidden="true" />
-        </>
-      ) : null}
-    </div>
-  )
-}
-
-function StubInner({ view }: { view: KuponView }) {
-  const k = view.kupon
-  return (
+  const rail = railOf(view)
+  const left = view.state === 'live' ? toCome(view) : 0
+  const head = (
     <>
       <span className="kp-name">
-        Kupon<b>{k.target}+</b>
+        Kupon <span className="num">{k.target}+</span>
+      </span>{' '}
+      <span className="kp-when">
+        made <b className="num">{clockOf(Date.parse(k.at), timeZone)}</b> · {view.state === 'waiting' ? 'locks' : 'locked'}{' '}
+        <b className="num">{clockOf(view.locks, timeZone)}</b>
       </span>
-      <span className="kp-state">
-        {view.state === 'landed' ? (
-          <KuponMark state="in" />
-        ) : view.state === 'lost' ? (
-          <KuponMark state="out" />
-        ) : view.state === 'live' ? (
-          <KuponMark state="live" />
-        ) : null}
-      </span>
-      <span className="kp-total num">{k.odds.toFixed(2)}</span>
-      <span className="kp-chance num">
-        {pct(k.chance)}
-        <span className="md-pc">%</span>
-      </span>
-      <KuponRoute view={view} />
     </>
   )
+  return (
+    <section className={`kp-card kp-sheet kp-${view.state}`} aria-label={`Kupon ${k.target}+`}>
+      {onClose ? (
+        <button type="button" id={`kp-tg-${k.target}`} className="kp-head" aria-expanded="true" aria-controls={id} onClick={onClose}>
+          {head}
+          <Caret />
+        </button>
+      ) : (
+        <h2 className="kp-head">{head}</h2>
+      )}
+      <div id={id}>
+        <ol className="kp-legs">
+          {view.legs.map(({ leg, state }, i) => (
+            <Leg
+              key={`${leg.match}-${leg.key}`}
+              leg={leg}
+              state={state}
+              rail={rail.legs[i]}
+              other={other}
+              views={views}
+              timeZone={timeZone}
+              point={point}
+              open={opened.has(leg.match)}
+              onToggle={onToggle}
+            />
+          ))}
+        </ol>
+        <div className={`kp-sum kp-a-${rail.end}`}>
+          <i className="kp-rule" aria-hidden="true" />
+          {left ? (
+            <span className="kp-left">
+              <span className="num">{left}</span> to come
+            </span>
+          ) : null}
+          <span className="kp-total num">{k.odds.toFixed(2)}</span>
+          <Chance view={view} />
+        </div>
+        <DroppedLegs list={k.dropped ?? []} id={`${id}-dropped`} views={views} timeZone={timeZone} />
+        {record ? (
+          <p className="kp-rec">
+            <span>
+              <span className="num">{era(record.seasons)}</span> · <b className="num">{record.slips}</b> Kupons
+            </span>
+            <span className="kp-rec-r">
+              <span>
+                said <b className="num">{record.said.toFixed(1)}%</b>
+              </span>
+              <span>
+                happened <b className="num">{record.happened.toFixed(1)}%</b>
+              </span>
+            </span>
+          </p>
+        ) : null}
+      </div>
+    </section>
+  )
 }
-
-const stubLabel = (v: KuponView) =>
-  `Kupon ${v.kupon.target}+, ${v.kupon.odds.toFixed(2)}, ours ${pct(v.kupon.chance)}%, ${v.state === 'waiting' ? 'to come' : v.state}, ${v.kupon.legs.length} legs`
 
 function NoKupon({ target }: { target: number }) {
   return (
-    <span className="kp-stub kp-stub-none" role="note" aria-label={`No ${target}+ Kupon on this day`}>
-      <span className="kp-name">
-        Kupon<b>{target}+</b>
-      </span>
-      <span className="kp-total num kp-none-mark" aria-hidden="true">
+    <p className="kp-card kp-line kp-line-none" role="note" aria-label={`No ${target}+ Kupon on this day`}>
+      <span className="kp-line-mk" />
+      <span className="kp-total num" aria-hidden="true">
         —
       </span>
-    </span>
+      <span className="kp-line-mid">
+        <span className="kp-name">
+          Kupon <span className="num">{target}+</span>
+        </span>
+      </span>
+    </p>
   )
 }
 
@@ -445,129 +468,102 @@ interface KuponsProps {
 }
 
 function viewsOfDay(kupons: readonly Kupon[], views: Map<string, MatchView>, now: number) {
-  return [...kupons]
-    .sort((a, b) => a.target - b.target)
-    .map((k) => kuponView(k, now, (id) => views.get(id)?.match.result))
+  return [...kupons].sort((a, b) => a.target - b.target).map((k) => kuponView(k, now, (id) => views.get(id)?.match.result))
 }
-const recordOf = (record: KuponsProps['record'], target: number) =>
-  record?.find((r) => r.target === target && r.era === 'blind')
+const recordOf = (record: KuponsProps['record'], target: number) => record?.find((r) => r.target === target && r.era === 'blind')
 const otherTarget = (t: number) => (t === 5 ? 12 : 5)
 
 function None({ day }: { day: string }) {
   return (
-    <p className="kp-none" role="status" aria-label={`No Kupon on ${day}`}>
-      <span className="kp-name">
-        Kupon<b>5+</b>
-      </span>
-      <span className="num" aria-hidden="true">
-        —
-      </span>
-      <span className="kp-name">
-        Kupon<b>12+</b>
-      </span>
-      <span className="num" aria-hidden="true">
-        —
-      </span>
-    </p>
+    <div className="kp-none" role="status" aria-label={`No Kupon on ${day}`}>
+      <NoKupon target={5} />
+      <NoKupon target={12} />
+    </div>
   )
 }
 
-function readOpen(day: string): string | null {
+function readOpen(day: string): number | null {
   try {
-    return window.sessionStorage.getItem(OPEN_KEY + day)
+    const saved = window.sessionStorage.getItem(OPEN_KEY + day)
+    return saved && saved !== 'none' ? Number(saved) : null
   } catch {
     return null
   }
 }
 
-/** Phones and narrow screens: two stubs under the day strip; one opens its sheet. Open before the first kickoff. */
+/** Phones and the middle widths: both Kupons as sum lines under the day strip; a tap opens one in place. */
 export function KuponStubs({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
   const list = viewsOfDay(kupons, views, now)
-  // Your own choice for this day wins; otherwise the 5+ sheet is open until a leg kicks off. Decided once as the
-  // day opens, so a slip that tears while you look stays open for you to see it.
-  const [pick, setPick] = useState<{ day: string; open: number | null }>(() => {
-    const saved = readOpen(day)
-    const first = list.every((v) => v.state === 'waiting') ? (list[0]?.kupon.target ?? null) : null
-    return { day, open: saved ? (saved === 'none' ? null : Number(saved)) : first }
+  // Both start closed, so the board is on the first screen; your own choice for the day is kept.
+  const [open, setOpen] = useState<number | null>(() => readOpen(day))
+  // Opening or folding swaps the control under your finger: keep focus on it.
+  const focusTo = useRef<number | null>(null)
+  useEffect(() => {
+    if (focusTo.current === null) return
+    document.getElementById(`kp-tg-${focusTo.current}`)?.focus()
+    focusTo.current = null
   })
   if (!list.length) return <None day={day} />
-  const open = pick.open
-  const shown = list.find((v) => v.kupon.target === open) ?? null
   const toggle = (t: number) => {
     const next = open === t ? null : t
-    setPick({ day, open: next })
+    setOpen(next)
+    focusTo.current = t
     try {
       window.sessionStorage.setItem(OPEN_KEY + day, next === null ? 'none' : String(next))
     } catch {
       // Not kept: the default comes back next time.
     }
   }
-  const other = (v: KuponView) => list.find((x) => x !== v)?.kupon
   return (
-    <section className={`kp${shown && shown.state !== 'waiting' ? ' kp-torn' : ''}`} aria-label="Kupon">
-      <div className="kp-heads">
-        {list.map((v) => (
-          <button
-            key={v.kupon.target}
-            type="button"
-            className="kp-stub"
-            aria-expanded={v === shown}
-            aria-controls={`kp-sheet-${v.kupon.target}`}
-            aria-label={stubLabel(v)}
-            onClick={() => toggle(v.kupon.target)}
-          >
-            <StubInner view={v} />
-          </button>
-        ))}
-        {list.length < 2 ? <NoKupon target={otherTarget(list[0].kupon.target)} /> : null}
-      </div>
-      {shown ? (
-        <Sheet
-          view={shown}
-          other={other(shown)}
-          views={views}
-          record={recordOf(record, shown.kupon.target)}
-          timeZone={timeZone}
-          id={`kp-sheet-${shown.kupon.target}`}
-          point={point}
-        />
-      ) : null}
-    </section>
-  )
-}
-
-/** The desktop pane: both slips side by side, whole, above the pointed match. */
-export function KuponSlips({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
-  const list = viewsOfDay(kupons, views, now)
-  if (!list.length)
-    return (
-      <section className="kp-desk" aria-label="Kupon">
-        <None day={day} />
-      </section>
-    )
-  return (
-    <section className="kp-desk" aria-label="Kupon">
-      {list.map((v) => (
-        <div key={v.kupon.target} className={`kp-slip${v.state !== 'waiting' ? ' kp-torn' : ''}`}>
-          <div className="kp-stub" role="heading" aria-level={2} aria-label={stubLabel(v)}>
-            <StubInner view={v} />
-          </div>
+    <section className="kp" aria-label="Kupon">
+      {list.map((v) =>
+        v.kupon.target === open ? (
           <Sheet
+            key={v.kupon.target}
             view={v}
             other={list.find((x) => x !== v)?.kupon}
             views={views}
             record={recordOf(record, v.kupon.target)}
             timeZone={timeZone}
-            id={`kp-desk-${v.kupon.target}`}
+            id={`kp-sheet-${v.kupon.target}`}
             point={point}
+            onClose={() => toggle(v.kupon.target)}
           />
-        </div>
-      ))}
-      {list.length < 2 ? (
-        <div className="kp-slip">
-          <NoKupon target={otherTarget(list[0].kupon.target)} />
-        </div>
-      ) : null}
+        ) : (
+          <div key={v.kupon.target} className="kp-card">
+            <SumLine view={v} timeZone={timeZone} onOpen={() => toggle(v.kupon.target)} />
+          </div>
+        ),
+      )}
+      {list.length < 2 ? <NoKupon target={otherTarget(list[0].kupon.target)} /> : null}
+    </section>
+  )
+}
+
+/** The desktop pane: both Kupons open and whole, above the pointed match. */
+export function KuponSlips({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
+  const list = viewsOfDay(kupons, views, now)
+  return (
+    <section className="kp-desk" aria-label="Kupon">
+      {list.length ? (
+        <>
+          {list.map((v) => (
+            <Sheet
+              key={v.kupon.target}
+              view={v}
+              other={list.find((x) => x !== v)?.kupon}
+              views={views}
+              record={recordOf(record, v.kupon.target)}
+              timeZone={timeZone}
+              id={`kp-desk-${v.kupon.target}`}
+              point={point}
+            />
+          ))}
+          {list.length < 2 ? <NoKupon target={otherTarget(list[0].kupon.target)} /> : null}
+        </>
+      ) : (
+        <None day={day} />
+      )}
     </section>
   )
 }

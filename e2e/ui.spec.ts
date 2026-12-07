@@ -11,6 +11,8 @@ interface PageSpec {
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
   data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'twist' | 'facts' | 'goalwatch' | 'down'
+  /** Kept in sessionStorage before the page opens, such as which Kupon a phone has open for a day. */
+  session?: Record<string, string>
 }
 
 // The checks run the production build, which reads /api/matchday: each page gets its data here, and the clock is
@@ -150,6 +152,10 @@ for (const spec of pages) {
       }
     })
     await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
+    if (spec.session)
+      await page.addInitScript((kept) => {
+        for (const [k, v] of Object.entries(kept)) sessionStorage.setItem(k, v)
+      }, spec.session)
     const data = spec.data ?? 'sample'
     await page.route('**/api/matchday', (route) =>
       data === 'down'
