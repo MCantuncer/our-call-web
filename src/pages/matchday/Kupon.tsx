@@ -34,6 +34,15 @@ import './Kupon.css'
 const pct = (x: number) => Math.round(x * 100)
 const WIDE = '(min-width: 1280px)'
 const OPEN_KEY = 'kp-open-'
+/** Kupons that have already arrived on this page: each one arrives once, and a re-render or reopening never replays it. */
+const arrived = new Set<string>()
+function useArrival(id: string): boolean {
+  const [first] = useState(() => !arrived.has(id))
+  useEffect(() => {
+    arrived.add(id)
+  }, [id])
+  return first
+}
 const STATE_WORD: Record<LegState, string> = {
   wait: 'to come',
   live: 'in play',
@@ -105,6 +114,7 @@ const sumLabel = (v: KuponView) => {
 
 /** A closed Kupon: one line, its sum. */
 function SumLine({ view, timeZone, onOpen }: { view: KuponView; timeZone?: string; onOpen: () => void }) {
+  const arrive = useArrival(`line-${view.kupon.day}-${view.kupon.target}`)
   const k = view.kupon
   const left = toCome(view)
   const note =
@@ -121,7 +131,7 @@ function SumLine({ view, timeZone, onOpen }: { view: KuponView; timeZone?: strin
     <button
       type="button"
       id={`kp-tg-${k.target}`}
-      className={`kp-line kp-${view.state}`}
+      className={`kp-line kp-${view.state}${arrive ? ' kp-arrive' : ''}`}
       aria-expanded="false"
       aria-controls={`kp-sheet-${k.target}`}
       aria-label={sumLabel(view)}
@@ -153,6 +163,7 @@ function SumLine({ view, timeZone, onOpen }: { view: KuponView; timeZone?: strin
 function Leg({
   leg,
   state,
+  i,
   rail,
   other,
   views,
@@ -163,6 +174,8 @@ function Leg({
 }: {
   leg: KuponLeg
   state: LegState
+  /** Its place in the Kupon, for the arrival stagger. */
+  i: number
   rail: { above: Rail; below: Rail; dead: boolean }
   other?: Kupon
   views: Map<string, MatchView>
@@ -225,7 +238,10 @@ function Leg({
   }
   const cls = `kp-row${point?.lit === leg.match ? ' kp-lit' : ''}`
   return (
-    <li className={`kp-leg kp-leg-${state}${quiet ? ' kp-dead' : ''}${mark ? ' kp-has-mk' : ''} kp-a-${rail.above} kp-b-${rail.below}`}>
+    <li
+      className={`kp-leg kp-leg-${state}${quiet ? ' kp-dead' : ''}${mark ? ' kp-has-mk' : ''} kp-a-${rail.above} kp-b-${rail.below}`}
+      style={{ '--i': i } as CSSProperties}
+    >
       {played ? (
         <button
           type="button"
@@ -353,6 +369,7 @@ interface SheetProps {
 /** An open Kupon: the sum written out. */
 function Sheet({ view, other, views, record, timeZone, id, point, onClose }: SheetProps) {
   const k = view.kupon
+  const arrive = useArrival(`${id}-${k.day}`)
   // The leg that lost it shows how it went as the Kupon opens; a tap on any played leg opens or closes its own.
   const lostMatch = view.lostAt >= 0 ? view.legs[view.lostAt].leg.match : null
   const [opened, setOpened] = useState<Set<string>>(() => new Set(lostMatch ? [lostMatch] : []))
@@ -383,7 +400,11 @@ function Sheet({ view, other, views, record, timeZone, id, point, onClose }: She
     </>
   )
   return (
-    <section className={`kp-card kp-sheet kp-${view.state}`} aria-label={`Kupon ${k.target}+`}>
+    <section
+      className={`kp-card kp-sheet kp-${view.state}${arrive ? ' kp-arrive' : ''}`}
+      style={{ '--n': view.legs.length } as CSSProperties}
+      aria-label={`Kupon ${k.target}+`}
+    >
       {onClose ? (
         <button type="button" id={`kp-tg-${k.target}`} className="kp-head" aria-expanded="true" aria-controls={id} onClick={onClose}>
           {head}
@@ -399,6 +420,7 @@ function Sheet({ view, other, views, record, timeZone, id, point, onClose }: She
               key={`${leg.match}-${leg.key}`}
               leg={leg}
               state={state}
+              i={i}
               rail={rail.legs[i]}
               other={other}
               views={views}

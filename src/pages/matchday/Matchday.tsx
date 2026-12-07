@@ -51,7 +51,7 @@ function legsByMatch(kupons: readonly Kupon[]): Map<string, BoardLeg[]> {
   return by
 }
 
-/** The gold 5+ / 12+ after a bet a Kupon holds. */
+/** The 5+ / 12+ after a bet a Kupon holds, in ink. */
 function Figs({ targets }: { targets: readonly number[] }) {
   return (
     <>
