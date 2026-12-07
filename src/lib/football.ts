@@ -1,4 +1,5 @@
 import type { Kupon } from './kupons'
+import type { DayScorecard } from './scorecard'
 
 /** What the football API serves for one match day. Arrays of three are always [home, draw, visitor]. */
 
@@ -157,6 +158,22 @@ export interface Why {
   steps?: { average: Chances; home_goals: Chances; away_goals: Chances }
 }
 
+/** A side of a match: whose card, whose penalty. */
+export type Team = 'home' | 'away'
+
+/**
+ * What happened in a played match, measured (API-Football, filled in by the odds job after the final whistle). It
+ * explains a lost call and never feeds one. Expected goals and shots on target are [home, visitor] when known.
+ */
+export interface MatchFacts {
+  xg?: [number, number]
+  shots_on?: [number, number]
+  /** Red cards (a second yellow included): the minute as the match clock shows it ("90+3") and whose card. */
+  reds: { min: string; side: Team }[]
+  /** Penalties: whose kick, and whether it went in. */
+  pens: { min: string; side: Team; scored: boolean }[]
+}
+
 export interface Match {
   id: string
   league: string
@@ -184,6 +201,8 @@ export interface Match {
   >
   why?: Why
   form?: Form
+  /** What happened in the match, measured; played matches only, once the odds job has it. */
+  facts?: MatchFacts
   /** Live data only: iddaa's event id, the kickoff in UTC, and when this match's line was run. */
   event_id?: number
   kickoff_utc?: string
@@ -323,6 +342,8 @@ export interface MatchdayData {
   plot_twist_record_2014_26?: PlotTwistRecord
   /** The day's Kupons and every frozen one before them (the odds job keeps them all, for the record). */
   kupons?: Kupon[]
+  /** Each matchday's said vs happened, by day (Istanbul date): written by the odds job, kept after the day leaves. */
+  scorecards?: Record<string, DayScorecard>
   /** How Kupons made by today's rule did in the replay of every past matchday. */
   kupon_record_2014_26?: KuponReplayRow[]
 }
