@@ -1,8 +1,9 @@
 import { Check, X } from '@phosphor-icons/react'
+import { HowItWent } from '../../components/HowItWent'
 import { LossLine } from '../../components/LossLine'
-import type { Bet } from '../../lib/bets'
+import { backs, landed, type Bet } from '../../lib/bets'
 import type { Match, Team } from '../../lib/football'
-import { fmtXg, lossLine } from '../../lib/lossLine'
+import { fmtXg, lossLine, minutesOf } from '../../lib/lossLine'
 import './FullTime.css'
 
 export type CallState = 'landed' | 'missed'
@@ -76,15 +77,20 @@ export function SaidHappened({ match, ours }: { match: Match; ours: Team | null 
   )
 }
 
-/** What the card adds after full time: how the first lost call was lost, and said → happened per club. */
-export function AfterFullTime({ lost, ours, match }: { lost: Bet | null; ours: Team | null; match: Match }) {
+/**
+ * What the card adds after full time: how the first lost call was lost, said → happened per club, and the 0-90′ strip
+ * with the minutes of the call it tells (the lost one, else the card's own).
+ */
+export function AfterFullTime({ lost, told, match }: { lost: Bet | null; told: Bet | null; match: Match }) {
   if (!match.result) return null
   const loss = lost ? lossLine(lost.kind, match) : null
-  if (!loss && !match.facts?.xg) return null
+  const ours = told ? backs(told.kind) : null
+  const outcome = told ? (landed(told.kind, match.result) ? 'landed' : 'missed') : undefined
   return (
     <div className="ft-after">
       {loss ? <LossLine line={loss} match={match} className="ft-line" /> : null}
       <SaidHappened match={match} ours={ours} />
+      <HowItWent match={match} ours={ours} minutes={told ? minutesOf(told.kind) : undefined} outcome={outcome} inset />
     </div>
   )
 }

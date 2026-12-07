@@ -262,3 +262,75 @@
     transform: translateY(-6px);
   }
 }
+
+/* Inside the match card: no panel of its own, the card is the panel. */
+.hw.hw-inset {
+  z-index: auto;
+  padding: 0;
+  margin-top: 14px;
+  border-left: 0;
+  border-radius: 0;
+  background: none;
+  animation: none;
+}
+
+/* Played once on the match card: the line runs 0 to 90′, the call's minutes thicken as it passes them, each event
+   shows at its minute, and the full-time score lands at the end. Opacity and transform only. */
+.hw-wait .hw-base,
+.hw-wait .hw-win {
+  transform: scaleX(0);
+}
+
+.hw-wait .hw-ev,
+.hw-wait .hw-ht,
+.hw-wait .hw-ft {
+  opacity: 0;
+}
+
+.hw-play {
+  --run: 1100ms;
+}
+
+.hw-play .hw-base,
+.hw-play .hw-win {
+  transform-origin: left center;
+}
+
+.hw-play .hw-base {
+  animation: hw-run var(--run) linear both;
+}
+
+.hw-play .hw-win {
+  animation: hw-run calc(var(--run) * var(--span)) linear calc(var(--run) * var(--from)) both;
+}
+
+.hw-play .hw-ht {
+  animation: hw-show 220ms ease calc(var(--run) * 0.5) both;
+}
+
+.hw-play .hw-ev {
+  animation: hw-show 260ms ease calc(var(--run) * var(--at)) both;
+}
+
+.hw-play .hw-ft {
+  animation: hw-land 340ms var(--land) var(--run) both;
+}
+
+@keyframes hw-run {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes hw-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hw-land {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}

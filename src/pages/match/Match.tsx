@@ -384,7 +384,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
   const lead = call ?? answer.whyNot
   const state = stateOf(lead, match)
   const lost = [call, answer.whyNot].find((b) => stateOf(b, match) === 'missed') ?? null
-  const after = <AfterFullTime lost={lost} ours={lead ? backs(lead.kind) : null} match={match} />
+  const after = <AfterFullTime lost={lost} told={lost ?? lead ?? answer.plotTwist} match={match} />
   const toggle = (g: BetGroup) =>
     setOpen((prev) => {
       const next = new Set(prev)

@@ -1,5 +1,5 @@
 import { ArrowRight } from '@phosphor-icons/react'
-import type { CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Match, Team } from '../lib/football'
 import { fmtXg, type Minutes } from '../lib/lossLine'
 import { matchHref } from '../lib/route'
@@ -8,6 +8,37 @@ import './HowItWent.css'
 /** "45+7" -> 45, placed on a 0-90 line (stoppage time stays at its half's end). */
 const minuteOf = (min: string) => parseInt(min, 10)
 const at = (min: string) => (Math.min(90, Math.max(0, minuteOf(min))) / 90) * 100
+
+/**
+ * Plays the strip once, the first time most of it is in view above the bottom dock: held at the start until then. Under reduced motion, or
+ * without IntersectionObserver, it simply shows at rest.
+ */
+function usePlayOnce(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [phase, setPhase] = useState<'rest' | 'wait' | 'play'>('rest')
+  useLayoutEffect(() => {
+    if (!on || typeof IntersectionObserver === 'undefined') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    setPhase('wait')
+  }, [on])
+  useEffect(() => {
+    const el = ref.current
+    if (phase !== 'wait' || !el) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setPhase('play')
+          io.disconnect()
+        }
+      },
+      // The bottom 110px are the dock on phones: a strip under it is not yet seen.
+      { threshold: 0.75, rootMargin: '0px 0px -110px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [phase])
+  return { ref, cls: phase === 'rest' ? '' : ` hw-${phase}` }
+}
 
 const WINDOW: Record<Minutes, [number, number]> = { firstHalf: [0, 45], secondHalf: [45, 90], match: [0, 90] }
 
@@ -80,8 +111,14 @@ export function HowItWent({
   minutes,
   outcome,
   onOpen,
+  inset = false,
 }: {
   match: Match
+  /**
+   * Drawn inside the match card: no panel of its own, no xG bar (the card's said → happened rows carry it), no way to
+   * the match, and it plays 0-90′ once when it first scrolls into view.
+   */
+  inset?: boolean
   /** Called as the way to the match is taken (the page keeps the row for Back). */
   onOpen?: () => void
   id?: string
@@ -91,6 +128,7 @@ export function HowItWent({
   minutes?: Minutes
   outcome?: 'landed' | 'missed'
 }) {
+  const play = usePlayOnce(inset)
   const r = match.result
   if (!r) return null
   const f = match.facts
@@ -105,17 +143,29 @@ export function HowItWent({
     f?.xg ? `expected goals ${club('home')} ${fmtXg(f.xg[0])}, ${club('away')} ${fmtXg(f.xg[1])}` : '',
     f?.shots_on ? `shots on target ${club('home')} ${f.shots_on[0]}, ${club('away')} ${f.shots_on[1]}` : '',
   ].filter(Boolean)
-  const state = outcome === 'missed' ? ' hw-lost' : outcome === 'landed' ? ' hw-won' : ''
+  const state = inset ? ' hw-inset' : outcome === 'missed' ? ' hw-lost' : outcome === 'landed' ? ' hw-won' : ''
 
   return (
-    <div className={`hw${state}`} id={id}>
+    <div className={`hw${state}${play.cls}`} id={id} ref={play.ref}>
       <div className="hw-fig" role="img" aria-label={words.join('. ')}>
         <div className="hw-tl" style={{ '--la': lanes.home, '--lb': lanes.away } as CSSProperties}>
           <img className="hw-cr hw-cr-h" src={match.home.crest} alt="" width={16} height={16} />
           <img className="hw-cr hw-cr-a" src={match.away.crest} alt="" width={16} height={16} />
           <div className="hw-track">
             <i className="hw-base" />
-            {win ? <i className="hw-win" style={{ left: `${(win[0] / 90) * 100}%`, width: `${((win[1] - win[0]) / 90) * 100}%` }} /> : null}
+            {win ? (
+              <i
+                className="hw-win"
+                style={
+                  {
+                    left: `${(win[0] / 90) * 100}%`,
+                    width: `${((win[1] - win[0]) / 90) * 100}%`,
+                    '--from': win[0] / 90,
+                    '--span': (win[1] - win[0]) / 90,
+                  } as CSSProperties
+                }
+              />
+            ) : null}
             {[15, 30, 60, 75].map((m) => (
               <i key={m} className="hw-tk" style={{ left: `${(m / 90) * 100}%` }} />
             ))}
@@ -126,7 +176,7 @@ export function HowItWent({
               <span
                 key={i}
                 className={`hw-ev hw-ev-${e.side === 'home' ? 'h' : 'a'}${e.flip ? ' hw-flip' : ''}${e.type === 'pen' && !e.scored ? ' hw-miss' : ''}`}
-                style={{ left: `${e.p}%`, '--lane': e.lane } as CSSProperties}
+                style={{ left: `${e.p}%`, '--lane': e.lane, '--at': e.p / 100 } as CSSProperties}
               >
                 {e.type === 'red' ? (
                   <>
@@ -146,13 +196,15 @@ export function HowItWent({
             {r.ft[0]}–{r.ft[1]}
           </b>
         </div>
-        {f?.xg ? <Split label="xG" values={f.xg} ours={ours} xg /> : null}
+        {f?.xg && !inset ? <Split label="xG" values={f.xg} ours={ours} xg /> : null}
         {f?.shots_on ? <Split label="on target" values={f.shots_on} ours={ours} xg={false} /> : null}
       </div>
-      <a className="hw-go" href={matchHref(match.id)} onClick={onOpen}>
-        Open match
-        <ArrowRight size={16} weight="bold" aria-hidden="true" />
-      </a>
+      {inset ? null : (
+        <a className="hw-go" href={matchHref(match.id)} onClick={onOpen}>
+          Open match
+          <ArrowRight size={16} weight="bold" aria-hidden="true" />
+        </a>
+      )}
     </div>
   )
 }
