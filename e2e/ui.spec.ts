@@ -39,6 +39,8 @@ const FILES = {
 }
 /** What /api/live answers: nothing live, except on the goal watch pages. */
 const LIVE_FILE = new URL('./fixtures/goalwatch-live.json', import.meta.url)
+/** What /api/goal-watch-record answers on the goal watch pages: that day's settled alerts, with the clubs' names. */
+const GW_RECORD_FILE = new URL('./fixtures/goalwatch-record.json', import.meta.url)
 // The same run later that evening. These results are made up, to show each slip state: the 5+ live with two legs in,
 // the 12+ lost on Man Utd's handicap and torn across under it.
 const KUPON_RESULTS: Record<string, { ft: [number, number]; ht: [number, number] }> = {
@@ -170,6 +172,11 @@ for (const spec of pages) {
       data === 'goalwatch'
         ? route.fulfill({ path: LIVE_FILE.pathname, contentType: 'application/json' })
         : route.fulfill({ json: { updated: '2026-12-01T00:00:00Z', stored: true, matches: {} } }),
+    )
+    await page.route('**/api/goal-watch-record', (route) =>
+      data === 'goalwatch'
+        ? route.fulfill({ path: GW_RECORD_FILE.pathname, contentType: 'application/json' })
+        : route.fulfill({ json: { alerts: [] } }),
     )
     await page.clock.setFixedTime(new Date(NOW[data === 'down' ? 'sample' : data]))
     await page.goto(spec.path)

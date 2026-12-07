@@ -14,6 +14,7 @@ import { BlobPreconditionFailedError, get, put } from '@vercel/blob'
 import model from '../src/data/goal-watch-model.json' with { type: 'json' }
 import type { GoalModel } from '../src/lib/goalwatch/model.js'
 import type { Feed } from '../src/lib/goalwatch/feed.js'
+import type { RecordEntry } from '../src/lib/goalwatch/record.js'
 import {
   emptyDay,
   inWindow,
@@ -44,11 +45,6 @@ interface RawMatch {
   result?: { ft?: [number, number] } | null
 }
 
-export interface RecordEntry extends Alert {
-  id: string
-  league: string
-  kickoffUtc: string
-}
 
 // This instance's memory: the last good copies, so most calls need no Blob read.
 let lines: { at: number; list: WatchLine[] } | null = null
@@ -194,7 +190,7 @@ async function look(): Promise<Response> {
       for (const a of m.alerts) {
         const old = (was.get(m.id) ?? []).find((x) => x.target === a.target)
         if (a.outcome !== 'open' && old?.outcome !== a.outcome && line)
-          settledNow.push({ ...a, id: m.id, league: m.league, kickoffUtc: line.kickoffUtc })
+          settledNow.push({ ...a, id: m.id, league: m.league, kickoffUtc: line.kickoffUtc, names: [line.home[1], line.away[1]] })
       }
     }
   }
