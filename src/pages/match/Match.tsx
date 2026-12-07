@@ -1,5 +1,5 @@
 import { CaretDown, CaretLeft, SealCheck } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { BetGlyph } from '../../components/BetGlyph'
 import { BetName } from '../../components/BetName'
 import { CallLine } from '../../components/CallLine'
@@ -17,6 +17,7 @@ import { hrefOf, recordHref } from '../../lib/route'
 import type { MatchView } from '../../lib/views'
 import { storyOf } from '../../lib/why'
 import '../../components/marks.css'
+import { AfterFullTime, FullTimeState, OutMark, type CallState } from './FullTime'
 import { Lately } from './Lately'
 import { Standings } from './Standings'
 import './Match.css'
@@ -137,15 +138,22 @@ function Group({ group, bets, view, open, onToggle }: { group: BetGroup; bets: B
 }
 
 /** One kind's column on the call card: the bet, ours big, the price and the league's usual rate. */
+/** Did the card's call land? The Solid when there is one, else the Why not. Undefined before a result or with no call. */
+function stateOf(bet: Bet | null, match: MatchView['match']): CallState | undefined {
+  return bet && match.result ? (landed(bet.kind, match.result) ? 'landed' : 'missed') : undefined
+}
+
 function Kind({ kind, bet, short, view, source }: { kind: 'solid' | 'why'; bet: Bet | null; short: boolean; view: MatchView; source: string }) {
   const { codes } = useNotation()
   const { match } = view
+  const out = short ? undefined : stateOf(bet, match)
   const grid = match.ours.score_grid_home_rows_away_cols_0to4
   const name = kind === 'why' ? 'Why not' : 'Solid'
   const head = (
     <p className="mt-kind-name">
       <KindGlyph kind={kind} />
       {name}
+      <OutMark state={out} />
     </p>
   )
   if (!bet || short) {
@@ -187,7 +195,7 @@ function Kind({ kind, bet, short, view, source }: { kind: 'solid' | 'why'; bet: 
   return (
     <div
       className={`mt-kind mt-kind-${kind}`}
-      aria-label={`${name}: ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%, ${source} ${bet.odds.toFixed(2)}${bet.usual !== null ? `, usually ${pct(bet.usual)}%` : ''}`}
+      aria-label={`${name}: ${betWords(bet.kind, match, codes)}, ours ${pct(bet.ours)}%, ${source} ${bet.odds.toFixed(2)}${bet.usual !== null ? `, usually ${pct(bet.usual)}%` : ''}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`}
     >
       {head}
       <p className="mt-kind-bet">
@@ -212,7 +220,7 @@ function Kind({ kind, bet, short, view, source }: { kind: 'solid' | 'why'; bet: 
 }
 
 /** A Solid and the "why not" that backs it, side by side over one ruler of times-usual, then each kind's record. */
-function Pair({ answer, view, source }: { answer: MatchCall; view: MatchView; source: string }) {
+function Pair({ answer, view, source, after }: { answer: MatchCall; view: MatchView; source: string; after?: ReactNode }) {
   const why = answer.whyNot as Bet
   const call = answer.call
   const solid = call ?? (answer.short ? answer.nearest : null)
@@ -224,6 +232,7 @@ function Pair({ answer, view, source }: { answer: MatchCall; view: MatchView; so
         <Kind kind="solid" bet={solid} short={!call && answer.short} view={view} source={source} />
         <Kind kind="why" bet={why} short={false} view={view} source={source} />
       </div>
+      {after}
       {story ? (
         <WhyWeSayIt story={story} answer={answer} match={view.match} />
       ) : (
@@ -371,6 +380,11 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
   const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(kickoff)
   const ft = match.ours.ft
   const odds = match.odds.ft
+  // The card stands for the Solid when there is one, else the Why not; the loss line is for the first lost of the two.
+  const lead = call ?? answer.whyNot
+  const state = stateOf(lead, match)
+  const lost = [call, answer.whyNot].find((b) => stateOf(b, match) === 'missed') ?? null
+  const after = <AfterFullTime lost={lost} ours={lead ? backs(lead.kind) : null} match={match} />
   const toggle = (g: BetGroup) =>
     setOpen((prev) => {
       const next = new Set(prev)
@@ -393,8 +407,16 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
         <p className="mt-meta">
           <b className="num">{clockOf(kickoff, timeZone)}</b> · {dayLabel} · {match.league}
           {match.country ? `, ${match.country}` : null}
+          {match.result ? (
+            <>
+              {' · '}FT{' '}
+              <b className="num">
+                {match.result.ft[0]}–{match.result.ft[1]}
+              </b>
+            </>
+          ) : null}
         </p>
-        <Lantern grid={grid} region={shown ? regionOf(shown.kind) : null} isCall={Boolean(call)} />
+        <Lantern grid={grid} region={shown ? regionOf(shown.kind) : null} isCall={Boolean(call)} ft={match.result?.ft} />
         <div className="mt-corner mt-corner-home">
           <Crest club={match.home} lit={lit === 'home'} size={44} />
           <p className="mt-team">{match.home.short}</p>
@@ -422,15 +444,19 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
         ))}
       </section>
 
-      <section className="mt-call" aria-labelledby="mt-call-title">
+      <section className={`mt-call${state ? ` mt-call-${state}` : ''}`} aria-labelledby="mt-call-title">
         <div className="mt-call-who">
           <h2 id="mt-call-title">Our call</h2>
-          <span>
-            as of <span className="num">{clockOf(Date.parse(match.lines_as_of ?? linesAsOf), timeZone)}</span>
-          </span>
+          {match.result ? (
+            <FullTimeState state={state} />
+          ) : (
+            <span>
+              as of <span className="num">{clockOf(Date.parse(match.lines_as_of ?? linesAsOf), timeZone)}</span>
+            </span>
+          )}
         </div>
         {answer.whyNot ? (
-          <Pair answer={answer} view={view} source={source} />
+          <Pair answer={answer} view={view} source={source} after={after} />
         ) : (
           <>
             {call ? (
@@ -483,6 +509,7 @@ export function Match({ view, linesAsOf, source, timeZone }: { view: MatchView; 
                 </div>
               </div>
             ) : null}
+            {after}
             {story ? <WhyWeSayIt story={story} answer={answer} match={match} /> : shown ? <CallLine bet={shown} /> : null}
             {call?.bold ? (
               <p
