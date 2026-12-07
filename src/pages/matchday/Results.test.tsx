@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, SAMPLE_NOW } from '../../lib/sample'
 import { viewsOf } from '../../lib/views'
@@ -13,9 +13,21 @@ describe('Results', () => {
     show()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Results')
     expect(screen.getByText(/^Sat 28 – Mon 30 Nov/)).toHaveTextContent('Sat 28 – Mon 30 Nov · all 34 played')
-    expect(screen.getByText('happened').previousSibling).toHaveTextContent('11 / 21')
-    expect(screen.getByText('we said').previousSibling).toHaveTextContent('8.1')
-    expect(screen.getByText(/back from/).previousSibling).toHaveTextContent('26.28')
+    const head = within(screen.getByRole('banner'))
+    expect(head.getByText('happened').previousSibling).toHaveTextContent('11 / 21')
+    expect(head.getByText('we said').previousSibling).toHaveTextContent('8.1')
+    expect(head.getByText(/back from/).previousSibling).toHaveTextContent('26.28')
+  })
+
+  it('scores the day under its tab: Solids lit to what happened, the box score and the leagues', () => {
+    show('2026-11-28')
+    const card = within(screen.getByRole('region', { name: 'Sat 28 Nov scorecard' }))
+    const solid = card.getByRole('img', { name: /^Solid: \d+ of \d+ happened, we said \d+\.\d\d, [+\u2212]\d+\.\d\d$/ })
+    expect(solid).toBeInTheDocument()
+    expect(card.getByRole('row', { name: /^Why not/ })).toBeInTheDocument()
+    expect(card.getByRole('row', { name: /^No call/ })).toBeInTheDocument()
+    expect(card.getByRole('row', { name: /^Goals/ })).toBeInTheDocument()
+    expect(card.getByText('Leagues')).toBeInTheDocument()
   })
 
   it('opens on the latest day, without Now', () => {
