@@ -1,28 +1,36 @@
-/* How a lost call was lost: quiet facts under the call. Our side's figure in full ink, theirs muted. */
+/* How a lost call was lost, read like the score: home crest, mirrored bars, visitor crest. Weight shows whose figure
+   is ours (full ink), theirs (muted); a bet that backs nobody draws both in --text-2. Never hue. */
 .lx-line {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 6px;
+  display: block;
+  min-width: 0;
   margin: 0;
   font-size: 12.5px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 16px;
   color: var(--text-2);
+  /* A long line never widens the board's shared columns. */
+  contain: inline-size;
 }
 
-.lx-line .lx-f {
+.lx-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 4px;
+}
+
+.lx-f {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  min-height: 16px;
   white-space: nowrap;
 }
 
 .lx-line .num {
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
-}
-
-.lx-sep {
-  color: var(--faint);
+  letter-spacing: -0.01em;
 }
 
 .lx-o {
@@ -38,13 +46,203 @@
   color: var(--text-2);
 }
 
-/* A red card, drawn in ink. */
-.lx-card {
-  display: inline-block;
+/* The one word: what the hollow ball measures. */
+.lx-k {
+  margin-right: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.lx-cr {
+  display: block;
   flex: none;
-  width: 7px;
-  height: 10px;
-  border-radius: 1.5px;
-  background: var(--text);
-  rotate: 9deg;
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+}
+
+:root:not([data-theme='light']) .lx-cr {
+  filter: drop-shadow(0 0 0.5px rgb(235 229 219 / 0.85));
+}
+
+/* ---------- pairs ---------- */
+.lx-duel {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.lx-duel .lx-cr-h {
+  margin-right: 4px;
+}
+
+.lx-duel .lx-cr-a {
+  margin-left: 4px;
+}
+
+.lx-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lx-pair + .lx-pair {
+  margin-left: 8px;
+}
+
+.lx-mk {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.lx-half,
+.lx-bar {
+  shape-rendering: crispEdges;
+}
+
+.lx-half {
+  fill: var(--faint);
+}
+
+.lx-side.lx-o {
+  --ink: var(--text);
+}
+
+.lx-side.lx-t {
+  --ink: var(--muted);
+}
+
+.lx-side.lx-n {
+  --ink: var(--text-2);
+}
+
+.lx-bar {
+  fill: var(--ink);
+}
+
+.lx-tip-r {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+}
+
+.lx-side.lx-o .lx-tip-r {
+  stroke-width: 1.5;
+}
+
+.lx-tip-d {
+  fill: var(--ink);
+}
+
+/* ---------- events ---------- */
+.lx-ev {
+  gap: 4px;
+}
+
+.lx-min {
+  color: var(--text-2);
+}
+
+/* A red card, tilted onto the corner of the booked club's crest. */
+.lx-booked {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-right: 3px;
+}
+
+.lx-card {
+  position: absolute;
+  left: 8px;
+  top: -4px;
+  overflow: visible;
+}
+
+.lx-card rect {
+  fill: var(--text-2);
+  stroke: var(--bg);
+  stroke-width: 1.4;
+  paint-order: stroke;
+}
+
+/* A penalty: a small goal with depth, the ball in the corner and the spot in front. */
+.lx-pen {
+  display: block;
+  flex: none;
+  overflow: visible;
+  margin-left: -1px;
+}
+
+.lx-pen-frame {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: square;
+}
+
+.lx-pen-line,
+.lx-pen-net {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.lx-pen-ball {
+  fill: var(--text);
+}
+
+.lx-pen-spot {
+  fill: var(--text-2);
+}
+
+/* ---------- goal bets ---------- */
+.lx-goal {
+  gap: 4px;
+}
+
+.lx-goal .lx-k {
+  margin-right: 1px;
+}
+
+.lx-both {
+  display: inline-flex;
+}
+
+.lx-both .lx-cr + .lx-cr {
+  margin-left: -4px;
+}
+
+.lx-both .lx-cr:first-child {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(1.2px 0 0 var(--bg));
+}
+
+.lx-than,
+.lx-brk {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.lx-than path,
+.lx-brk path {
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.lx-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-2);
 }

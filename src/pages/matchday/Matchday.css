@@ -2068,9 +2068,10 @@
   }
 
   /* Under the lost call's own name: a Why not in its column, a Plot twist under the Solid's. */
+  /* Under a Why not: from its glyph, so a line of two pairs fits the column. */
   .md-row > .lx-line.lx-at-why {
     grid-column: wb / end;
-    padding-left: 72px;
+    padding-left: 44px;
   }
 
   .md-row > .lx-line.lx-at-tw {
