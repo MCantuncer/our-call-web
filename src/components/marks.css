@@ -18,6 +18,23 @@
   z-index: 1;
 }
 
+/* No crest yet: the club's three letters in a quiet ring, the crest's size. */
+.crest-mono {
+  width: calc(var(--crest) * 0.875);
+  height: calc(var(--crest) * 0.875);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  font-size: calc(var(--crest) * 0.3);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: color-mix(in srgb, currentColor 75%, transparent);
+  position: relative;
+  z-index: 1;
+}
+
 /* Club light only on the side a bet backs. */
 .crest-lit::before {
   content: '';
