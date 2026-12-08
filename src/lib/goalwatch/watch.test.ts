@@ -149,3 +149,16 @@ describe('a day of goal watch', () => {
     expect(m.points.map((p) => p.minute)).toEqual([16, 25, 34, 43])
   })
 })
+
+describe('a league without a passed watch', () => {
+  it('keeps the live score and clock but never a chance or an alert', () => {
+    const cup = { ...rennes, league: 'Champions League' }
+    const day = replay([['16:20', feedOf(rennes.eventId, 2, 5, 0, 0)], ['16:40', feedOf(rennes.eventId, 2, 25, 1, 0)]], cup)
+    const w = day.matches[cup.id]
+    expect(w.score).toEqual([1, 0])
+    expect(w.minute).toBe(25)
+    expect(w.goals).toHaveLength(1)
+    expect(w.points).toEqual([])
+    expect(w.alerts).toEqual([])
+  })
+})

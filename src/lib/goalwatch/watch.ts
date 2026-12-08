@@ -179,8 +179,8 @@ export function step(model: GoalModel, day: DayWatch, lines: WatchLine[], feed: 
   let changed = false
   const iso = new Date(now).toISOString()
   for (const line of lines) {
-    const league = LEAGUE[line.league]
-    if (!league) continue
+    // A league without a passed watch (the European cups) still gets its live score and clock, never chances or alerts.
+    const league: string | undefined = LEAGUE[line.league]
     let w = day.matches[line.id]
     const snap =
       feed && inWindow(line, now)
@@ -255,8 +255,8 @@ export function step(model: GoalModel, day: DayWatch, lines: WatchLine[], feed: 
     })
     if (moved) changed = true
 
-    // Chances and alerts, in play only.
-    if ((snap.phase === '1H' || snap.phase === '2H') && snap.minute >= 10) {
+    // Chances and alerts, in play only, and only where the watch passed for the league.
+    if (league && (snap.phase === '1H' || snap.phase === '2H') && snap.minute >= 10) {
       const state = stateOf(snap.home, snap.away, snap.reds)
       const [lam, mu] = line.goals
       const point: Point = {
