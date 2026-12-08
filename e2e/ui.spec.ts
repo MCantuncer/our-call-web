@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'twist' | 'facts' | 'goalwatch' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'twist' | 'facts' | 'goalwatch' | 'goalwatchCup' | 'down'
   /** Kept in sessionStorage before the page opens, such as which Kupon a phone has open for a day. */
   session?: Record<string, string>
 }
@@ -60,6 +60,19 @@ function kuponDropped() {
   today.find((k) => k.target === 5)!.dropped = [{ leg, at: '2026-12-05T06:30:00Z' }]
   return data
 }
+// The goal watch day with Rennes v Brest as a Champions League match: a league the watch never passed keeps its live
+// score and clock, with no goal watch card.
+function goalwatchCup() {
+  const data = JSON.parse(readFileSync(FILES.goalwatch, 'utf8')) as { matches: { id: string; league: string }[] }
+  data.matches.find((m) => m.id === 'rennes-brest')!.league = 'Champions League'
+  return data
+}
+function goalwatchCupLive() {
+  type W = { league: string; points: unknown[]; alerts: unknown[]; checked: unknown[] }
+  const live = JSON.parse(readFileSync(LIVE_FILE, 'utf8')) as { matches: Record<string, W> }
+  Object.assign(live.matches['rennes-brest'], { league: 'Champions League', points: [], alerts: [], checked: [] })
+  return live
+}
 function kuponPlayed() {
   const data = JSON.parse(readFileSync(FILES.kupon, 'utf8')) as { matches: { id: string; result?: unknown }[] }
   for (const m of data.matches) if (KUPON_RESULTS[m.id]) m.result = KUPON_RESULTS[m.id]
@@ -76,6 +89,7 @@ const NOW = {
   twist: '2026-12-06T07:46:00Z',
   facts: '2026-12-07T07:30:00Z',
   goalwatch: '2026-12-06T17:26:30Z',
+  goalwatchCup: '2026-12-06T17:26:30Z',
 }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
@@ -166,12 +180,16 @@ for (const spec of pages) {
           ? route.fulfill({ json: kuponPlayed() })
           : data === 'kuponDropped'
             ? route.fulfill({ json: kuponDropped() })
+          : data === 'goalwatchCup'
+            ? route.fulfill({ json: goalwatchCup() })
           : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
     )
     await page.route('**/api/live', (route) =>
       data === 'goalwatch'
         ? route.fulfill({ path: LIVE_FILE.pathname, contentType: 'application/json' })
-        : route.fulfill({ json: { updated: '2026-12-01T00:00:00Z', stored: true, matches: {} } }),
+        : data === 'goalwatchCup'
+          ? route.fulfill({ json: goalwatchCupLive() })
+          : route.fulfill({ json: { updated: '2026-12-01T00:00:00Z', stored: true, matches: {} } }),
     )
     await page.route('**/api/goal-watch-record', (route) =>
       data === 'goalwatch'

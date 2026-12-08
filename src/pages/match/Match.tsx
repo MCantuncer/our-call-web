@@ -25,6 +25,7 @@ import { WhyWeSayIt } from './WhyWeSayIt'
 import { GoalWatch } from './GoalWatch'
 import { RedCard } from '../../components/GoalAlert'
 import { inPlay, liveClockOf, useMatchWatch } from '../../lib/goalwatch/live'
+import { LEAGUE } from '../../lib/goalwatch/model'
 
 const pct = (x: number) => Math.round(x * 100)
 
@@ -390,6 +391,8 @@ export function Match({
   const watch = useMatchWatch(match.id)
   const at = now ?? (watch ? Date.parse(watch.seen) : 0)
   const playing = watch && !match.result && inPlay(watch, at) ? watch : undefined
+  // The goal watch card only where the watch passed for the league; other matches keep the live score in the hero.
+  const watched = watch && LEAGUE[match.league] ? watch : undefined
   const [open, setOpen] = useState<Set<BetGroup>>(() => new Set<BetGroup>(['result']))
   const call = answer.call
   const shown = call ?? answer.nearest
@@ -414,7 +417,7 @@ export function Match({
     })
 
   return (
-    <article className={watch ? 'mt mt-gw-on' : 'mt'}>
+    <article className={watched ? 'mt mt-gw-on' : 'mt'}>
       <a className="mt-back" href={hrefOf('matchday', dateOf(kickoff, timeZone))}>
         <CaretLeft size={18} aria-hidden="true" />
         Matchday
@@ -480,7 +483,7 @@ export function Match({
         ))}
       </section>
 
-      {watch ? <GoalWatch watch={watch} now={at} names={[match.home.short, match.away.short]} /> : null}
+      {watched ? <GoalWatch watch={watched} now={at} names={[match.home.short, match.away.short]} /> : null}
 
       <section className={`mt-call${state ? ` mt-call-${state}` : ''}`} aria-labelledby="mt-call-title">
         <div className="mt-call-who">

@@ -44,6 +44,8 @@
   {"name": "twist-card-missed", "path": "/#match/frosinone-inter", "data": "twist"},
   {"name": "goalwatch-board", "path": "/#matchday/2026-12-06", "data": "goalwatch"},
   {"name": "goalwatch-card", "path": "/#match/rennes-brest", "data": "goalwatch"},
+  {"name": "goalwatch-cup-card", "path": "/#match/rennes-brest", "data": "goalwatchCup"},
+  {"name": "goalwatch-cup-board", "path": "/#matchday/2026-12-06", "data": "goalwatchCup"},
   {"name": "goalwatch-card-landed", "path": "/#match/kalamata-levadiakos", "data": "goalwatch"},
   {"name": "goalwatch-card-missed", "path": "/#match/lazio-atalanta", "data": "goalwatch"},
   {"name": "goalwatch-record", "path": "/#record", "data": "goalwatch"},
