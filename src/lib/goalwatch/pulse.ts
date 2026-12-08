@@ -58,8 +58,12 @@ export function pulseOf(w: MatchWatch, now: number): Pulse {
   const phase: PulsePhase =
     w.phase === 'FT' ? 'final' : !inPlay(w, now) ? 'lost' : w.phase === 'HT' ? 'ht' : age ? 'stalled' : 'live'
   const first = w.points
-    .filter((p) => p.half === 1 && p.ht)
-    .map((p) => ({ minute: p.minute, gap: gapOf(p.ht![0], p.ht![1]) }))
+    // The European cups have no half-time watch: their first half draws the full-time chance.
+    .filter((p) => p.half === 1 && (p.ht ?? p.ft))
+    .map((p) => {
+      const [said, usual] = (p.ht ?? p.ft)!
+      return { minute: p.minute, gap: gapOf(said, usual) }
+    })
   const second = w.points
     .filter((p) => p.half === 2 && p.ft)
     .map((p) => ({ minute: p.minute, gap: gapOf(p.ft![0], p.ft![1]) }))
