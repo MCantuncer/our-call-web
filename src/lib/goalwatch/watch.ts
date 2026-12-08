@@ -11,6 +11,7 @@
  * Who wins from here is settled by the final result only; a goal in the next 10 minutes by the live minutes.
  */
 import {
+  CUP,
   LEAGUE,
   RULES,
   chanceAt,
@@ -320,7 +321,8 @@ export function step(model: GoalModel, day: DayWatch, lines: WatchLine[], feed: 
         }
       }
       // A goal in the next 10 minutes.
-      const n10 = next10At(model, league, lam, mu, snap.minute, state)
+      // Not on the European cups: their alerts said 37% and happened 31% (blind 2016-26).
+      const n10 = league === CUP ? null : next10At(model, league, lam, mu, snap.minute, state)
       if (n10) {
         point.n10 = [round3(n10.ours), round3(n10.usual)]
         const g = gridDue(model, w, 'n10', snap.minute)

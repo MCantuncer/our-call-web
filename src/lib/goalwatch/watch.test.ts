@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import model from '../../data/goal-watch-model.json'
 import { alike, phaseOf, placeIn, type Feed } from './feed'
-import { chanceAt, next10At, ruleMet, stateOf, winAt, type GoalModel } from './model'
+import { chanceAt, next10At, ruleMet, stateOf, usualChance, winAt, type GoalModel } from './model'
 import { emptyDay, merge, step, type DayWatch, type WatchLine } from './watch'
 
 const M = model as unknown as GoalModel
@@ -147,5 +147,17 @@ describe('a day of goal watch', () => {
     const b = replay([looks[0], looks[1], looks[3]])
     const m = merge(a, b).matches['rennes-brest']
     expect(m.points.map((p) => p.minute)).toEqual([16, 25, 34, 43])
+  })
+
+  it('watches a European cup for full time and who wins only', () => {
+    const cup = { ...rennes, league: 'Champions League' }
+    const w = replay(looks, cup).matches['rennes-brest']
+    expect(w.points.length).toBeGreaterThan(0)
+    expect(w.points.every((p) => p.ht === undefined && p.n10 === undefined)).toBe(true)
+    expect(w.points.some((p) => p.ft && p.win)).toBe(true)
+    expect(w.alerts.some((a) => a.target === 'ht' || a.target === 'n10')).toBe(false)
+    // The cups' usual sits a little above the top flights' (one log-odds shift).
+    const p = w.points.find((x) => x.minute === 49)!
+    expect(p.ft![1]).toBeGreaterThan(usualChance(M, 'pooled', 'ft', 49, stateOf(2, 1, 0))!)
   })
 })

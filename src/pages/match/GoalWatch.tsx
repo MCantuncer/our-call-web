@@ -2,8 +2,8 @@ import { SealCheck } from '@phosphor-icons/react'
 import { GoalAlert } from '../../components/GoalAlert'
 import { Pulse } from '../../components/Pulse'
 import { pct, watchWords, type MatchWatch } from '../../lib/goalwatch/live'
-import { BLIND } from '../../lib/goalwatch/blind'
-import type { Rule } from '../../lib/goalwatch/model'
+import { BLIND, BLIND_CUPS } from '../../lib/goalwatch/blind'
+import { CUP, LEAGUE, type Rule } from '../../lib/goalwatch/model'
 import { pulseOf } from '../../lib/goalwatch/pulse'
 import './GoalWatch.css'
 
@@ -24,6 +24,8 @@ export function GoalWatch({ watch, now, names }: { watch: MatchWatch; now: numbe
   const pulse = pulseOf(watch, now)
   const open = watch.alerts.some((a) => a.outcome === 'open')
   const newest = watch.alerts[watch.alerts.length - 1]
+  const cup = LEAGUE[watch.league] === CUP
+  const blind = newest ? ((cup ? BLIND_CUPS[newest.rule] : undefined) ?? BLIND[newest.rule]) : null
   const quiet = pulse.phase === 'stalled' || pulse.phase === 'ht'
 
   return (
@@ -98,13 +100,13 @@ export function GoalWatch({ watch, now, names }: { watch: MatchWatch; now: numbe
           ))}
         </div>
       ) : null}
-      {newest ? (
+      {newest && blind ? (
         <p className="gw-card-record">
           <SealCheck size={16} aria-hidden="true" />
           <span>
-            {CARD_NAME[newest.rule]} alerts in the blind test: said <b className="num">{Math.round(BLIND[newest.rule].said)}%</b>,
-            happened <b className="num">{Math.round(BLIND[newest.rule].happened)}%</b> · usual{' '}
-            <span className="num">{Math.round(BLIND[newest.rule].usual)}%</span>
+            {CARD_NAME[newest.rule]} alerts in the blind test{cup ? ' (European cups)' : ''}: said{' '}
+            <b className="num">{Math.round(blind.said)}%</b>, happened <b className="num">{Math.round(blind.happened)}%</b> · usual{' '}
+            <span className="num">{Math.round(blind.usual)}%</span>
           </span>
         </p>
       ) : null}

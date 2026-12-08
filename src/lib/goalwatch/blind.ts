@@ -17,3 +17,10 @@ export const BLIND: Record<Rule, { name: string; said: number; happened: number;
 export const RULE_ORDER: readonly Rule[] = ['ht', 'ft', 'late', 'n10', 'win']
 
 export const BLIND_SEASONS = '2021–26'
+
+/** The European cups' own blind checks (CL thread's lines; /mnt/project-files/goal-watch/cl/PLAN.md v4, v5). */
+export const BLIND_CUPS: Partial<Record<Rule, { said: number; happened: number; usual: number; alerts: number }>> = {
+  ft: { said: 81.6, happened: 82.3, usual: 74.5, alerts: 192 },
+  late: { said: 59.6, happened: 60.2, usual: 50.0, alerts: 93 },
+  win: { said: 50.3, happened: 51.7, usual: 30.9, alerts: 750 },
+}

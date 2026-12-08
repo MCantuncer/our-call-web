@@ -46,6 +46,9 @@ export interface GoalModel {
   uwin_all: Record<string, [number, number, number]>
 }
 
+/** The European cups' code: no table of their own, see CUP_FT_SHIFT. */
+export const CUP = 'cup'
+
 /** The leagues the model knows, by the name the matchday file gives them. */
 export const LEAGUE: Readonly<Record<string, string>> = {
   'Premier League': 'eng-1',
@@ -63,7 +66,23 @@ export const LEAGUE: Readonly<Record<string, string>> = {
   Premiership: 'sco-1',
   'Greek Super League': 'gre-1',
   'Super League': 'gre-1',
+  'Champions League': CUP,
+  'UEFA Champions League': CUP,
+  'Europa League': CUP,
+  'UEFA Europa League': CUP,
+  'Conference League': CUP,
+  'UEFA Conference League': CUP,
 }
+
+/**
+ * The European cups (Champions League, Europa League, Conference League), checked blind on their own matches:
+ * - full time and late, on seasons no earlier test had read (CL + Europa League 2016-21): said 82% and 60%, happened
+ *   82% and 60%, usual 75% and 50%; shuffled lines hit less (77%, 45%).
+ * - who wins from here, all cup seasons 2016-26: better than usual in 10 of 10; alerts said 50%, happened 52%, usual 31%.
+ * Half time (failed 2021-26) and the next 10 minutes (said 37%, happened 31%) stay off. Their goal usual is the top
+ * flights' table moved by one shift on the log-odds scale, fitted on the cups 2021-26 (they score a little more).
+ */
+export const CUP_FT_SHIFT = 0.04
 
 export const SHRINK: Readonly<Record<Target, number>> = { ht: 1, ft: 0.75 }
 
@@ -111,8 +130,11 @@ export function usualChance(m: GoalModel, league: string, target: Target, t: num
   const hi = Math.min(...grid.filter((x) => x >= t), grid[grid.length - 1])
   const a = at(lo)
   const b = at(hi)
-  if (a === null || b === null) return a ?? b
-  return hi === lo ? a : a + ((b - a) * (t - lo)) / (hi - lo)
+  const p = a === null || b === null ? (a ?? b) : hi === lo ? a : a + ((b - a) * (t - lo)) / (hi - lo)
+  if (p === null || league !== CUP) return p
+  if (target === 'ht') return null // the cups have no half-time watch
+  const z = Math.log(p / (1 - p)) + CUP_FT_SHIFT
+  return 1 / (1 + Math.exp(-z))
 }
 
 /** Our raw chance of at least one more goal before the target whistle. */
