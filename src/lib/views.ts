@@ -1,4 +1,4 @@
-import { betsOf, boldLookup, callOf, plotTwistsIn, recordLookup, whyNotLookup, type Bet, type MatchCall } from './bets'
+import { betsOf, boldLookup, boldLookupFor, callOf, plotTwistsIn, recordLookup, whyNotLookup, type Bet, type BoldLookup, type MatchCall } from './bets'
 import type { LeagueTable, Match, MatchdayData, PlotTwistRecord, StampedCall } from './football'
 
 export interface MatchView {
@@ -35,17 +35,24 @@ export function stampOf(answer: MatchCall, at: string): StampedCall {
   }
 }
 
+/** The bold record a league's matches are judged by: its own cup record first where it has one, then the leagues'. */
+function boldsByLeague(data: MatchdayData): (league: string) => BoldLookup {
+  const shared = boldLookup(data.bold_record_2021_26)
+  const own = new Map(Object.entries(data.cup_bold_records ?? {}).map(([league, rows]) => [league, boldLookup(rows)]))
+  return (league) => boldLookupFor(own.get(league), shared)
+}
+
 /**
  * Every match with its bets and its answer, worked out once. A match the odds job stamped keeps its stamped answer
  * (frozen at kickoff); only unstamped matches (the sample, older files) are judged here.
  */
 export function viewsOf(data: MatchdayData): Map<string, MatchView> {
   const lookup = recordLookup(data.record_said_vs_happened_2021_26)
-  const bolds = boldLookup(data.bold_record_2021_26)
+  const bolds = boldsByLeague(data)
   const whyNots = whyNotLookup(data.why_not_record_2014_26)
   const views = new Map<string, MatchView>()
   for (const match of data.matches) {
-    const bets = betsOf(match, lookup, bolds, whyNots)
+    const bets = betsOf(match, lookup, bolds(match.league), whyNots)
     const answer = (match.call && answerOfStamp(match.call, bets)) || callOf(bets, plotTwistsIn(data.plot_twist_record_2014_26, match.league))
     views.set(match.id, { match, bets, answer, table: data.tables?.[match.league], plotTwists: data.plot_twist_record_2014_26 })
   }
@@ -58,7 +65,7 @@ export function viewsOf(data: MatchdayData): Map<string, MatchView> {
  */
 export function stampCalls(data: MatchdayData): number {
   const lookup = recordLookup(data.record_said_vs_happened_2021_26)
-  const bolds = boldLookup(data.bold_record_2021_26)
+  const bolds = boldsByLeague(data)
   const whyNots = whyNotLookup(data.why_not_record_2014_26)
   let stamped = 0
   for (const match of data.matches) {
@@ -73,7 +80,7 @@ export function stampCalls(data: MatchdayData): number {
           boldLookup(then.bold_record_2021_26 ?? undefined),
           whyNotLookup(then.why_not_record_2014_26 ?? undefined),
         )
-      : betsOf(match, lookup, bolds, whyNots)
+      : betsOf(match, lookup, bolds(match.league), whyNots)
     const held = plotTwistsIn(then ? then.plot_twist_record_2014_26 : data.plot_twist_record_2014_26, match.league)
     match.call = stampOf(callOf(bets, held), data.generated_at ?? data.lines_as_of)
     stamped++

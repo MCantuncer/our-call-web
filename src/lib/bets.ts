@@ -322,6 +322,11 @@ export function boldLookup(rows: readonly BoldRow[] | undefined): BoldLookup {
   }
 }
 
+/** A cup's own record first (where it has the kind's band), then the leagues' record. */
+export function boldLookupFor(own: BoldLookup | undefined, shared: BoldLookup): BoldLookup {
+  return own ? (key, times) => own(key, times) ?? shared(key, times) : shared
+}
+
 /** The league's usual rate for a bet, 0 to 1; null where we don't keep one (exact scores). */
 export function usualOf(kind: BetKind, match: Match): number | null {
   const u = match.usual

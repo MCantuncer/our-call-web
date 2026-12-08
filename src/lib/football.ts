@@ -338,6 +338,11 @@ export interface MatchdayData {
   bold_record_2021_26?: BoldRow[]
   /** Missing from older files: then no match gets a "why not". */
   why_not_record_2014_26?: WhyNotRow[]
+  /**
+   * A cup's own bold record, by the league's name as matches carry it (the Champions League, every season pooled).
+   * Where it has a row for a kind, that row decides the kind in that cup; other kinds read the leagues' record.
+   */
+  cup_bold_records?: Record<string, BoldRow[]>
   /** How plot twists did, blind and older. Files before 2026-12-06 have none: then no match shows a plot twist. */
   plot_twist_record_2014_26?: PlotTwistRecord
   /** The day's Kupons and every frozen one before them (the odds job keeps them all, for the record). */

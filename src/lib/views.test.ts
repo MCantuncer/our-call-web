@@ -104,3 +104,24 @@ describe('calls frozen at kickoff', () => {
     expect(called.judged_with).toBeUndefined()
   })
 })
+
+describe("a cup's own bold record", () => {
+  it('decides the kinds it has rows for in that league only, and the leagues’ record decides the rest', () => {
+    const data = fresh()
+    const views = viewsOf(data)
+    const called = data.matches.find((m) => {
+      const b = views.get(m.id)!.answer.call
+      return b !== null && b.bold !== null
+    })!
+    const call = views.get(called.id)!.answer.call!
+    const band = call.bold!.times
+    // the cup's record says this kind ran hot in this league: it is no longer a held bold belief there
+    data.cup_bold_records = {
+      [called.league]: [{ bet: call.key, times: band, matches: 300, usual: 30, said: 45, happened: 40 }],
+    }
+    const after = viewsOf(data)
+    expect(after.get(called.id)!.answer.call?.key).not.toBe(call.key)
+    const other = data.matches.find((m) => m.league !== called.league && views.get(m.id)!.answer.call)!
+    expect(after.get(other.id)!.answer).toEqual(views.get(other.id)!.answer)
+  })
+})
