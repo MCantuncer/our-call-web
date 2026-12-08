@@ -82,9 +82,10 @@ export function nowSlot(groups: readonly KickoffGroup[], day: Day, now: number, 
   return next === -1 ? groups.length : next
 }
 
-/** The Champions League leads on its nights, then Turkey's leagues for viewers in Turkey; the rest keep a fixed order, the big five first. */
+/** The European cups lead on their nights, then Turkey's leagues for viewers in Turkey; the rest keep a fixed order, the big five first. */
 export const LEAGUE_ORDER = [
   'Champions League',
+  'Conference League',
   'Süper Lig',
   'Premier League',
   'La Liga',
