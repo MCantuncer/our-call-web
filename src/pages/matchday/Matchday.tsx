@@ -239,35 +239,38 @@ function GoalWatchRow({
           <RedCard n={w.reds} />
         </span>
       ) : null}
-      <span className={live ? 'md-gw' : 'md-gw md-gw-over'} aria-hidden="true">
-        {chance || age ? (
-          <span className="md-gw-line">
-            {chance ? (
-              <>
-                <span className="md-gw-what">{chance.target === 'ht' ? 'Goal by half time' : 'Goal by full time'}</span>
-                <b className="num">
-                  {livePct(chance.said)}
-                  <span className="md-pc">%</span>
-                </b>
-                <span className="md-gw-usual">
-                  usual <span className="num">{livePct(chance.usual)}%</span>
+      {/* Nothing to say yet (no line, no alert): no empty band under the calls. */}
+      {chance || age || w.alerts.length ? (
+        <span className={live ? 'md-gw' : 'md-gw md-gw-over'} aria-hidden="true">
+          {chance || age ? (
+            <span className="md-gw-line">
+              {chance ? (
+                <>
+                  <span className="md-gw-what">{chance.target === 'ht' ? 'Goal by half time' : 'Goal by full time'}</span>
+                  <b className="num">
+                    {livePct(chance.said)}
+                    <span className="md-pc">%</span>
+                  </b>
+                  <span className="md-gw-usual">
+                    usual <span className="num">{livePct(chance.usual)}%</span>
+                  </span>
+                </>
+              ) : null}
+              {age ? (
+                <span className="md-gw-age">
+                  <span className="num">{age}</span> min ago
                 </span>
-              </>
-            ) : null}
-            {age ? (
-              <span className="md-gw-age">
-                <span className="num">{age}</span> min ago
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-        {opens.map((a) => (
-          <GoalAlert key={a.target} alert={a} names={names} />
-        ))}
-        {settled.map((a) => (
-          <GoalAlert key={a.target} alert={a} names={names} />
-        ))}
-      </span>
+              ) : null}
+            </span>
+          ) : null}
+          {opens.map((a) => (
+            <GoalAlert key={a.target} alert={a} names={names} />
+          ))}
+          {settled.map((a) => (
+            <GoalAlert key={a.target} alert={a} names={names} />
+          ))}
+        </span>
+      ) : null}
     </>
   )
 }

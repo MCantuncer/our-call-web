@@ -2216,12 +2216,36 @@
     grid-row: 1 / 5;
   }
 
+  /* The minute stands in the kickoff rail beside the clubs, on the visitor's line (under the kickoff time when the
+     row has one), not down by the watch line, where it read as a stray label (Can, 2026-12-11). */
   .md-gw-min {
     grid-column: ko;
-    grid-row: 4;
-    margin: 8px 0 12px;
+    grid-row: 1;
+    align-self: center;
+    margin: 0;
     padding-right: 20px;
     font-size: 15px;
+    line-height: 18px;
+    min-height: 0;
+    transform: translateY(10px);
+  }
+
+  .md-row-kp > .md-gw-min,
+  .md-row-tw > .md-gw-min {
+    grid-row: 1 / 3;
+  }
+
+  .md-row-tw.md-row-kp > .md-gw-min {
+    grid-row: 1 / 4;
+  }
+
+  .md-row-tw-alone > .md-gw-min {
+    grid-row: 1;
+  }
+
+  /* With the kickoff time on the row too, the time steps up to the home line and the minute sits under it. */
+  .md-row-first.md-row-gw:has(> .md-gw-min) > .md-ko-cell {
+    transform: translateY(-10px);
   }
 
   .md-gw {
