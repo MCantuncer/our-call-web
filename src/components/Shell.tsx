@@ -47,8 +47,15 @@ function useLampOn(current: Section) {
       if (dock) el.style.setProperty('--dock-x', dock)
     }
     place()
+    // The bar widens without a window resize when a page loads its wide board (`.sh:has(.md-sheet)`), which left the
+    // light falling from where the tab was before (Can, 2026-12-11: a cone between Sun 6 and Mon 7). Follow the bar.
+    const bar = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    for (const part of el.querySelectorAll('.sh-bar, .sh-dock')) bar?.observe(part)
     window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
+    return () => {
+      bar?.disconnect()
+      window.removeEventListener('resize', place)
+    }
   }, [current])
   return room
 }
