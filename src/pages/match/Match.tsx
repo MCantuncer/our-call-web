@@ -7,7 +7,7 @@ import { Crest } from '../../components/Crest'
 import { KindGlyph } from '../../components/KindGlyph'
 import { Lantern } from '../../components/Lantern'
 import { UsualLine } from '../../components/UsualLine'
-import { betWords } from '../../lib/betWords'
+import { betWords, twistWords } from '../../lib/betWords'
 import { BET_GROUPS, backs, isSolid, landed, lineAt, regionOf, sideOfCode, walkOf, type Bet, type BetGroup, type MatchCall } from '../../lib/bets'
 import type { Club } from '../../lib/football'
 import { clockOf, dateOf, kickoffOf } from '../../lib/matchday'
@@ -286,7 +286,7 @@ function Twist({ bet, view, source }: { bet: Bet; view: MatchView; source: strin
   const out = match.result ? (landed(bet.kind, match.result) ? 'landed' : 'missed') : undefined
   const walk = walkOf(bet.kind, match.result)
   const rec = view.plotTwists
-  const said = `Plot twist: half time, full time ${bet.kind.htft}: ${club(first).short} lead at half time, ${club(full).short} win, ours ${tenth(bet.ours)}%${bet.usual !== null ? `, usually ${tenth(bet.usual)}%` : ''}, ${source} ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
+  const said = `Plot twist: half time, full time ${bet.kind.htft}: ${twistWords(bet.kind, match)}, ours ${tenth(bet.ours)}%${bet.usual !== null ? `, usually ${tenth(bet.usual)}%` : ''}, ${source} ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
   return (
     <div className={`mt-tw${out ? ` mt-tw-${out}` : ''}`}>
       <div className="mt-tw-head">
@@ -307,14 +307,14 @@ function Twist({ bet, view, source }: { bet: Bet; view: MatchView; source: strin
             <span className="mt-tw-when">HT</span>
             <Crest club={club(first)} size={20} />
             <span>
-              <b>{club(first).short}</b> lead
+              If <b>{club(first).short}</b> lead
             </span>
           </li>
           <li className="mt-tw-act mt-tw-ft">
             <span className="mt-tw-when">FT</span>
             <Crest club={club(full)} lit size={20} />
             <span>
-              <b>{club(full).short}</b> win
+              <b>{club(full).short}</b> come back
             </span>
           </li>
         </ul>

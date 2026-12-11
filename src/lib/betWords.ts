@@ -40,3 +40,14 @@ export function betWords(kind: BetKind, match: Match, codes: readonly [string, s
       return `${codes[kind.side]} ${team(kind.side)} and both teams score: ${kind.yes ? 'yes' : 'no'}`
   }
 }
+
+/**
+ * A plot twist (1/2 or 2/1) as a comeback, for labels read aloud. Nearly every twist backs the side we lean to at half
+ * time to come back from behind (648 of 654, 2014-26), so it is said as "if they lead, the others come back", never as
+ * a half-time call that clashes with ours (Can, 2026-12-11).
+ */
+export function twistWords(kind: BetKind, match: Match): string {
+  if (kind.group !== 'htft') return ''
+  const [first, full] = kind.htft.split('/').map((c) => (c === '2' ? match.away.short : match.home.short))
+  return `if ${first} lead at half time, ${full} come back to win`
+}

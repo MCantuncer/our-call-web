@@ -11,7 +11,7 @@ import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
 import { GoalAlert, RedCard } from '../../components/GoalAlert'
 import { chanceNow, inPlay, liveClockOf, pct as livePct, stalledFor, useMatchWatch, watchWords, type MatchWatch } from '../../lib/goalwatch/live'
-import { betWords } from '../../lib/betWords'
+import { betWords, twistWords } from '../../lib/betWords'
 import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bets'
 import type { Match, MatchdayData } from '../../lib/football'
 import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
@@ -337,7 +337,7 @@ function Row({
   const gw = Boolean(watch && !settled && (playing || watch.alerts.length))
 
   const said = (bet: Bet, kind: string, out?: 'landed' | 'missed') =>
-    `${kind}: ${betWords(bet.kind, match, codes)}, ours ${ourPct(bet.ours)}%${bet.usual !== null ? `, usually ${ourPct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
+    `${kind}: ${betWords(bet.kind, match, codes)}${kind === 'Plot twist' ? `, ${twistWords(bet.kind, match)}` : ''}, ours ${ourPct(bet.ours)}%${bet.usual !== null ? `, usually ${ourPct(bet.usual)}%` : ''}, ${bet.odds.toFixed(2)}${out ? `, ${out === 'landed' ? 'happened' : 'did not happen'}` : ''}`
 
   // One call: its name, then iddaa and ours in fixed slots, so the figures stand in columns down the board.
   // A Kupon leg on a shown call gets its figure on that call; any other leg gets a line of its own (legLine).
