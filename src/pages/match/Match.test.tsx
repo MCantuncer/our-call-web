@@ -168,10 +168,10 @@ describe('Why we say it', () => {
       const call = screen.getByRole('region', { name: 'Our call' })
       expect(call).toHaveTextContent('No call') // no Solid: the twist is the call's second part
       expect(
-        within(call).getByLabelText('Plot twist: half time, full time 2/1: Nice lead at half time, Marseille win, ours 4.6%, usually 2.4%, iddaa 22.90'),
+        within(call).getByLabelText('Plot twist: half time, full time 2/1: if Nice lead at half time, Marseille come back to win, ours 4.6%, usually 2.4%, iddaa 22.90'),
       ).toBeInTheDocument()
-      expect(call).toHaveTextContent('Nice lead')
-      expect(call).toHaveTextContent('Marseille win')
+      expect(call).toHaveTextContent('If Nice lead')
+      expect(call).toHaveTextContent('Marseille come back')
       expect(call).toHaveTextContent('4.6%ours')
       expect(within(call).getByLabelText(/^Plot twists like this, 2021–22 to 2025–26: said 4\.8%, happened 4\.9% in 266 matches; 2014–15 to 2020–21: said 4\.8%, happened 5\.2% in 388$/)).toBeInTheDocument()
       expect(call).toHaveTextContent('2014–21 said 4.8%')
@@ -183,7 +183,7 @@ describe('Why we say it', () => {
       expect(container.querySelector('.mt-tw-walk .htft-good')).not.toBeNull()
       unmount()
       const missed = card('frosinone-inter').container
-      expect(screen.getByLabelText(/^Plot twist: .*Frosinone lead at half time, Inter win.*, did not happen$/)).toBeInTheDocument()
+      expect(screen.getByLabelText(/^Plot twist: .*if Frosinone lead at half time, Inter come back to win.*, did not happen$/)).toBeInTheDocument()
       expect(missed.querySelector('.mt-tw-walk .htft-ghost')).not.toBeNull() // Frosinone led at half time; Inter never won
     })
   })

@@ -158,7 +158,7 @@ describe('Matchday', () => {
       )
       const row = container.querySelector<HTMLElement>('.md-row-tw')!
       expect(row).toHaveClass('md-row-tw-alone')
-      const line = within(row).getByLabelText(/^Plot twist: /)
+      const line = within(row).getByLabelText(/^Plot twist: Half-time\/full-time \S+, if \S+ lead at half time, \S+ come back to win, /)
       expect(line).toHaveClass('md-call-tw')
       expect(line).toHaveTextContent(/Plot twist/)
       expect(line.querySelector('.md-ours')?.textContent).toMatch(/^\d+(\.\d)?%$/)
