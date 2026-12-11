@@ -2230,6 +2230,12 @@
     transform: translateY(10px);
   }
 
+  /* Time and minute stand a step in from the board's edge, not glued to it. */
+  .md-list > .md-row > .md-ko-cell,
+  .md-list > .md-row > .md-gw-min {
+    padding-left: 12px;
+  }
+
   .md-row-kp > .md-gw-min,
   .md-row-tw > .md-gw-min {
     grid-row: 1 / 3;
@@ -2243,9 +2249,18 @@
     grid-row: 1;
   }
 
-  /* With the kickoff time on the row too, the time steps up to the home line and the minute sits under it. */
+  /* With the kickoff time on the row too, the time steps up and the minute down, a clear breath between them
+     (Can, 2026-12-11: "no space between time and minute"). */
   .md-row-first.md-row-gw:has(> .md-gw-min) > .md-ko-cell {
-    transform: translateY(-10px);
+    align-self: start;
+    margin-top: 14px;
+  }
+
+  /* Its margins make the row tall enough for both, clear of the row's lines above and below. */
+  .md-row-first.md-row-gw > .md-gw-min {
+    align-self: start;
+    margin: 46px 0 16px;
+    transform: none;
   }
 
   .md-gw {
