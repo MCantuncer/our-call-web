@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'twist' | 'facts' | 'goalwatch' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'kuponNone' | 'twist' | 'facts' | 'goalwatch' | 'down'
   /** Kept in sessionStorage before the page opens, such as which Kupon a phone has open for a day. */
   session?: Record<string, string>
 }
@@ -60,6 +60,12 @@ function kuponDropped() {
   today.find((k) => k.target === 5)!.dropped = [{ leg, at: '2026-12-05T06:30:00Z' }]
   return data
 }
+// The same run, as if Sunday had no Kupons: a day ahead with none on the slip.
+function kuponNone() {
+  const data = JSON.parse(readFileSync(FILES.kupon, 'utf8')) as { kupons: { day: string }[] }
+  data.kupons = data.kupons.filter((k) => k.day !== '2026-12-06')
+  return data
+}
 function kuponPlayed() {
   const data = JSON.parse(readFileSync(FILES.kupon, 'utf8')) as { matches: { id: string; result?: unknown }[] }
   for (const m of data.matches) if (KUPON_RESULTS[m.id]) m.result = KUPON_RESULTS[m.id]
@@ -73,6 +79,7 @@ const NOW = {
   kupon: '2026-12-05T12:20:00Z',
   kuponPlayed: '2026-12-05T20:10:00Z',
   kuponDropped: '2026-12-05T12:20:00Z',
+  kuponNone: '2026-12-05T12:20:00Z',
   twist: '2026-12-06T07:46:00Z',
   facts: '2026-12-07T07:30:00Z',
   goalwatch: '2026-12-06T17:26:30Z',
@@ -166,6 +173,8 @@ for (const spec of pages) {
           ? route.fulfill({ json: kuponPlayed() })
           : data === 'kuponDropped'
             ? route.fulfill({ json: kuponDropped() })
+          : data === 'kuponNone'
+            ? route.fulfill({ json: kuponNone() })
           : route.fulfill({ path: FILES[data].pathname, contentType: 'application/json' }),
     )
     await page.route('**/api/live', (route) =>
