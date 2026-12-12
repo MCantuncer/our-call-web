@@ -3,6 +3,7 @@
 
 .kp {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: 14px;
 }
@@ -121,6 +122,17 @@
   text-overflow: ellipsis;
 }
 
+.kp-strong {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--gold-text);
+}
+
+.kp-head .kp-strong {
+  font-size: 13.5px;
+}
+
 .kp-note {
   margin-left: 8px;
   font-size: 13px;
@@ -197,6 +209,7 @@ button.kp-line:focus-visible,
 }
 
 .kp-head .kp-name {
+  flex-shrink: 0;
   font-size: 16px;
   font-weight: 650;
 }

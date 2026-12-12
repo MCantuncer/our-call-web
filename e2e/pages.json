@@ -35,6 +35,8 @@
   {"name": "kupon-three", "path": "/#matchday/2026-12-12", "data": "kuponThree"},
   {"name": "kupon-three-open", "path": "/#matchday/2026-12-12", "data": "kuponThree", "session": {"kp-open-2026-12-12": "3.6"}},
   {"name": "record-kupons-three", "path": "/#record", "data": "kuponThree"},
+  {"name": "kupon-strong-day", "path": "/#matchday/2026-12-12", "data": "kuponStrong"},
+  {"name": "kupon-strong-day-open", "path": "/#matchday/2026-12-12", "data": "kuponStrong", "session": {"kp-open-2026-12-12": "3.6"}},
   {"name": "kupon-live-and-lost", "path": "/#matchday/2026-12-05", "data": "kuponPlayed", "session": {"kp-open-2026-12-05": "12"}},
   {"name": "kupon-live-open", "path": "/#matchday/2026-12-05", "data": "kuponPlayed", "session": {"kp-open-2026-12-05": "5"}},
   {"name": "twist-sunday", "path": "/#matchday/2026-12-06", "data": "twist"},

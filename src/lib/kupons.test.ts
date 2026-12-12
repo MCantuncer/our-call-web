@@ -21,6 +21,7 @@ import {
   standing,
   kuponsFor,
   stampKupons,
+  isStrong,
   targetId,
   targetsOf,
   type Kupon,
@@ -330,5 +331,14 @@ describe('a Kupon on the day clock', () => {
   it('runs up to now while a leg is on, and draws nothing before the first kickoff', () => {
     expect(routeOf(view('live', [leg(0, 2), 'in'], [leg(3, 2.5), 'live']), at(4))!.end).toEqual({ at: at(4), odds: 2, state: 'live' })
     expect(routeOf(view('waiting', [leg(0, 2), 'wait']), at(-1))).toBeNull()
+  })
+})
+
+describe('strong days', () => {
+  it('marks a 3.6+ slip at 18.5% or more, and no other target', () => {
+    expect(isStrong({ target: 3.6, chance: 0.185 })).toBe(true)
+    expect(isStrong({ target: 3.6, chance: 0.184 })).toBe(false)
+    expect(isStrong({ target: 5, chance: 0.4 })).toBe(false)
+    expect(isStrong({ target: 10, chance: 0.4 })).toBe(false)
   })
 })
