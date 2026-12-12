@@ -2004,7 +2004,8 @@
 
 /* ---------- goal watch (live) ----------
    A match in play adds a line under its calls: the minute (a red card after it), then the chance of another goal
-   with its usual, in words. An alert is a small notice under it; settled ones stay after the whistle.
+   with its usual, in words. An alert is one more line beside it, never a box (a box tripled the row, Can 2026-12-12);
+   settled ones stay after the whistle.
    Phones: under the calls, the minute first. From 900px: the minute stands in the kickoff rail, the line under the
    calls. */
 /* The row's own mark stays with its calls; a lane cell keeps the usual line running down past the watch. */
@@ -2047,9 +2048,10 @@
   z-index: 1;
   pointer-events: none;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 20px;
+  row-gap: 0;
   margin: 6px 0 2px 52px;
   min-width: 0;
 }
@@ -2151,23 +2153,11 @@
   .md-gw {
     grid-column: sb / end;
     grid-row: 4;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    column-gap: 16px;
-    margin: 6px 0 12px 16px;
+    margin: 4px 0 10px 16px;
     /* The rows share one sheet of columns: the live line takes the width the calls give it, never sets it. */
     contain: inline-size;
   }
 
-  .md-gw .ga {
-    flex: 0 1 320px;
-    min-width: 0;
-  }
-
-  .md-gw-line {
-    flex-basis: 100%;
-  }
 }
 
 /* ---------- the day strip ----------

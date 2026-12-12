@@ -9,7 +9,7 @@ import { Lantern } from '../../components/Lantern'
 import { LossLine } from '../../components/LossLine'
 import { UsualLine } from '../../components/UsualLine'
 import { PenRing } from '../../components/Pen'
-import { GoalAlert, RedCard } from '../../components/GoalAlert'
+import { GoalAlertLine, RedCard } from '../../components/GoalAlert'
 import { chanceNow, inPlay, liveClockOf, pct as livePct, stalledFor, useMatchWatch, watchWords, type MatchWatch } from '../../lib/goalwatch/live'
 import { betWords, twistWords } from '../../lib/betWords'
 import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bets'
@@ -265,10 +265,10 @@ function GoalWatchRow({
             </span>
           ) : null}
           {opens.map((a) => (
-            <GoalAlert key={a.target} alert={a} names={names} />
+            <GoalAlertLine key={a.target} alert={a} names={names} />
           ))}
           {settled.map((a) => (
-            <GoalAlert key={a.target} alert={a} names={names} />
+            <GoalAlertLine key={a.target} alert={a} names={names} />
           ))}
         </span>
       ) : null}

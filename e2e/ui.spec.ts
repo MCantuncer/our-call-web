@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponThree' | 'kuponStrong' | 'kuponPlayed' | 'kuponDropped' | 'kuponNone' | 'twist' | 'facts' | 'goalwatch' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponThree' | 'kuponStrong' | 'kuponPlayed' | 'kuponDropped' | 'kuponNone' | 'twist' | 'facts' | 'goalwatch' | 'goalwatchAlerts' | 'down'
   /** Kept in sessionStorage before the page opens, such as which Kupon a phone has open for a day. */
   session?: Record<string, string>
 }
@@ -39,9 +39,15 @@ const FILES = {
   // Sunday 6 Dec 2026 at 17:26 UTC, mid-afternoon: the matches still running have no result yet. With it,
   // /api/live answers goalwatch-live.json: the live pilot's real looks that day run through the goal watch.
   goalwatch: new URL('./fixtures/goalwatch-matchday.json', import.meta.url),
+  // The same afternoon, with goalwatch-alerts-live.json: made-up alerts on three rows (Can, 12 Dec 2026: a box per
+  // alert broke the rows). Spurs v Arsenal 37′ with an open half-time alert; Juventus v Udinese 37′, a red card, its
+  // half-time alert landed at 36′ beside the chance line; OFI v Iraklis 67′ with four (win, full time, next 10 open,
+  // half time missed).
+  goalwatchAlerts: new URL('./fixtures/goalwatch-matchday.json', import.meta.url),
 }
 /** What /api/live answers: nothing live, except on the goal watch pages. */
 const LIVE_FILE = new URL('./fixtures/goalwatch-live.json', import.meta.url)
+const LIVE_ALERTS_FILE = new URL('./fixtures/goalwatch-alerts-live.json', import.meta.url)
 /** What /api/goal-watch-record answers on the goal watch pages: that day's settled alerts, with the clubs' names. */
 const GW_RECORD_FILE = new URL('./fixtures/goalwatch-record.json', import.meta.url)
 // The same run later that evening. These results are made up, to show each slip state: the 5+ live with two legs in,
@@ -94,6 +100,7 @@ const NOW = {
   twist: '2026-12-06T07:46:00Z',
   facts: '2026-12-07T07:30:00Z',
   goalwatch: '2026-12-06T17:26:30Z',
+  goalwatchAlerts: '2026-12-06T17:26:30Z',
 }
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8')) as PageSpec[]
 const test = base.extend<{ theme: 'light' | 'dark' }>({ theme: ['dark', { option: true }] })
@@ -193,6 +200,8 @@ for (const spec of pages) {
     await page.route('**/api/live', (route) =>
       data === 'goalwatch'
         ? route.fulfill({ path: LIVE_FILE.pathname, contentType: 'application/json' })
+        : data === 'goalwatchAlerts'
+          ? route.fulfill({ path: LIVE_ALERTS_FILE.pathname, contentType: 'application/json' })
         : route.fulfill({ json: { updated: '2026-12-01T00:00:00Z', stored: true, matches: {} } }),
     )
     await page.route('**/api/goal-watch-record', (route) =>

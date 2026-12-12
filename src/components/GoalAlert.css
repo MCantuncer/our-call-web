@@ -11,12 +11,12 @@
 }
 
 /* Open: the lamp's light on its edge, the only alert that glows. */
-.ga-open {
+.ga.ga-open {
   border-color: rgb(var(--lamp) / 0.55);
   box-shadow: 0 0 22px -6px rgb(var(--lamp) / 0.45);
 }
 
-:root[data-theme='light'] .ga-open {
+:root[data-theme='light'] .ga.ga-open {
   border-color: rgb(143 82 0 / 0.55);
   box-shadow: 0 0 18px -8px rgb(196 120 24 / 0.5);
 }
@@ -111,6 +111,85 @@
 
 .ga-out-missed svg {
   color: var(--bad);
+}
+
+/* ---------- the same alert as one line (Matchday board) ----------
+   No box: the row grows by one line, like the chance line it stands beside. Pieces wrap whole, never mid-figure. */
+.gal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  min-width: 0;
+  line-height: 26px;
+  color: var(--text);
+}
+
+.gal-head {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+/* On a narrow phone its words wrap after the name ("in the next 10 minutes" on a line of its own), never off-screen. */
+.gal-head b,
+.ga-target {
+  white-space: nowrap;
+}
+
+.gal-head svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.gal-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.gal-said {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.gal-said small {
+  font-size: 0.7em;
+  margin-left: 1px;
+}
+
+/* Open: the lamp's colour on its name and ball, the only alert that glows. */
+.gal.ga-open .gal-head b,
+.gal.ga-open .gal-head svg {
+  color: rgb(var(--lamp));
+}
+
+:root[data-theme='light'] .gal.ga-open .gal-head b,
+:root[data-theme='light'] .gal.ga-open .gal-head svg {
+  color: rgb(143 82 0);
+}
+
+/* Settled: the claim steps back; its outcome carries the colour. */
+.gal.ga-landed .gal-head b,
+.gal.ga-missed .gal-head b,
+.gal.ga-landed .gal-said,
+.gal.ga-missed .gal-said {
+  color: var(--text-2);
+}
+
+/* Phones: the minute and score it fired at stay on the match card, so an open alert takes two lines, not three. */
+@media (max-width: 599px) {
+  .gal {
+    line-height: 22px;
+  }
+
+  .gal .ga-at {
+    display: none;
+  }
 }
 
 /* ---------- a red card ---------- */
