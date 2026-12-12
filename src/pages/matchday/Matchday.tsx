@@ -14,7 +14,7 @@ import { chanceNow, inPlay, liveClockOf, pct as livePct, stalledFor, useMatchWat
 import { betWords, twistWords } from '../../lib/betWords'
 import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bets'
 import type { Match, MatchdayData } from '../../lib/football'
-import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
+import { clockOf, dateOf, daysAhead, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay, resultsOpeningDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { lossLine, minutesOf } from '../../lib/lossLine'
 import { scorecardOf } from '../../lib/scorecard'
@@ -656,9 +656,10 @@ export function Matchday({
 }) {
   const settled = mode === 'results'
   const section = settled ? 'results' : 'matchday'
+  // Matchday looks ahead from today (a day stays until its last match ends); Results look back over the played days.
   const days = useMemo(
-    () => daysOf(settled ? data.matches.filter((m) => m.result) : data.matches, timeZone),
-    [data, timeZone, settled],
+    () => (settled ? daysOf(data.matches.filter((m) => m.result), timeZone) : daysAhead(daysOf(data.matches, timeZone), now)),
+    [data, timeZone, settled, now],
   )
   const [league, setLeague] = useState<string | null>(null)
   const [kinds, setKinds] = useState(readKinds)
@@ -705,8 +706,13 @@ export function Matchday({
     setKinds(next)
     saveKinds(next)
   }
+  // Results open on the last day with a settled call, not on a today where nothing has been decided yet.
+  const settledCall = (m: Match) => {
+    const a = views.get(m.id)?.answer
+    return Boolean(m.result && (a?.call || a?.whyNot || a?.plotTwist))
+  }
   const day =
-    days.find((d) => d.date === routeDay) ?? (settled ? days.at(-1) : (openingDay(days, now, timeZone) ?? days[0]))
+    days.find((d) => d.date === routeDay) ?? (settled ? resultsOpeningDay(days, settledCall) : (openingDay(days, now, timeZone) ?? days[0]))
 
   if (!day) {
     return (

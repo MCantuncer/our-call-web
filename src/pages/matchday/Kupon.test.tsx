@@ -183,7 +183,8 @@ describe('Kupons on Matchday', () => {
       m.result = results.find((r) => landed(leg.kind, r) === (i !== 0))!
       m.facts = { xg: [1.4, 0.6], shots_on: [5, 2], reds: [], pens: [] }
     })
-    const later = Date.parse('2026-11-29T09:00:00Z')
+    // Past midnight, while Saturday's last match (23:00) is still on: the day stays on the Matchday until it ends.
+    const later = Date.parse('2026-11-28T21:30:00Z')
     render(<Matchday data={data} views={viewsOf(data)} now={later} day="2026-11-28" timeZone="Europe/Istanbul" />)
     fireEvent.click(screen.getByRole('button', { name: /^Kupon 5\+, lost, / }))
     const sheet = screen.getAllByRole('region', { name: 'Kupon 5+' })[0]

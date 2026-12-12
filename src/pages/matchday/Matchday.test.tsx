@@ -59,6 +59,14 @@ describe('Matchday', () => {
     expect(window.location.hash).toBe('#matchday/2026-11-29')
   })
 
+  it('shows today onward: a played day leaves the strip once its last match has ended', () => {
+    // Sunday noon in Istanbul: Saturday belongs to the Results now.
+    render(<Matchday data={SAMPLE} views={views} now={Date.parse('2026-11-29T09:00:00Z')} timeZone="Europe/Istanbul" />)
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs.map((t) => t.getAttribute('aria-label')?.split(':')[0])).toEqual(['Sun 29, today', 'Mon 30'])
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('opens a match from its row', () => {
     show()
     expect(screen.getByRole('link', { name: /^Betis 0, Rayo 1/ })).toHaveAttribute('href', '#match/betis-vallecano')

@@ -26,6 +26,24 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Record')
   })
 
+  it('sends a played day on the Matchday to its Results, with no new history step', async () => {
+    window.location.hash = '#matchday/2026-11-27'
+    const steps = window.history.length
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Results')
+    expect(window.location.hash).toBe('#results/2026-11-27')
+    expect(window.history.length).toBe(steps)
+    screen.getAllByRole('link', { current: 'page' }).forEach((a) => expect(a).toHaveTextContent('Results'))
+  })
+
+  it('keeps a day still ahead on the Matchday', async () => {
+    window.location.hash = '#matchday/2026-11-29'
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Matchday')
+    expect(window.location.hash).toBe('#matchday/2026-11-29')
+    expect(screen.getByRole('tab', { name: /^Sun 29/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('switches the theme from the top bar', () => {
     render(<App />)
     act(() => screen.getByRole('button', { name: 'Switch to the light theme' }).click())
