@@ -165,6 +165,27 @@ describe('Kupons frozen at their first kickoff', () => {
     expect(data.kupons.filter((k) => k.day === '2026-12-06' && k.target === 5)).toHaveLength(1)
   })
 
+  it('puts each match on one Kupon a day, the lowest target picking first', () => {
+    const data = fresh()
+    const at = data.generated_at ?? data.lines_as_of
+    const kupons = kuponsFor(viewsOf(data).values(), Date.parse(at), at)
+    for (const day of new Set(kupons.map((k) => k.day))) {
+      const matches = kupons.filter((k) => k.day === day).flatMap((k) => k.legs.map((l) => l.match))
+      expect(new Set(matches).size).toBe(matches.length)
+    }
+  })
+
+  it("keeps a frozen Kupon's matches off the slips made again that day", () => {
+    const data = fresh()
+    const at = data.generated_at ?? data.lines_as_of
+    const first = kuponsFor(viewsOf(data).values(), Date.parse(at), at)
+    const low = first.find((k) => k.target === 3.6)!
+    const again = kuponsFor(viewsOf(data).values(), Date.parse(at), at, [low])
+    expect(again.some((k) => k.day === low.day && k.target === 3.6)).toBe(false)
+    const taken = new Set(low.legs.map((l) => l.match))
+    for (const k of again.filter((x) => x.day === low.day)) for (const l of k.legs) expect(taken.has(l.match)).toBe(false)
+  })
+
   it('leaves a day that began under the old 5+ / 12+ as it was', () => {
     const data = fresh()
     const at = Date.parse(data.generated_at ?? data.lines_as_of)
