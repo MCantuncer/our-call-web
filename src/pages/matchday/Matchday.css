@@ -85,79 +85,7 @@
   white-space: nowrap;
 }
 
-/* ---------- days ---------- */
-.md-days {
-  display: flex;
-  margin-top: 10px;
-  border-bottom: 1px solid var(--border);
-}
-
-.md-day {
-  flex: 1;
-  min-height: 52px;
-  padding: 6px 0 8px;
-  color: var(--text-2);
-  position: relative;
-  font-weight: 600;
-  font-size: 15px;
-  display: block;
-}
-
-.md-day small {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--faint);
-  white-space: nowrap;
-}
-
-/* Each kind's count with its mark: ball on the ground, ball in the air. */
-.md-dk {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--text-2);
-}
-
-.md-dk-zero {
-  color: var(--faint);
-}
-
-.md-day[aria-selected='true'] .md-dk:not(.md-dk-zero) {
-  color: var(--text);
-}
-
-.md-today {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-  margin-right: 6px;
-  vertical-align: 2px;
-}
-
-.md-day[aria-selected='true'] {
-  color: var(--text);
-}
-
-.md-day[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  width: 72px;
-  bottom: -1px;
-  height: 2px;
-  background: rgb(var(--lamp) / 0.95);
-  box-shadow: 0 0 12px 1px rgb(var(--lamp) / 0.4);
-}
-
-:root[data-theme='light'] .md-day[aria-selected='true']::after {
-  background: var(--text);
-  box-shadow: none;
-}
+/* ---------- days: see "the day strip" at the end ---------- */
 
 /* ---------- leagues: words with an underline, never chips ---------- */
 .md-leagues {
@@ -1047,19 +975,6 @@
     padding: 22px 0 8px;
   }
 
-  .md-main > .md-days {
-    grid-column: 2;
-    align-self: end;
-    margin-top: 0;
-    border-bottom: 0;
-  }
-
-  .md-day {
-    flex: 0 1 150px;
-    font-size: 17px;
-    min-height: 58px;
-  }
-
   .md-leagues {
     border-top: 1px solid var(--border);
     margin: 0;
@@ -1610,17 +1525,6 @@
   }
 }
 
-@media (min-width: 1024px) {
-  /* 7. The days stand close together, each as wide as its words. */
-  .md-main > .md-days {
-    gap: 40px;
-  }
-
-  .md-main .md-day {
-    flex: none;
-  }
-}
-
 @media (min-width: 1280px) {
   /* 5. The pane's top is level with the board's. */
   .md-pane {
@@ -1835,25 +1739,6 @@
    One quiet line under the match's other calls, a size down like a Why not, behind a dashed half-time crease and lit
    faintly from the right. On the lane, its own track under the ground: a streak to a small diamond. It never takes
    the Solid's lit ball or its wash. */
-.md-day-tw {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-  vertical-align: 1px;
-}
-
-.md-day[aria-selected='true'] .md-day-tw {
-  color: var(--text);
-}
-
-.md-day-tw-landed .kind-glyph-ft {
-  fill: var(--good);
-}
-
 /* A twist day has a third plate: the three draw in, so the leagues still start on screen. */
 .md-leagues-tw .md-plate {
   gap: 5px;
@@ -2282,5 +2167,431 @@
 
   .md-gw-line {
     flex-basis: 100%;
+  }
+}
+
+/* ---------- the day strip ----------
+   One stretch of ground under the days. Each day's calls stand on it as marks, the figure on top of what it counts:
+   Solids piled in fives (a ball on the ground), Why nots lofted on their arc, a plot twist's turn. A zero draws nothing.
+   The ground is solid behind Now and thin ahead of it; Now stands in today's column; the open day's ground is the
+   lamp's line; the weeks break the ground. One height for every week. Phones: it scrolls inside itself. */
+.md-days {
+  --dw: 76px; /* a day's least width */
+  --wk: 12px; /* the break between weeks */
+  --k: 1; /* the scene's scale */
+  --pl: 16px; /* the strip runs to the screen's edges on phones, its days in line with the page */
+  --pr: 16px;
+  --top: calc(6px + 34px * var(--k)); /* the air and the ground; the names are under it */
+  position: relative;
+  display: flex;
+  margin: 14px calc(-1 * var(--pr)) 0 calc(-1 * var(--pl));
+  padding: 0 var(--pr) 0 var(--pl);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--pl) var(--pr);
+  /* There is more that way: past the whole days, the next day's marks and ground fade into the edge; its name
+     never shows cut. Two layers: the air and ground fade, the names stop at the last whole day. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%),
+    linear-gradient(to right, transparent max(0px, var(--fl) - 6px), #000 max(0px, var(--fl) - 6px), #000 calc(100% - var(--fr) - min(6px, var(--fr))), transparent calc(100% - var(--fr) - min(6px, var(--fr))));
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%),
+    linear-gradient(to right, transparent max(0px, var(--fl) - 6px), #000 max(0px, var(--fl) - 6px), #000 calc(100% - var(--fr) - min(6px, var(--fr))), transparent calc(100% - var(--fr) - min(6px, var(--fr))));
+  -webkit-mask-size: 100% var(--top), 100% calc(100% - var(--top));
+  mask-size: 100% var(--top), 100% calc(100% - var(--top));
+  -webkit-mask-position: 0 0, 0 100%;
+  mask-position: 0 0, 0 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.md-days::-webkit-scrollbar {
+  display: none;
+}
+
+.md-days-results {
+  --dw: 92px;
+}
+
+.md-day {
+  flex: 1 0 auto;
+  min-width: var(--dw);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 4px 9px 4px 0;
+  color: var(--text-2);
+  text-align: left;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  border-radius: 0;
+}
+
+/* A new week: the ground breaks. */
+.md-day-wk {
+  margin-left: var(--wk);
+}
+
+/* The air over the ground: the same height on every day, however many calls stand in it. */
+.md-day-air {
+  position: relative;
+  align-self: stretch;
+  height: calc(34px * var(--k));
+}
+
+.md-scene {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: calc(var(--w) * var(--k) * 1px);
+  height: calc(34px * var(--k));
+  overflow: visible;
+  color: var(--muted);
+}
+
+.md-ball {
+  fill: currentColor;
+}
+
+/* Results: what we said is a ring; what happened is filled green, and settles at the bottom of its pile. */
+.md-ball-hit {
+  fill: var(--good);
+}
+
+.md-ball-said {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 1.1;
+}
+
+.md-days:not(.md-days-results) .md-ball-hit {
+  fill: currentColor;
+}
+
+.md-scene-arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.md-scene-n {
+  font-size: 12.5px;
+  font-weight: 650;
+  fill: var(--text-2);
+}
+
+.md-scene-of {
+  font-weight: 500;
+  fill: var(--faint);
+}
+
+.md-turn-hit .md-turn-ft {
+  fill: var(--good);
+}
+
+/* The ground: this day's 24 hours. Behind Now a solid line, ahead of it a thin one; today is both, split at Now. */
+.md-day-gr {
+  --behind: var(--muted); /* 6:1 on the wall, both themes */
+  --ahead: var(--ghost); /* 3.7:1 (light) to 4.8:1 (dark) */
+  position: relative;
+  align-self: stretch;
+  height: 2px;
+  margin-right: -9px;
+  background: linear-gradient(var(--ahead), var(--ahead)) no-repeat 0 100% / 100% 1px;
+}
+
+.md-day-behind .md-day-gr {
+  background: linear-gradient(var(--behind), var(--behind)) no-repeat 0 100% / 100% 1.5px;
+}
+
+.md-day-today .md-day-gr {
+  background:
+    linear-gradient(var(--behind), var(--behind)) no-repeat 0 100% / calc(var(--at) * 100%) 1.5px,
+    linear-gradient(var(--ahead), var(--ahead)) no-repeat 100% 100% / calc(100% - var(--at) * 100%) 1px;
+}
+
+/* Where a week's ground starts and ends, it turns down a little, like a ruler's end. */
+.md-day-wk-in .md-day-gr::before,
+.md-day-wk-out .md-day-gr::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  width: 1px;
+  height: 5px;
+  background: var(--ahead);
+}
+
+.md-day-behind .md-day-gr::before,
+.md-day-behind .md-day-gr::after {
+  background: var(--behind);
+}
+
+.md-day-wk-in .md-day-gr::before {
+  left: 0;
+}
+
+.md-day-wk-out .md-day-gr::after {
+  right: 0;
+}
+
+/* Now: a line of gold standing on today's ground at this minute, behind the marks. */
+.md-day-now {
+  position: absolute;
+  left: calc(var(--at) * (100% + 9px));
+  bottom: -1px;
+  width: 1px;
+  height: calc(22px * var(--k));
+  margin-left: -0.5px;
+  background: var(--now-ink);
+  box-shadow: 0 0 5px 0 color-mix(in srgb, var(--gold) 50%, transparent);
+  transform-origin: bottom;
+}
+
+:root[data-theme='light'] .md-day-now {
+  box-shadow: none;
+}
+
+.md-day-name {
+  margin-top: 7px;
+  white-space: nowrap;
+}
+
+.md-day-mo {
+  font-size: 0.87em;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.md-day-m {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.md-today {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--now-ink);
+  margin-right: 5px;
+  vertical-align: 2px;
+}
+
+/* The open day: its marks in full ink, its ground the lamp's line with the lamp's light rising off it. */
+.md-day[aria-selected='true'] {
+  color: var(--text);
+}
+
+.md-day[aria-selected='true'] .md-scene {
+  color: var(--text);
+}
+
+.md-day[aria-selected='true'] .md-scene-n {
+  fill: var(--text);
+}
+
+.md-day[aria-selected='true'] .md-day-m {
+  color: var(--text-2);
+}
+
+.md-day[aria-selected='true'] .md-day-gr {
+  background: rgb(var(--lamp) / 0.95);
+  box-shadow: 0 0 12px 1px rgb(var(--lamp) / 0.35);
+}
+
+.md-day[aria-selected='true'] .md-day-gr::before,
+.md-day[aria-selected='true'] .md-day-gr::after {
+  background: rgb(var(--lamp) / 0.95);
+}
+
+.md-day[aria-selected='true'] .md-day-air::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: -9px;
+  bottom: 0;
+  height: calc(40px * var(--k));
+  background: radial-gradient(ellipse 70% 100% at 35% 100%, rgb(var(--lamp) / 0.08), transparent 72%);
+  pointer-events: none;
+}
+
+:root[data-theme='light'] .md-day[aria-selected='true'] .md-day-gr,
+:root[data-theme='light'] .md-day[aria-selected='true'] .md-day-gr::before,
+:root[data-theme='light'] .md-day[aria-selected='true'] .md-day-gr::after {
+  background: var(--text);
+  box-shadow: none;
+}
+
+:root[data-theme='light'] .md-day[aria-selected='true'] .md-day-air::before {
+  background: radial-gradient(ellipse 70% 100% at 35% 100%, rgb(240 160 70 / 0.12), transparent 72%);
+}
+
+@media (hover: hover) {
+  .md-day:hover {
+    color: var(--text);
+  }
+
+  .md-day:hover .md-scene {
+    color: var(--text-2);
+  }
+
+  .md-day[aria-selected='true']:hover .md-scene {
+    color: var(--text);
+  }
+}
+
+.md-day:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* You arrive: each day's calls are set down on its ground, the days in order, the figures last; Now is drawn up from
+   the ground and breathes three times. You pick: the lamp's line runs out along the day's ground. */
+@media (prefers-reduced-motion: no-preference) {
+  .md-ball {
+    animation: md-ball-in 320ms var(--land) both;
+  }
+
+  .md-scene-arc {
+    stroke-dasharray: 20;
+    animation: md-arc-in 260ms var(--stroke) both;
+  }
+
+  .md-turn {
+    animation: md-n-in 300ms var(--arrive) both;
+  }
+
+  .md-scene-n {
+    animation: md-n-in 260ms var(--arrive) both;
+  }
+
+  .md-day-now {
+    animation:
+      md-now-in 620ms var(--arrive) 300ms both,
+      md-now-breathe 2.8s ease-in-out 920ms 3;
+  }
+
+  .md-day[aria-selected='true'] .md-day-gr {
+    animation: md-lamp-in 460ms var(--arrive) both;
+    transform-origin: left center;
+  }
+}
+
+@keyframes md-ball-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+
+@keyframes md-arc-in {
+  from {
+    stroke-dashoffset: 20;
+  }
+}
+
+@keyframes md-n-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes md-now-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes md-now-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes md-lamp-in {
+  from {
+    transform: scaleX(0.08);
+    opacity: 0.4;
+  }
+}
+
+@media (min-width: 640px) {
+  .md-days {
+    --dw: 96px;
+    --pl: 0px;
+    --pr: 0px;
+  }
+
+  .md-days-results {
+    --dw: 104px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .md-days {
+    --k: 1.2;
+    --wk: 16px;
+    --dw: 104px;
+  }
+
+  .md-days-results {
+    --dw: 100px;
+  }
+
+  /* Matchday: the days stand beside the page's name, level with its foot. */
+  .md-main > .md-head:not(.md-head-results) + .md-days {
+    grid-column: 2;
+    align-self: end;
+    margin-top: 0;
+  }
+
+  /* Results: the week behind, under the record, the board's width. */
+  .md-main > .md-head-results + .md-days {
+    margin-top: 18px;
+  }
+
+  /* A day is never wider than its marks need to breathe: past that the strip ends, it doesn't spread. */
+  .md-day {
+    max-width: 220px;
+    padding: 6px 12px 6px 0;
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .md-day-gr {
+    margin-right: -12px;
+  }
+
+  .md-day-now {
+    left: calc(var(--at) * (100% + 12px));
+  }
+
+  .md-day[aria-selected='true'] .md-day-air::before {
+    right: -12px;
+  }
+
+  .md-day-name {
+    margin-top: 8px;
+  }
+
+  .md-days {
+    --top: calc(8px + 34px * var(--k));
+  }
+
+  .md-day-m {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 1680px) {
+  .md-days {
+    --k: 1.3;
   }
 }
