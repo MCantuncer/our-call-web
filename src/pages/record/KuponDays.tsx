@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { MatchdayData } from '../../lib/football'
-import { KUPON_TARGETS, kickoffOf, kuponView, routeOf, type KuponRoute, type KuponView } from '../../lib/kupons'
+import { kickoffOf, targetsOf, kuponView, routeOf, type KuponRoute, type KuponView } from '../../lib/kupons'
 import { clockOf } from '../../lib/matchday'
 
 /**
@@ -13,7 +13,7 @@ import { clockOf } from '../../lib/matchday'
 const C0 = 12
 const C1 = 25
 const TICKS = [12, 15, 18, 21, 24]
-/** Log odds from 1 to 14, so 5+ and 12+ read on one ruler. */
+/** Log odds from 1 to 14, so every target (3.6+ to 12+) reads on one ruler. */
 const YMAX = Math.log(14)
 const W = 300
 const H = 40
@@ -96,7 +96,7 @@ export function KuponDays({ data, now, timeZone }: { data: MatchdayData; now: nu
       </div>
       {days.map((day) => (
         <div key={day} className="rc-kr-day">
-          {KUPON_TARGETS.map((t) => rows.find((r) => r.view.kupon.day === day && r.view.kupon.target === t))
+          {targetsOf(rows.filter((r) => r.view.kupon.day === day).map((r) => r.view.kupon)).map((t) => rows.find((r) => r.view.kupon.day === day && r.view.kupon.target === t))
             .filter((r) => r !== undefined)
             .map(({ view, route }, i) => {
               const k = view.kupon

@@ -38,7 +38,7 @@ interface BoardLeg {
   targets: number[]
 }
 
-/** The day's Kupon legs by match: one entry per bet, so a leg on both slips carries both figures. */
+/** The day's Kupon legs by match: one entry per bet, so a leg on several slips carries each figure. */
 function legsByMatch(kupons: readonly Kupon[]): Map<string, BoardLeg[]> {
   const by = new Map<string, BoardLeg[]>()
   for (const k of [...kupons].sort((a, b) => a.target - b.target))
@@ -52,7 +52,7 @@ function legsByMatch(kupons: readonly Kupon[]): Map<string, BoardLeg[]> {
   return by
 }
 
-/** The 5+ / 12+ after a bet a Kupon holds, in ink. */
+/** The 3.6+ / 5+ / 10+ after a bet a Kupon holds, in ink. */
 function Figs({ targets }: { targets: readonly number[] }) {
   return (
     <>

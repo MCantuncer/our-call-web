@@ -3,6 +3,7 @@ import live from '../../e2e/fixtures/whynot-matchday.json'
 import type { MatchdayData } from './football'
 import {
   KUPON_AGREE,
+  KUPON_TARGETS,
   KUPON_MAX_LEGS,
   bestKupon,
   canLandTogether,
@@ -20,6 +21,8 @@ import {
   standing,
   kuponsFor,
   stampKupons,
+  targetId,
+  targetsOf,
   type Kupon,
   type KuponLeg,
   type KuponView,
@@ -80,6 +83,28 @@ describe('the likeliest slip at a target', () => {
     expect(bestKupon([[leg(0.2, 5.5)]], 5)).toBeNull()
   })
 
+  it('stays under the next target up, the likeliest set between the two', () => {
+    const a = leg(0.6, 1.5)
+    const b = leg(0.55, 1.7)
+    const c = leg(0.45, 2.1)
+    const d = leg(0.3, 3.0)
+    const all = [a, b, c, d]
+    const slip = bestKupon([[a], [b], [c], [d]], 3.6, 5)!
+    const odds = product(slip, (l) => l.odds)
+    expect(odds).toBeGreaterThanOrEqual(3.6)
+    expect(odds).toBeLessThan(5)
+    let best = 0
+    for (let mask = 1; mask < 16; mask++) {
+      const set = all.filter((_, i) => mask & (1 << i))
+      const o = product(set, (l) => l.odds)
+      if (set.length < 2 || o < 3.6 || o >= 5) continue
+      best = Math.max(best, product(set, (l) => l.ours))
+    }
+    expect(product(slip, (l) => l.ours)).toBeCloseTo(best, 10)
+    // Only a slip at 5 or more within reach: no 3.6+ slip that day.
+    expect(bestKupon([[leg(0.4, 2.5)], [leg(0.4, 2.5)]], 3.6, 5)).toBeNull()
+  })
+
   it('says none when the day cannot reach the target', () => {
     const day = Array.from({ length: KUPON_MAX_LEGS + 2 }, () => [leg(0.8, 1.2)])
     expect(bestKupon(day, 12)).toBeNull()
@@ -112,13 +137,16 @@ describe('legs both of us believe', () => {
 })
 
 describe('Kupons frozen at their first kickoff', () => {
-  it('makes a 5+ and a 12+ slip a day from the matches still to come', () => {
+  it('makes a 3.6+, a 5+ and a 10+ slip a day from the matches still to come', () => {
     const data = fresh()
     const at = data.generated_at ?? data.lines_as_of
     const kupons = kuponsFor(viewsOf(data).values(), Date.parse(at), at)
     expect(kupons.length).toBeGreaterThan(0)
+    expect(new Set(kupons.map((k) => k.target))).toEqual(new Set(KUPON_TARGETS))
     for (const k of kupons) {
       expect(k.odds).toBeGreaterThanOrEqual(k.target)
+      const up = KUPON_TARGETS.find((t) => t > k.target)
+      if (up) expect(k.odds).toBeLessThan(up)
       expect(k.legs.length).toBeGreaterThanOrEqual(2)
       for (const l of k.legs) expect(kickoffOf(l)).toBeGreaterThan(Date.parse(at))
     }
@@ -134,6 +162,31 @@ describe('Kupons frozen at their first kickoff', () => {
     expect(data.kupons).toContainEqual(started)
     expect(data.kupons).not.toContainEqual(stale)
     expect(data.kupons.filter((k) => k.day === '2026-12-06' && k.target === 5)).toHaveLength(1)
+  })
+
+  it('leaves a day that began under the old 5+ / 12+ as it was', () => {
+    const data = fresh()
+    const at = Date.parse(data.generated_at ?? data.lines_as_of)
+    const started = kuponOf('2026-12-06', 12, [leg(0.3, 4, { kickoff_utc: new Date(at - 60_000).toISOString() }), leg(0.3, 4)], 'x')
+    const waiting = kuponOf('2026-12-06', 5, [leg(0.5, 2.5, { kickoff_utc: new Date(at + 3_600_000).toISOString() }), leg(0.5, 2.1)], 'x')
+    data.kupons = [started, waiting]
+    stampKupons(data)
+    expect(data.kupons.filter((k) => k.day === '2026-12-06')).toEqual([waiting, started])
+  })
+})
+
+describe('the targets a day stands for', () => {
+  it("is the era's own: today's three, or the old 5+ / 12+", () => {
+    expect(targetsOf([])).toEqual([3.6, 5, 10])
+    expect(targetsOf([{ target: 5 }])).toEqual([3.6, 5, 10])
+    expect(targetsOf([{ target: 10 }, { target: 3.6 }])).toEqual([3.6, 5, 10])
+    expect(targetsOf([{ target: 12 }])).toEqual([5, 12])
+    expect(targetsOf([{ target: 5 }, { target: 12 }])).toEqual([5, 12])
+  })
+
+  it('writes a target safe for an id', () => {
+    expect(targetId(3.6)).toBe('3-6')
+    expect(targetId(10)).toBe('10')
   })
 })
 
@@ -184,10 +237,11 @@ describe('where a Kupon stands', () => {
   it('keeps a running record per target: said vs happened over settled slips', () => {
     const won = k([leg(0.5, 2.5, { result: home }), leg(0.4, 2.1, { result: home })])
     const lost = k([leg(0.5, 2.5, { result: away }), leg(0.4, 2.1)])
-    const [five, twelve] = kuponRecord([won, lost], now)
+    const [three, five, ten] = kuponRecord([won, lost], now)
     expect(five).toMatchObject({ target: 5, settled: 2, landed: 1, happened: 50 })
     expect(five.said).toBeCloseTo(20, 6)
-    expect(twelve.settled).toBe(0)
+    expect(three).toMatchObject({ target: 3.6, settled: 0 })
+    expect(ten).toMatchObject({ target: 10, settled: 0 })
   })
 })
 

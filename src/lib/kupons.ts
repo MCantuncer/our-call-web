@@ -3,18 +3,37 @@ import type { Club, Match, MatchdayData, Score } from './football'
 import { viewsOf, type MatchView } from './views'
 
 /**
- * Two Kupons a day, built by the engine from its own trusted beliefs: one at total odds of at least 5, one at 12.
- * The engine picks how many legs each takes.
+ * Three Kupons a day, built by the engine from its own trusted beliefs: at total odds of at least 3.6, 5 and 10 (Can,
+ * 2026-12-12; before that 5 and 12). The engine picks how many legs each takes.
  *
  * A leg is a bold belief of ours that held up in the blind record and that iddaa believes about as much: its chance
  * without its cut is at most KUPON_AGREE under ours (see kuponBet). Replayed on every matchday of 2014-26
  * (our-call-api football/kupons.py), slips built from the calls iddaa prices far under ours landed about 6 points
  * under what we said: where we believe much more than the price, the price had it right. Slips from legs both of us
- * believe landed at about what we said (5+: said 11.4%, happened 10.1% blind and 11.7% older; 12+: 4.0% / 3.8% / 5.2%),
- * priced at the closing line and at the earlier opening one. "Why not" legs on the 12+ slip failed the older seasons.
+ * believe land at about what we said at every target from 3 to 12, at the closing line and at the earlier opening
+ * one; the hit rate slides with the target (3.6+ said 16.1% happened 17.9% blind, 18.1% older; 5+ 11.2 / 14.0 / 11.5;
+ * 10+ 4.7 / 7.0 / 5.2). Each slip stays under the next target up (3.6 to 5, 5 to 10, 10 and over): on about 1 day
+ * in 12 the likeliest low slip was the 5+ slip itself, and kept under 5 it held as well. "Why not" legs on the old
+ * 12+ slip failed the older seasons.
  */
-export const KUPON_TARGETS = [5, 12] as const
-export type KuponTarget = (typeof KUPON_TARGETS)[number]
+export const KUPON_TARGETS = [3.6, 5, 10] as const
+/** A Kupon's target: one of KUPON_TARGETS, or a retired one (12) on the Kupons saved before 2026-12-12. */
+export type KuponTarget = number
+/** The targets of each era, newest first: a day shows the slots of the era its Kupons belong to. */
+const TARGET_ERAS: readonly (readonly number[])[] = [KUPON_TARGETS, [5, 12]]
+
+/** The targets a day's slips stand for: its era's, so a day with no slip at one target says so in its place. */
+export function targetsOf(kupons: readonly Pick<Kupon, 'target'>[]): number[] {
+  const have = [...new Set(kupons.map((k) => k.target))]
+  const era = TARGET_ERAS.find((ts) => have.every((t) => ts.includes(t)))
+  return [...(era ?? have)].sort((a, b) => a - b)
+}
+
+const isTarget = (t: number) => (KUPON_TARGETS as readonly number[]).includes(t)
+
+/** A target as an id part: "3.6" would read as a class in a CSS selector. */
+export const targetId = (t: number) => String(t).replace('.', '-')
+
 export const KUPON_AGREE = 0.02
 /** Mix bets ("1 ve Üst 2.5") are never Kupon legs: they are shown, not called. Mirrors the api's kupons.NOT_LEGS. */
 const NOT_LEGS: ReadonlySet<BetGroup> = new Set<BetGroup>(['resultGoals', 'resultBtts'])
@@ -121,11 +140,14 @@ interface Option {
 
 /**
  * The likeliest slip (product of our chances) whose total odds reach the target, one leg a match, KUPON_MIN_LEGS to
- * KUPON_MAX_LEGS legs. Each match is one choice among its bets (or none); a state is (legs, total log-price capped at
- * the target), so the search is exact on the rounded prices.
+ * KUPON_MAX_LEGS legs, and stay under `below` when given (the next target up, so no two Kupons are the same slip).
+ * Each match is one choice among its bets (or none); a state is (legs, total log-price, capped at the target when
+ * there is no ceiling), so the search is exact on the rounded prices.
  */
-export function bestKupon(matches: readonly KuponLeg[][], target: number): KuponLeg[] | null {
+export function bestKupon(matches: readonly KuponLeg[][], target: number, below?: number): KuponLeg[] | null {
   const need = Math.ceil(Math.log(target) / STEP - EPS)
+  // Rounded down, a leg's step can sit a little under its price: the ceiling is checked again on the real prices.
+  const top = below === undefined ? need : Math.ceil(Math.log(below) / STEP) + KUPON_MAX_LEGS
   type State = { lc: number; picks: KuponLeg[] }
   let dp = new Map<string, State>([['0|0', { lc: 0, picks: [] }]])
   for (const legs of matches) {
@@ -139,7 +161,9 @@ export function bestKupon(matches: readonly KuponLeg[][], target: number): Kupon
       const [n, x] = at.split('|').map(Number)
       if (n >= KUPON_MAX_LEGS) continue
       for (const o of options) {
-        const key = `${n + 1}|${Math.min(need, x + o.w)}`
+        const nx = below === undefined ? Math.min(need, x + o.w) : x + o.w
+        if (nx > top) continue
+        const key = `${n + 1}|${nx}`
         const lc = state.lc + o.lc
         const was = next.get(key)
         if (!was || lc > was.lc + 1e-12) next.set(key, { lc, picks: [...state.picks, o.leg] })
@@ -148,9 +172,12 @@ export function bestKupon(matches: readonly KuponLeg[][], target: number): Kupon
     dp = next
   }
   let best: State | null = null
-  for (let n = KUPON_MIN_LEGS; n <= KUPON_MAX_LEGS; n++) {
-    const s = dp.get(`${n}|${need}`)
-    if (s && (!best || s.lc > best.lc + 1e-12)) best = s
+  for (const [at, s] of dp) {
+    const [n, x] = at.split('|').map(Number)
+    if (n < KUPON_MIN_LEGS || x < need) continue
+    // The total as iddaa shows it (2 decimals) stays under the ceiling.
+    if (below !== undefined && Math.round(s.picks.reduce((p, l) => p * l.odds, 1) * 100) / 100 >= below - EPS) continue
+    if (!best || s.lc > best.lc + 1e-12) best = s
   }
   return best ? [...best.picks].sort((a, b) => a.kickoff_istanbul.localeCompare(b.kickoff_istanbul) || a.match.localeCompare(b.match)) : null
 }
@@ -205,8 +232,9 @@ export function kuponsFor(views: Iterable<MatchView>, now: number, at: string): 
   }
   const out: Kupon[] = []
   for (const [day, matches] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
-    for (const target of KUPON_TARGETS) {
-      const legs = bestKupon(matches, target)
+    for (const [i, target] of KUPON_TARGETS.entries()) {
+      // Each Kupon stays under the next target up: the 3.6+ is never the 5+ slip again (2026-12-12).
+      const legs = bestKupon(matches, target, KUPON_TARGETS[i + 1])
       if (legs) out.push(kuponOf(day, target, legs, at))
     }
   }
@@ -221,9 +249,11 @@ export function stampKupons(data: MatchdayData): number {
   const at = data.generated_at ?? data.lines_as_of
   const now = Date.parse(at)
   const before = data.kupons ?? []
-  const kept = before.filter((k) => kuponStarted(k, now))
+  // A day whose play began under the old targets keeps its Kupons as they are: no slips of two eras on one day.
+  const oldDays = new Set(before.filter((k) => kuponStarted(k, now) && !isTarget(k.target)).map((k) => k.day))
+  const kept = before.filter((k) => kuponStarted(k, now) || oldDays.has(k.day))
   const made = kuponsFor(viewsOf(data).values(), now, at)
-    .filter((k) => !kept.some((x) => x.day === k.day && x.target === k.target))
+    .filter((k) => !oldDays.has(k.day) && !kept.some((x) => x.day === k.day && x.target === k.target))
     .map((k) => {
       const last = before.find((x) => x.day === k.day && x.target === k.target && !kuponStarted(x, now))
       const dropped = last ? droppedSince(last, k) : []
@@ -276,7 +306,9 @@ export interface KuponRecord {
 }
 
 export function kuponRecord(kupons: readonly Kupon[], now: number): KuponRecord[] {
-  return KUPON_TARGETS.map((target) => {
+  // Today's targets, and any retired one the file still holds Kupons for.
+  const targets = [...new Set([...KUPON_TARGETS, ...kupons.map((k) => k.target)])].sort((a, b) => a - b)
+  return targets.map((target) => {
     const done = kupons
       .filter((k) => k.target === target)
       .map((k) => ({ k, s: kuponState(k, now) }))

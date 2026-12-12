@@ -11,6 +11,9 @@ import {
   kuponView,
   railOf,
   standing,
+  targetId,
+  targetsOf,
+  KUPON_TARGETS,
   type DroppedLeg,
   type Kupon,
   type KuponLeg,
@@ -26,7 +29,7 @@ import type { MatchView } from '../../lib/views'
 import './Kupon.css'
 
 /**
- * The day's two Kupons as sums. Closed, a Kupon is one line: its mark, its total, the prices that make it and our
+ * The day's Kupons as sums. Closed, a Kupon is one line: its mark, its total, the prices that make it and our
  * chance. Open, it is the sum written out: each leg's bet, price and chance, a rule under both number columns, then
  * the two products. Phones start with both closed; the desktop pane shows both open.
  */
@@ -130,10 +133,10 @@ function SumLine({ view, timeZone, onOpen }: { view: KuponView; timeZone?: strin
   return (
     <button
       type="button"
-      id={`kp-tg-${k.target}`}
+      id={`kp-tg-${targetId(k.target)}`}
       className={`kp-line kp-${view.state}${arrive ? ' kp-arrive' : ''}`}
       aria-expanded="false"
-      aria-controls={`kp-sheet-${k.target}`}
+      aria-controls={`kp-sheet-${targetId(k.target)}`}
       aria-label={sumLabel(view)}
       onClick={onOpen}
     >
@@ -165,7 +168,7 @@ function Leg({
   state,
   i,
   rail,
-  other,
+  others,
   views,
   timeZone,
   point,
@@ -177,7 +180,7 @@ function Leg({
   /** Its place in the Kupon, for the arrival stagger. */
   i: number
   rail: { above: Rail; below: Rail; dead: boolean }
-  other?: Kupon
+  others: readonly Kupon[]
   views: Map<string, MatchView>
   timeZone?: string
   point?: Pointing
@@ -197,13 +200,13 @@ function Leg({
   const played = Boolean(result) && (state === 'in' || state === 'out')
   const stripId = `kp-hw-${leg.match}-${leg.key}`
   const loss = state === 'out' && !rail.dead && result ? lossLine(leg.kind, match) : null
-  const shared = other?.legs.some((l) => l.match === leg.match && l.key === leg.key)
+  const shared = others.filter((o) => o.legs.some((l) => l.match === leg.match && l.key === leg.key)).map((o) => `${o.target}+`)
   const score = result ? `${result.ft[0]}–${result.ft[1]}` : null
   const ko = clockOf(kickoffOf(leg), timeZone)
   // After the break a played leg still says how its own call went; one still to play is muted, with no mark.
   const quiet = rail.dead && !played
   const word = rail.dead ? (played ? `${STATE_WORD[state]} after the Kupon was lost` : 'after the Kupon was lost') : STATE_WORD[state]
-  const label = `${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short} ${ko}, iddaa ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%, ${word}${score ? `, ${score}` : ''}${shared ? `, also in Kupon ${other?.target}+` : ''}`
+  const label = `${betWords(leg.kind, match, codes)}, ${leg.home.short} v ${leg.away.short} ${ko}, iddaa ${leg.odds.toFixed(2)}, ours ${pct(leg.ours)}%, ${word}${score ? `, ${score}` : ''}${shared.length ? `, also in Kupon ${shared.join(' and ')}` : ''}`
   // The rail stops short of a mark; a leg still to come has none, so the rail runs straight past it.
   const marked = !quiet && state !== 'wait'
   const mark = marked ? <KuponMark state={state} /> : null
@@ -355,8 +358,8 @@ const era = (s: string) => `${s.slice(0, 4)}–${s.slice(-2)}`
 
 interface SheetProps {
   view: KuponView
-  /** The other target's Kupon: a leg on both says so. */
-  other?: Kupon
+  /** The day's other Kupons: a leg on more than one says so. */
+  others: readonly Kupon[]
   views: Map<string, MatchView>
   record?: KuponReplayRow
   timeZone?: string
@@ -367,7 +370,7 @@ interface SheetProps {
 }
 
 /** An open Kupon: the sum written out. */
-function Sheet({ view, other, views, record, timeZone, id, point, onClose }: SheetProps) {
+function Sheet({ view, others, views, record, timeZone, id, point, onClose }: SheetProps) {
   const k = view.kupon
   const arrive = useArrival(`${id}-${k.day}`)
   // The leg that lost it shows how it went as the Kupon opens; a tap on any played leg opens or closes its own.
@@ -406,7 +409,7 @@ function Sheet({ view, other, views, record, timeZone, id, point, onClose }: She
       aria-label={`Kupon ${k.target}+`}
     >
       {onClose ? (
-        <button type="button" id={`kp-tg-${k.target}`} className="kp-head" aria-expanded="true" aria-controls={id} onClick={onClose}>
+        <button type="button" id={`kp-tg-${targetId(k.target)}`} className="kp-head" aria-expanded="true" aria-controls={id} onClick={onClose}>
           {head}
           <Caret />
         </button>
@@ -422,7 +425,7 @@ function Sheet({ view, other, views, record, timeZone, id, point, onClose }: She
               state={state}
               i={i}
               rail={rail.legs[i]}
-              other={other}
+              others={others}
               views={views}
               timeZone={timeZone}
               point={point}
@@ -493,13 +496,15 @@ function viewsOfDay(kupons: readonly Kupon[], views: Map<string, MatchView>, now
   return [...kupons].sort((a, b) => a.target - b.target).map((k) => kuponView(k, now, (id) => views.get(id)?.match.result))
 }
 const recordOf = (record: KuponsProps['record'], target: number) => record?.find((r) => r.target === target && r.era === 'blind')
-const otherTarget = (t: number) => (t === 5 ? 12 : 5)
+/** The day's slots with no Kupon: each says so in its place. */
+const missing = (list: readonly KuponView[]) => targetsOf(list.map((v) => v.kupon)).filter((t) => !list.some((v) => v.kupon.target === t))
 
 function None({ day }: { day: string }) {
   return (
     <div className="kp-none" role="status" aria-label={`No Kupon on ${day}`}>
-      <NoKupon target={5} />
-      <NoKupon target={12} />
+      {KUPON_TARGETS.map((t) => (
+        <NoKupon key={t} target={t} />
+      ))}
     </div>
   )
 }
@@ -513,7 +518,7 @@ function readOpen(day: string): number | null {
   }
 }
 
-/** Phones and the middle widths: both Kupons as sum lines under the day strip; a tap opens one in place. */
+/** Phones and the middle widths: the day's Kupons as sum lines under the day strip; a tap opens one in place. */
 export function KuponStubs({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
   const list = viewsOfDay(kupons, views, now)
   // Both start closed, so the board is on the first screen; your own choice for the day is kept.
@@ -522,7 +527,7 @@ export function KuponStubs({ kupons, views, now, day, record, timeZone, point }:
   const focusTo = useRef<number | null>(null)
   useEffect(() => {
     if (focusTo.current === null) return
-    document.getElementById(`kp-tg-${focusTo.current}`)?.focus()
+    document.getElementById(`kp-tg-${targetId(focusTo.current)}`)?.focus()
     focusTo.current = null
   })
   if (!list.length) return <None day={day} />
@@ -543,11 +548,11 @@ export function KuponStubs({ kupons, views, now, day, record, timeZone, point }:
           <Sheet
             key={v.kupon.target}
             view={v}
-            other={list.find((x) => x !== v)?.kupon}
+            others={list.filter((x) => x !== v).map((x) => x.kupon)}
             views={views}
             record={recordOf(record, v.kupon.target)}
             timeZone={timeZone}
-            id={`kp-sheet-${v.kupon.target}`}
+            id={`kp-sheet-${targetId(v.kupon.target)}`}
             point={point}
             onClose={() => toggle(v.kupon.target)}
           />
@@ -557,12 +562,14 @@ export function KuponStubs({ kupons, views, now, day, record, timeZone, point }:
           </div>
         ),
       )}
-      {list.length < 2 ? <NoKupon target={otherTarget(list[0].kupon.target)} /> : null}
+      {missing(list).map((t) => (
+        <NoKupon key={t} target={t} />
+      ))}
     </section>
   )
 }
 
-/** The desktop pane: both Kupons open and whole, above the pointed match. */
+/** The desktop pane: every Kupon open and whole, above the pointed match. */
 export function KuponSlips({ kupons, views, now, day, record, timeZone, point }: KuponsProps) {
   const list = viewsOfDay(kupons, views, now)
   return (
@@ -573,15 +580,17 @@ export function KuponSlips({ kupons, views, now, day, record, timeZone, point }:
             <Sheet
               key={v.kupon.target}
               view={v}
-              other={list.find((x) => x !== v)?.kupon}
+              others={list.filter((x) => x !== v).map((x) => x.kupon)}
               views={views}
               record={recordOf(record, v.kupon.target)}
               timeZone={timeZone}
-              id={`kp-desk-${v.kupon.target}`}
+              id={`kp-desk-${targetId(v.kupon.target)}`}
               point={point}
             />
           ))}
-          {list.length < 2 ? <NoKupon target={otherTarget(list[0].kupon.target)} /> : null}
+          {missing(list).map((t) => (
+        <NoKupon key={t} target={t} />
+      ))}
         </>
       ) : (
         <None day={day} />

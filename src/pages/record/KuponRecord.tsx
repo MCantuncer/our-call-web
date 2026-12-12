@@ -1,5 +1,5 @@
 import type { KuponReplayRow, MatchdayData } from '../../lib/football'
-import { KUPON_TARGETS, kuponRecord } from '../../lib/kupons'
+import { kuponRecord, targetsOf } from '../../lib/kupons'
 import { windowOf } from '../../lib/record'
 import { KuponDays } from './KuponDays'
 
@@ -64,7 +64,7 @@ export function KuponRecord({ data, now }: { data: MatchdayData; now: number }) 
     <section className="rc-kp" aria-labelledby="rc-kp-title">
       <h2 id="rc-kp-title">Kupons</h2>
       <div className="rc-kp-grid">
-        {KUPON_TARGETS.map((target) => {
+        {targetsOf(replay).map((target) => {
           const rows = replay.filter((r) => r.target === target).sort((a, b) => (a.era === 'blind' ? -1 : b.era === 'blind' ? 1 : 0))
           const mine = live.find((r) => r.target === target)
           const lines = rows.map(eraLine)

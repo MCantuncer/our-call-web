@@ -1,4 +1,4 @@
-/* Kupon: the day's two Kupons as sums, on the house's own surface. No paper, no pen, no tear.
+/* Kupon: the day's Kupons as sums, on the house's own surface. No paper, no pen, no tear.
    Marks only on legs: nothing to come, gold dot live, green dot landed, one coral cross lost. */
 
 .kp {
@@ -655,7 +655,7 @@ button.kp-line:focus-visible,
   }
 }
 
-/* Can's wide screen: the pane is wide enough for both Kupons side by side. */
+/* Can's wide screen: two Kupons side by side, the third under the first; wider still, all three in a row. */
 @container (min-width: 700px) {
   .kp-desk {
     grid-template-columns: 1fr 1fr;
@@ -664,6 +664,16 @@ button.kp-line:focus-visible,
   .kp-desk .kp-none {
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@container (min-width: 960px) {
+  .kp-desk {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kp-desk .kp-none {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
