@@ -230,9 +230,11 @@ export const kuponStarted = (k: Kupon, now: number) => k.legs.some((l) => kickof
 
 /**
  * The day's Kupons from the matches not yet kicked off at `now`: the likeliest slip at each target, or none when no
- * set of trusted legs reaches it.
+ * set of trusted legs reaches it. One match, one Kupon (Can, 2026-12-12): the 3.6+ picks first, the 5+ from the
+ * matches left, then the 10+, so one lost leg never takes every slip with it. `kept` are the day's Kupons already
+ * frozen: their targets are not made again and their matches are taken.
  */
-export function kuponsFor(views: Iterable<MatchView>, now: number, at: string): Kupon[] {
+export function kuponsFor(views: Iterable<MatchView>, now: number, at: string, kept: readonly Kupon[] = []): Kupon[] {
   const byDay = new Map<string, KuponLeg[][]>()
   for (const v of views) {
     if (v.match.result || kickoffOf(v.match) <= now) continue
@@ -244,10 +246,19 @@ export function kuponsFor(views: Iterable<MatchView>, now: number, at: string): 
   }
   const out: Kupon[] = []
   for (const [day, matches] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
+    const frozen = kept.filter((k) => k.day === day)
+    const taken = new Set(frozen.flatMap((k) => k.legs.map((l) => l.match)))
     for (const [i, target] of KUPON_TARGETS.entries()) {
+      if (frozen.some((k) => k.target === target)) continue
       // Each Kupon stays under the next target up: the 3.6+ is never the 5+ slip again (2026-12-12).
-      const legs = bestKupon(matches, target, KUPON_TARGETS[i + 1])
-      if (legs) out.push(kuponOf(day, target, legs, at))
+      const legs = bestKupon(
+        matches.filter((m) => !taken.has(m[0].match)),
+        target,
+        KUPON_TARGETS[i + 1],
+      )
+      if (!legs) continue
+      for (const l of legs) taken.add(l.match)
+      out.push(kuponOf(day, target, legs, at))
     }
   }
   return out
@@ -264,7 +275,7 @@ export function stampKupons(data: MatchdayData): number {
   // A day whose play began under the old targets keeps its Kupons as they are: no slips of two eras on one day.
   const oldDays = new Set(before.filter((k) => kuponStarted(k, now) && !isTarget(k.target)).map((k) => k.day))
   const kept = before.filter((k) => kuponStarted(k, now) || oldDays.has(k.day))
-  const made = kuponsFor(viewsOf(data).values(), now, at)
+  const made = kuponsFor(viewsOf(data).values(), now, at, kept)
     .filter((k) => !oldDays.has(k.day) && !kept.some((x) => x.day === k.day && x.target === k.target))
     .map((k) => {
       const last = before.find((x) => x.day === k.day && x.target === k.target && !kuponStarted(x, now))
