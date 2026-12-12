@@ -31,6 +31,18 @@ export function targetsOf(kupons: readonly Pick<Kupon, 'target'>[]): number[] {
 
 const isTarget = (t: number) => (KUPON_TARGETS as readonly number[]).includes(t)
 
+/**
+ * A strong day: the slip's own chance (product of ours) is in the top quarter of days. Cut set on the blind seasons
+ * (2021-26, rebuilt replay of 12 Dec 2026): 3.6+ slips said 18.5%+ landed 24.6% blind (5 of 5 seasons at or above
+ * what we said) and 22.4% in 2014-21, about 35 days a season, against 17.9% on every day. Only 3.6+ (Can, 2026-12-12);
+ * the same cut on 5+ and 10+ did not hold in the older seasons.
+ */
+export const KUPON_STRONG: Readonly<Record<number, number>> = { 3.6: 0.185 }
+export const isStrong = (k: Pick<Kupon, 'target' | 'chance'>) => {
+  const cut = KUPON_STRONG[k.target]
+  return cut !== undefined && k.chance >= cut - EPS
+}
+
 /** A target as an id part: "3.6" would read as a class in a CSS selector. */
 export const targetId = (t: number) => String(t).replace('.', '-')
 

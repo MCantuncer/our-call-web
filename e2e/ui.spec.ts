@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponThree' | 'kuponPlayed' | 'kuponDropped' | 'kuponNone' | 'twist' | 'facts' | 'goalwatch' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponThree' | 'kuponStrong' | 'kuponPlayed' | 'kuponDropped' | 'kuponNone' | 'twist' | 'facts' | 'goalwatch' | 'down'
   /** Kept in sessionStorage before the page opens, such as which Kupon a phone has open for a day. */
   session?: Record<string, string>
 }
@@ -69,6 +69,12 @@ function kuponNone() {
   data.kupons = data.kupons.filter((k) => k.day !== '2026-12-06')
   return data
 }
+// The same Saturday, as if its 3.6+ slip were sure enough for a strong day (said 19.0%, made up; it was 17.7%).
+function kuponStrong() {
+  const data = JSON.parse(readFileSync(FILES.kuponThree, 'utf8')) as { kupons: { target: number; chance: number }[] }
+  data.kupons.find((k) => k.target === 3.6)!.chance = 0.19
+  return data
+}
 function kuponPlayed() {
   const data = JSON.parse(readFileSync(FILES.kupon, 'utf8')) as { matches: { id: string; result?: unknown }[] }
   for (const m of data.matches) if (KUPON_RESULTS[m.id]) m.result = KUPON_RESULTS[m.id]
@@ -81,6 +87,7 @@ const NOW = {
   played: '2026-12-05T06:00:00Z',
   kupon: '2026-12-05T12:20:00Z',
   kuponThree: '2026-12-11T06:08:00Z',
+  kuponStrong: '2026-12-11T06:08:00Z',
   kuponPlayed: '2026-12-05T20:10:00Z',
   kuponDropped: '2026-12-05T12:20:00Z',
   kuponNone: '2026-12-05T12:20:00Z',
@@ -175,6 +182,8 @@ for (const spec of pages) {
         ? route.fulfill({ status: 503, json: { error: 'data token not configured' } })
         : data === 'kuponPlayed'
           ? route.fulfill({ json: kuponPlayed() })
+          : data === 'kuponStrong'
+            ? route.fulfill({ json: kuponStrong() })
           : data === 'kuponDropped'
             ? route.fulfill({ json: kuponDropped() })
           : data === 'kuponNone'

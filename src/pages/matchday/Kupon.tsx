@@ -9,6 +9,7 @@ import type { KuponReplayRow, Match } from '../../lib/football'
 import {
   kickoffOf,
   kuponView,
+  isStrong,
   railOf,
   standing,
   targetId,
@@ -107,12 +108,17 @@ function Chance({ view }: { view: KuponView }) {
   )
 }
 
+/** A 3.6+ slip on one of its surest days: a word in gold beside its name. */
+function Strong() {
+  return <b className="kp-strong">Strong day</b>
+}
+
 const toCome = (view: KuponView) => view.legs.filter((l) => l.state === 'wait').length
 
 const sumLabel = (v: KuponView) => {
   const k = v.kupon
   const chance = v.state === 'live' ? `ours now ${pct(standing(v))}%, said ${pct(k.chance)}%` : `ours ${pct(k.chance)}%`
-  return `Kupon ${k.target}+, ${v.state === 'waiting' ? 'to come' : v.state}, ${k.odds.toFixed(2)}, ${chance}, ${k.legs.length} legs`
+  return `Kupon ${k.target}+${isStrong(k) ? ', strong day' : ''}, ${v.state === 'waiting' ? 'to come' : v.state}, ${k.odds.toFixed(2)}, ${chance}, ${k.legs.length} legs`
 }
 
 /** A closed Kupon: one line, its sum. */
@@ -147,6 +153,7 @@ function SumLine({ view, timeZone, onOpen }: { view: KuponView; timeZone?: strin
       <span className="kp-line-mid">
         <span className="kp-name">
           Kupon <span className="num">{k.target}+</span>
+          {isStrong(k) ? <Strong /> : null}
           {note ? <span className="kp-note">{note}</span> : null}
         </span>
         <span className="kp-formula num">
@@ -395,6 +402,7 @@ function Sheet({ view, others, views, record, timeZone, id, point, onClose }: Sh
     <>
       <span className="kp-name">
         Kupon <span className="num">{k.target}+</span>
+        {isStrong(k) ? <Strong /> : null}
       </span>{' '}
       <span className="kp-when">
         made <b className="num">{clockOf(Date.parse(k.at), timeZone)}</b> · {view.state === 'waiting' ? 'locks' : 'locked'}{' '}
