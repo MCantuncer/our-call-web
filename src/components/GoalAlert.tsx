@@ -51,6 +51,48 @@ export function GoalAlert({ alert, names }: { alert: Alert; names?: readonly [st
   )
 }
 
+/**
+ * The same alert as one line, for the Matchday board, where a box made the row three times taller and pushed the
+ * calls apart (Can, 12 Dec 2026). An open alert keeps its figures and the lamp's colour; a settled one keeps only what
+ * it said and how it ended. The match card and the Record keep the full box.
+ *   ⚽ Goal alert by half time  71%  usual 63%  at 15′, 0–0  ○ waiting for a goal
+ *   ⚽ Goal alert by half time  72%  ● Goal at 36′
+ */
+export function GoalAlertLine({ alert, names }: { alert: Alert; names?: readonly [string, string] }) {
+  const half = alert.target === 'ht' || alert.minute <= 45 ? 1 : 2
+  const team = alert.side ? (names?.[alert.side === 'home' ? 0 : 1] ?? (alert.side === 'home' ? 'Home' : 'Away')) : ''
+  const open = alert.outcome === 'open'
+  return (
+    <span className={`gal ga-${alert.outcome}`} aria-hidden="true">
+      <span className="gal-head">
+        <b>
+          {alert.target === 'win' ? <Trophy size={14} /> : <SoccerBall size={14} />}
+          {alert.target === 'win' ? `${team} to win` : 'Goal alert'}
+        </b>
+        <span className="ga-target">{TARGET_WORDS[alert.target]}</span>
+      </span>
+      <b className="gal-said num">
+        {pct(alert.said)}
+        <small>%</small>
+      </b>
+      {open ? (
+        <>
+          <span className="ga-usual">
+            usual <span className="num">{pct(alert.usual)}%</span>
+          </span>
+          <span className="ga-at">
+            at <span className="num">{minuteWords(alert.minute, half)}</span>,{' '}
+            <span className="num">
+              {alert.score[0]}–{alert.score[1]}
+            </span>
+          </span>
+        </>
+      ) : null}
+      <GoalOutcome alert={alert} team={team} />
+    </span>
+  )
+}
+
 const TARGET_WORDS = {
   ht: 'by half time',
   ft: 'by full time',
