@@ -14,7 +14,7 @@ import { chanceNow, inPlay, liveClockOf, pct as livePct, stalledFor, useMatchWat
 import { betWords, twistWords } from '../../lib/betWords'
 import { backs, landed, lineAt, regionOf, walkOf, type Bet } from '../../lib/bets'
 import type { Match, MatchdayData } from '../../lib/football'
-import { clockOf, dateOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from '../../lib/matchday'
+import { clockOf, dateOf, daysAhead, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay, resultsOpeningDay } from '../../lib/matchday'
 import { useNotation } from '../../lib/notation'
 import { lossLine, minutesOf } from '../../lib/lossLine'
 import { scorecardOf } from '../../lib/scorecard'
@@ -24,6 +24,7 @@ import type { MatchView } from '../../lib/views'
 import '../../components/marks.css'
 import './Matchday.css'
 import { DayScorecard } from './DayScorecard'
+import { DayStrip, type StripDay } from './DayStrip'
 import { KuponSlips, KuponStubs, type Pointing } from './Kupon'
 import type { Kupon, KuponLeg } from '../../lib/kupons'
 
@@ -656,9 +657,11 @@ export function Matchday({
 }) {
   const settled = mode === 'results'
   const section = settled ? 'results' : 'matchday'
+  // Matchday looks ahead from today (a day stays until its last match ends); Results look back over the played days.
+  const allDays = useMemo(() => daysOf(data.matches, timeZone), [data, timeZone])
   const days = useMemo(
-    () => daysOf(settled ? data.matches.filter((m) => m.result) : data.matches, timeZone),
-    [data, timeZone, settled],
+    () => (settled ? daysOf(data.matches.filter((m) => m.result), timeZone) : daysAhead(allDays, now)),
+    [data, timeZone, settled, allDays, now],
   )
   const [league, setLeague] = useState<string | null>(null)
   const [kinds, setKinds] = useState(readKinds)
@@ -705,8 +708,13 @@ export function Matchday({
     setKinds(next)
     saveKinds(next)
   }
+  // Results open on the last day with a settled call, not on a today where nothing has been decided yet.
+  const settledCall = (m: Match) => {
+    const a = views.get(m.id)?.answer
+    return Boolean(m.result && (a?.call || a?.whyNot || a?.plotTwist))
+  }
   const day =
-    days.find((d) => d.date === routeDay) ?? (settled ? days.at(-1) : (openingDay(days, now, timeZone) ?? days[0]))
+    days.find((d) => d.date === routeDay) ?? (settled ? resultsOpeningDay(days, settledCall) : (openingDay(days, now, timeZone) ?? days[0]))
 
   if (!day) {
     return (
@@ -772,6 +780,32 @@ export function Matchday({
   const dayLong = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(
     Date.parse(`${day.date}T12:00:00Z`),
   )
+  // The strip: each day counted, and after the whistle how many of its calls landed.
+  const monthOf = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' })
+  const monthLongOf = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' })
+  const landedOf = (matches: typeof day.matches, kind: 'call' | 'whyNot' | 'plotTwist') =>
+    matches.filter((m) => outcomeOf(views.get(m.id)?.answer[kind] ?? null, m) === 'landed').length
+  const stripDays: StripDay[] = days.map((d) => {
+    const noon = Date.parse(`${d.date}T12:00:00Z`)
+    const all = allDays.find((x) => x.date === d.date)?.matches.length ?? d.matches.length
+    return {
+      date: d.date,
+      weekday: d.weekday,
+      day: d.day,
+      month: monthOf.format(noon),
+      monthLong: monthLongOf.format(noon),
+      matches: d.matches.length,
+      ...(settled && all > d.matches.length ? { of: all } : {}),
+      solid: count(d.matches, 'call'),
+      why: count(d.matches, 'whyNot'),
+      twist: count(d.matches, 'plotTwist'),
+      ...(settled
+        ? { solidLanded: landedOf(d.matches, 'call'), whyLanded: landedOf(d.matches, 'whyNot'), twistLanded: landedOf(d.matches, 'plotTwist') }
+        : {}),
+    }
+  })
+  const [hh, mm] = clockOf(now, timeZone).split(':').map(Number)
+  const nowAt = days.some((d) => d.date === today) ? (hh * 60 + mm) / 1440 : null
   const leaguesPlayed = new Set(day.matches.filter((m) => m.result).map((m) => m.league)).size
 
   // After kickoff the pen rings one mark: the best-priced call of the day that landed.
@@ -832,54 +866,20 @@ export function Matchday({
         </header>
       )}
 
-      <div className="md-days" role="tablist" aria-label={settled ? 'Result days' : 'Match days'}>
-        {days.map((d) => {
-          const selected = d.date === day.date
-          const s = count(d.matches, 'call')
-          const w = count(d.matches, 'whyNot')
-          const t = count(d.matches, 'plotTwist')
-          const tLanded = settled && d.matches.some((m) => outcomeOf(views.get(m.id)?.answer.plotTwist ?? null, m) === 'landed')
-          return (
-            <button
-              key={d.date}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-label={`${d.weekday} ${d.day}${!settled && d.date === today ? ', today' : ''}: ${s} Solid, ${w} Why not, ${t ? `${t} Plot twist${tLanded ? ', one landed' : ''}, ` : ''}in ${d.matches.length} matches`}
-              className="md-day"
-              onClick={() => {
-                // The day lives in the address (so Back from a match returns to it) without adding a history step.
-                window.location.replace(hrefOf(section, d.date))
-                setLeague(null)
-              }}
-            >
-              <span className="md-day-name">
-                {!settled && d.date === today ? <i className="md-today" /> : null}
-                {d.weekday} <span className="num">{d.day}</span>
-                {t ? (
-                  <span className={tLanded ? 'md-day-tw md-day-tw-landed' : 'md-day-tw'} aria-hidden="true">
-                    <KindGlyph kind="twist" size={12} />
-                    <span className="num">{t}</span>
-                  </span>
-                ) : null}
-              </span>
-              <small aria-hidden="true">
-                <span className={s ? 'md-dk' : 'md-dk md-dk-zero'}>
-                  <KindGlyph kind="solid" size={12} />
-                  <span className="num">{s}</span>
-                </span>
-                <span className={w ? 'md-dk' : 'md-dk md-dk-zero'}>
-                  <KindGlyph kind="why" size={12} />
-                  <span className="num">{w}</span>
-                </span>
-                <span>
-                  in <span className="num">{d.matches.length}</span>
-                </span>
-              </small>
-            </button>
-          )
-        })}
-      </div>
+      <DayStrip
+        days={stripDays}
+        selected={day.date}
+        today={days.some((d) => d.date === today) ? today : null}
+        nowAt={nowAt}
+        live={!settled}
+        settled={settled}
+        label={settled ? 'Result days' : 'Match days'}
+        onPick={(date) => {
+          // The day lives in the address (so Back from a match returns to it) without adding a history step.
+          window.location.replace(hrefOf(section, date))
+          setLeague(null)
+        }}
+      />
 
       {card ? <DayScorecard card={card} data={data} dayLong={dayLong} leaguesPlayed={leaguesPlayed} /> : null}
 

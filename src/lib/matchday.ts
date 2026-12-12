@@ -49,6 +49,30 @@ export function daysOf(matches: readonly Match[], timeZone?: string): Day[] {
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date))
 }
 
+/** How long a match runs after its kickoff, at most: 90 minutes, half time, stoppage time and a margin. */
+export const MATCH_SPAN_MS = 135 * 60_000
+
+/** A day is over once its last match has had time to end, not at midnight: a late kickoff keeps it on. */
+export function dayIsOver(day: Day, now: number): boolean {
+  return day.matches.every((m) => now >= kickoffOf(m) + MATCH_SPAN_MS)
+}
+
+/** The Matchday's days: today onward, each staying until its last match ends. The played ones are the Results'. */
+export function daysAhead(days: readonly Day[], now: number): Day[] {
+  return days.filter((d) => !dayIsOver(d, now))
+}
+
+/** A date that is behind Now (its day over, or before today with nothing on it): its place is the Results. */
+export function isPlayedDate(date: string, days: readonly Day[], now: number, timeZone?: string): boolean {
+  const day = days.find((d) => d.date === date)
+  return day ? dayIsOver(day, now) : date < dateOf(now, timeZone)
+}
+
+/** The Results open on the last day with a settled call; a day with nothing settled yet (today, early) waits. */
+export function resultsOpeningDay(days: readonly Day[], settledCall: (m: Match) => boolean): Day | undefined {
+  return [...days].reverse().find((d) => d.matches.some(settledCall)) ?? days.at(-1)
+}
+
 /** The day to open on: today if it has matches, else the next match day, else the last one. */
 export function openingDay(days: readonly Day[], now: number, timeZone?: string): Day | undefined {
   const today = dateOf(now, timeZone)

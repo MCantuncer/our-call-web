@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Match } from './football'
-import { clockOf, daysOf, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay } from './matchday'
+import { clockOf, dayIsOver, daysAhead, daysOf, isPlayedDate, kickoffGroups, kickoffOf, leaguesOf, nowSlot, openingDay, resultsOpeningDay } from './matchday'
 
 const IST = 'Europe/Istanbul'
 const LONDON = 'Europe/London'
@@ -48,6 +48,41 @@ describe('openingDay', () => {
   it('opens on the next match day otherwise, and on the last when all are past', () => {
     expect(openingDay(days, at('2026-11-29T08:00:00Z'), IST)?.date).toBe('2026-11-30')
     expect(openingDay(days, at('2026-12-04T08:00:00Z'), IST)?.date).toBe('2026-11-30')
+  })
+})
+
+describe('today onward', () => {
+  // Fri 23:30 and Sat 15:00 / 22:45 in Istanbul.
+  const days = daysOf([m('fri', '2026-11-27', '23:30'), m('sat1', '2026-11-28', '15:00'), m('sat2', '2026-11-28', '22:45')], IST)
+  const at = (iso: string) => Date.parse(iso)
+
+  it('keeps a day on the Matchday past midnight while its late match is still on', () => {
+    // Sat 00:30 in Istanbul: Friday's 23:30 kickoff is an hour in.
+    expect(daysAhead(days, at('2026-11-27T21:30:00Z')).map((d) => d.date)).toEqual(['2026-11-27', '2026-11-28'])
+    expect(dayIsOver(days[0], at('2026-11-27T21:30:00Z'))).toBe(false)
+  })
+
+  it('lets a day go once its last match has had time to end, not at midnight', () => {
+    // Sat 02:00: Friday's match ended (kickoff + 2h15); Saturday stays all day and past its own midnight.
+    expect(daysAhead(days, at('2026-11-27T23:00:00Z')).map((d) => d.date)).toEqual(['2026-11-28'])
+    expect(daysAhead(days, at('2026-11-28T21:30:00Z')).map((d) => d.date)).toEqual(['2026-11-28'])
+    expect(daysAhead(days, at('2026-11-28T22:00:00Z'))).toEqual([])
+  })
+
+  it('reads a date behind Now as played: its day over, or before today with nothing on it', () => {
+    const now = at('2026-11-28T09:00:00Z')
+    expect(isPlayedDate('2026-11-27', days, now, IST)).toBe(true)
+    expect(isPlayedDate('2026-11-20', days, now, IST)).toBe(true)
+    expect(isPlayedDate('2026-11-28', days, now, IST)).toBe(false)
+    expect(isPlayedDate('2026-11-30', days, now, IST)).toBe(false)
+    // Still on after midnight: not played yet.
+    expect(isPlayedDate('2026-11-27', days, at('2026-11-27T21:30:00Z'), IST)).toBe(false)
+  })
+
+  it('opens the Results on the last day with a settled call, not on a day with nothing decided yet', () => {
+    expect(resultsOpeningDay(days, (x) => x.id === 'fri')?.date).toBe('2026-11-27')
+    expect(resultsOpeningDay(days, () => false)?.date).toBe('2026-11-28')
+    expect(resultsOpeningDay([], () => true)).toBeUndefined()
   })
 })
 

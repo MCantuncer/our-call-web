@@ -37,6 +37,23 @@ describe('Results', () => {
     expect(screen.getByText(/^Final · all/)).toHaveTextContent('Final · all 5 played')
   })
 
+  it('opens on the last day with a settled call, and names a day without one plainly', () => {
+    // Monday's calls taken away: it has played matches, but nothing was called on it.
+    const quiet = new Map(
+      [...views].map(([id, v]) =>
+        v.match.date === '2026-11-30' ? [id, { ...v, answer: { ...v.answer, call: null, whyNot: null, plotTwist: null } }] : [id, v],
+      ),
+    )
+    render(<Matchday data={SAMPLE} views={quiet} now={SAMPLE_NOW} timeZone="Europe/Istanbul" mode="results" />)
+    expect(screen.getByRole('tab', { name: /^Sun 29/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /^Mon 30/ })).toHaveAccessibleName('Mon 30 November: No calls, 5 played')
+  })
+
+  it('tells each day what we said and what happened, with its month', () => {
+    show()
+    expect(screen.getByRole('tab', { name: /^Sat 28/ })).toHaveAccessibleName('Sat 28 November, today: Solid 5 of 10 happened, 12 played')
+  })
+
   it('shows each score and whether each call happened', () => {
     show('2026-11-28')
     expect(screen.getByRole('link', { name: /^Betis 0, Rayo 1, half time \d-\d$/ })).toBeInTheDocument()

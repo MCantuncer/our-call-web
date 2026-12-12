@@ -4,6 +4,8 @@ import { LinesState } from './components/LinesState'
 import { Shell } from './components/Shell'
 import { LiveProvider } from './lib/goalwatch/live'
 import { useClock, useMatchday } from './lib/data'
+import { daysOf, isPlayedDate } from './lib/matchday'
+import { hrefOf } from './lib/route'
 import { useRoute } from './lib/useRoute'
 import { viewsOf, type MatchView } from './lib/views'
 import { Match } from './pages/match/Match'
@@ -23,9 +25,16 @@ export default function App() {
   const clock = useClock(Boolean(ready) && ready?.fixedNow === null)
   const now = ready?.fixedNow ?? clock
   const view = route.match ? views.get(route.match) : undefined
+  const allDays = useMemo(() => daysOf(data?.matches ?? []), [data])
+  // A played day's place is the Results: an old Matchday link lands there, with no new history step.
+  const playedDay = !view && route.section === 'matchday' && route.day && data && isPlayedDate(route.day, allDays, now) ? route.day : undefined
+  useEffect(() => {
+    if (playedDay) window.location.replace(hrefOf('results', playedDay))
+  }, [playedDay])
+  const section = playedDay ? 'results' : route.section
 
   // A new screen starts at its top; switching days keeps the place.
-  const screen = view ? `match/${view.match.id}` : route.section
+  const screen = view ? `match/${view.match.id}` : section
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen])
@@ -35,14 +44,14 @@ export default function App() {
   else if (view) page = <Match view={view} linesAsOf={data.lines_as_of} source={data.odds_source} now={now} />
   else if (route.section === 'record') page = <Record data={data} views={views} place={route.record} />
   else {
-    const mode = route.section === 'results' ? 'results' : 'upcoming'
+    const mode = section === 'results' ? 'results' : 'upcoming'
     page = <Matchday key={mode} data={data} views={views} now={now} day={route.day} mode={mode} />
   }
 
   return (
     <LiveProvider matches={data?.matches ?? []} now={now}>
       <GoalNotice names={names} />
-      <Shell current={route.section} note={data?.odds_are_illustrative ? 'Odds illustrative' : undefined}>
+      <Shell current={section} note={data?.odds_are_illustrative ? 'Odds illustrative' : undefined}>
         {page}
       </Shell>
     </LiveProvider>

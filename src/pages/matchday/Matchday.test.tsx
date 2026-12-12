@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, SAMPLE_NOW } from '../../lib/sample'
+import { useRoute } from '../../lib/useRoute'
 import { viewsOf } from '../../lib/views'
 import { Matchday } from './Matchday'
 
@@ -13,7 +14,7 @@ describe('Matchday', () => {
     show()
     const sat = screen.getByRole('tab', { name: /Sat 28/ })
     expect(sat).toHaveAttribute('aria-selected', 'true')
-    expect(sat).toHaveAccessibleName('Sat 28, today: 10 Solid, 0 Why not, in 12 matches')
+    expect(sat).toHaveAccessibleName('Sat 28 November, today: 10 Solid, 12 matches')
     expect(screen.getByText(/^Now/)).toHaveTextContent('Now 11:40')
     expect(screen.getByText('lines as of').parentElement).toHaveTextContent('lines as of 11:32')
   })
@@ -57,6 +58,36 @@ describe('Matchday', () => {
     show()
     fireEvent.click(screen.getByRole('tab', { name: /Sun 29/ }))
     expect(window.location.hash).toBe('#matchday/2026-11-29')
+  })
+
+  it('shows today onward: a played day leaves the strip once its last match has ended', () => {
+    // Sunday noon in Istanbul: Saturday is the Results' now.
+    render(<Matchday data={SAMPLE} views={views} now={Date.parse('2026-11-29T09:00:00Z')} timeZone="Europe/Istanbul" />)
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs.map((t) => t.getAttribute('aria-label')?.split(':')[0])).toEqual(['Sun 29 November, today', 'Mon 30 November'])
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('walks the days with the arrow keys, Home and End, the day in the address each time', async () => {
+    window.location.hash = ''
+    // The page follows the address, as in the app.
+    const Routed = () => <Matchday data={SAMPLE} views={views} now={SAMPLE_NOW} day={useRoute().day} timeZone="Europe/Istanbul" />
+    render(<Routed />)
+    const strip = screen.getByRole('tablist', { name: 'Match days' })
+    expect(screen.getByRole('tab', { name: /^Sat 28/ })).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: /^Sun 29/ })).toHaveAttribute('tabindex', '-1')
+    const selected = (name: RegExp) => waitFor(() => expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true'))
+    fireEvent.keyDown(strip, { key: 'ArrowRight' })
+    expect(window.location.hash).toBe('#matchday/2026-11-29')
+    await selected(/^Sun 29/)
+    fireEvent.keyDown(strip, { key: 'End' })
+    expect(window.location.hash).toBe('#matchday/2026-11-30')
+    await selected(/^Mon 30/)
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Mon 30/ })).toHaveFocus())
+    fireEvent.keyDown(strip, { key: 'Home' })
+    expect(window.location.hash).toBe('#matchday/2026-11-28')
+    await selected(/^Sat 28/)
+    window.location.hash = ''
   })
 
   it('opens a match from its row', () => {
@@ -110,7 +141,7 @@ describe('Matchday', () => {
       window.localStorage.clear()
       const { lent } = withWhyNot()
       const { container } = render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
-      expect(screen.getByRole('tab', { name: /Sat 28/ })).toHaveAccessibleName('Sat 28, today: 10 Solid, 1 Why not, in 12 matches')
+      expect(screen.getByRole('tab', { name: /Sat 28/ })).toHaveAccessibleName('Sat 28 November, today: 10 Solid, 1 Why not, 12 matches')
       // The column head says "Solid" once for the board; the row says it to screen readers, and "Why not" on phones.
       const row = container.querySelector<HTMLElement>('.md-row-both')!
       expect(within(row).getByLabelText(/^Solid: /)).toBeInTheDocument()
@@ -154,7 +185,7 @@ describe('Matchday', () => {
       const { lent } = withTwist()
       const { container } = render(<Matchday data={SAMPLE} views={lent} now={SAMPLE_NOW} timeZone="Europe/Istanbul" />)
       expect(screen.getByRole('tab', { name: /Sat 28/ })).toHaveAccessibleName(
-        'Sat 28, today: 10 Solid, 0 Why not, 1 Plot twist, in 12 matches',
+        'Sat 28 November, today: 10 Solid, 1 Plot twist, 12 matches',
       )
       const row = container.querySelector<HTMLElement>('.md-row-tw')!
       expect(row).toHaveClass('md-row-tw-alone')
