@@ -2098,6 +2098,21 @@
     margin: 0 0 -1px;
   }
 
+  /* The calls keep the height they have on a quiet row, the clubs and minute centred in it as before; the watch adds
+     its line under them. Without this the watch line took the row's least height and the clubs stuck to the row's top
+     (Can, 2026-12-12). Rows whose calls span lines (Kupon legs, a twist) are tall enough already. */
+  .md-list > .md-row.md-row-gw:not(.md-row-kp):not(.md-row-tw) {
+    grid-template-rows: minmax(var(--row-q), auto);
+  }
+
+  .md-list > .md-row.md-row-gw.md-row-air:not(.md-row-kp):not(.md-row-tw) {
+    grid-template-rows: minmax(var(--row-a), auto);
+  }
+
+  .md-list > .md-row.md-row-gw.md-row-solid:not(.md-row-kp):not(.md-row-tw) {
+    grid-template-rows: minmax(var(--row-s), auto);
+  }
+
   /* A Solid's light runs down to the watch. */
   .md-row.md-row-gw::before {
     grid-row: 1 / 5;
@@ -2153,7 +2168,7 @@
   .md-gw {
     grid-column: sb / end;
     grid-row: 4;
-    margin: 4px 0 10px 16px;
+    margin: -6px 0 10px 16px;
     /* The rows share one sheet of columns: the live line takes the width the calls give it, never sets it. */
     contain: inline-size;
   }
