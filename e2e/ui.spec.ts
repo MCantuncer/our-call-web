@@ -10,7 +10,7 @@ interface PageSpec {
   name: string
   path: string
   /** What /api/matchday answers: the sample day (default), a real snapshot, or an error. */
-  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponPlayed' | 'kuponDropped' | 'kuponNone' | 'twist' | 'facts' | 'goalwatch' | 'down'
+  data?: 'sample' | 'live' | 'whynot' | 'played' | 'kupon' | 'kuponThree' | 'kuponPlayed' | 'kuponDropped' | 'kuponNone' | 'twist' | 'facts' | 'goalwatch' | 'down'
   /** Kept in sessionStorage before the page opens, such as which Kupon a phone has open for a day. */
   session?: Record<string, string>
 }
@@ -26,6 +26,9 @@ const FILES = {
   played: new URL('./fixtures/played-matchday.json', import.meta.url),
   // The odds run of 5 Dec 2026 12:15 UTC, the first with the day's Kupons, plus the Kupon replay record.
   kupon: new URL('./fixtures/kupon-matchday.json', import.meta.url),
+  // The odds run of 11 Dec 2026 06:03 UTC (Saturday's matches), its Kupons made again by the 3.6+ / 5+ / 10+
+  // rule, with that rule's replay record.
+  kuponThree: new URL('./fixtures/kupon3-matchday.json', import.meta.url),
   // The odds run of 6 Dec 2026 07:26 UTC with the plot twist record, every match stamped by today's rules. Made up, to
   // show each state: Marseille v Nice 2/1 at 4.6% (a twist alone), Go Ahead v Twente 1/2 at 4.5% (beside a Solid), and
   // Leverkusen v Gladbach's usual 2/1 at 2.5% (a twist that landed, 3-1 after 0-1). Frosinone v Inter is real (4-4).
@@ -77,6 +80,7 @@ const NOW = {
   whynot: '2026-12-04T22:56:00Z',
   played: '2026-12-05T06:00:00Z',
   kupon: '2026-12-05T12:20:00Z',
+  kuponThree: '2026-12-11T06:08:00Z',
   kuponPlayed: '2026-12-05T20:10:00Z',
   kuponDropped: '2026-12-05T12:20:00Z',
   kuponNone: '2026-12-05T12:20:00Z',
