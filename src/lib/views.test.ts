@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import sample from '../data/sample-matchday.json'
 import type { MatchdayData, PlotTwistRecord } from './football'
+import { kuponBet } from './kupons'
 import { stampCalls, stampOf, viewsOf } from './views'
 
 const TWISTS: PlotTwistRecord = {
@@ -123,5 +124,40 @@ describe("a cup's own bold record", () => {
     expect(after.get(called.id)!.answer.call?.key).not.toBe(call.key)
     const other = data.matches.find((m) => m.league !== called.league && views.get(m.id)!.answer.call)!
     expect(after.get(other.id)!.answer).toEqual(views.get(other.id)!.answer)
+  })
+})
+
+describe('leagues shown with chances only', () => {
+  it('give their matches no Solid, why not or Kupon leg, keep every chance, and leave other leagues alone', () => {
+    const data = fresh()
+    const views = viewsOf(data)
+    const called = data.matches.find((m) => {
+      const a = views.get(m.id)!.answer
+      return a.call !== null || a.whyNot !== null
+    })!
+    data.no_call_leagues = [called.league]
+    const after = viewsOf(data)
+    for (const m of data.matches.filter((x) => x.league === called.league)) {
+      const v = after.get(m.id)!
+      expect(v.answer.call).toBeNull()
+      expect(v.answer.whyNot).toBeNull()
+      expect(v.answer.plotTwist).toBeNull()
+      expect(v.answer.nearest?.kind.group).toBe('result') // "No call" with our likeliest result
+      expect(v.bets.map((b) => b.ours)).toEqual(views.get(m.id)!.bets.map((b) => b.ours))
+      expect(kuponBet(v)).toBeNull()
+    }
+    for (const m of data.matches.filter((x) => x.league !== called.league)) expect(after.get(m.id)!.answer).toEqual(views.get(m.id)!.answer)
+    stampCalls(data)
+    expect(called.call?.call).toBeNull()
+    expect(called.call?.why_not).toBeNull()
+  })
+
+  it('keep a call frozen at kickoff before the league lost its calls', () => {
+    const data = fresh()
+    const called = data.matches.find((m) => viewsOf(data).get(m.id)!.answer.call)!
+    stampCalls(data)
+    const key = called.call!.call
+    data.no_call_leagues = [called.league]
+    expect(viewsOf(data).get(called.id)!.answer.call?.key).toBe(key)
   })
 })

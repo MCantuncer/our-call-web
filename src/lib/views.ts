@@ -35,6 +35,15 @@ export function stampOf(answer: MatchCall, at: string): StampedCall {
   }
 }
 
+/**
+ * A match in a league shown with chances only (MatchdayData.no_call_leagues): its bets keep our chance, the usual rate
+ * and the records, but none is a call, a "why not" or held, so the match shows "No call" and offers no Kupon leg.
+ * The Championship since 2026-12-12: its Solids and why nots landed under what we said in 5 of the 6 seasons 2021-27.
+ */
+export const chancesOnly = (bets: Bet[]): Bet[] => bets.map((b) => ({ ...b, held: false, isCall: false, isWhyNot: false }))
+
+const noCallsIn = (data: MatchdayData) => new Set(data.no_call_leagues ?? [])
+
 /** The bold record a league's matches are judged by: its own cup record first where it has one, then the leagues'. */
 function boldsByLeague(data: MatchdayData): (league: string) => BoldLookup {
   const shared = boldLookup(data.bold_record_2021_26)
@@ -50,10 +59,14 @@ export function viewsOf(data: MatchdayData): Map<string, MatchView> {
   const lookup = recordLookup(data.record_said_vs_happened_2021_26)
   const bolds = boldsByLeague(data)
   const whyNots = whyNotLookup(data.why_not_record_2014_26)
+  const noCalls = noCallsIn(data)
   const views = new Map<string, MatchView>()
   for (const match of data.matches) {
-    const bets = betsOf(match, lookup, bolds(match.league), whyNots)
-    const answer = (match.call && answerOfStamp(match.call, bets)) || callOf(bets, plotTwistsIn(data.plot_twist_record_2014_26, match.league))
+    const calls = !noCalls.has(match.league)
+    const judged = betsOf(match, lookup, bolds(match.league), whyNots)
+    const bets = calls ? judged : chancesOnly(judged)
+    const answer =
+      (match.call && answerOfStamp(match.call, bets)) || callOf(bets, calls && plotTwistsIn(data.plot_twist_record_2014_26, match.league))
     views.set(match.id, { match, bets, answer, table: data.tables?.[match.league], plotTwists: data.plot_twist_record_2014_26 })
   }
   return views
@@ -67,13 +80,15 @@ export function stampCalls(data: MatchdayData): number {
   const lookup = recordLookup(data.record_said_vs_happened_2021_26)
   const bolds = boldsByLeague(data)
   const whyNots = whyNotLookup(data.why_not_record_2014_26)
+  const noCalls = noCallsIn(data)
   let stamped = 0
   for (const match of data.matches) {
     const then = match.judged_with
     delete match.judged_with
     if (match.call) continue
     // A match frozen before stamps existed is judged with the records the site had before its kickoff.
-    const bets = then
+    const calls = !noCalls.has(match.league)
+    const judged = then
       ? betsOf(
           match,
           recordLookup(then.record_said_vs_happened_2021_26 ?? []),
@@ -81,7 +96,8 @@ export function stampCalls(data: MatchdayData): number {
           whyNotLookup(then.why_not_record_2014_26 ?? undefined),
         )
       : betsOf(match, lookup, bolds(match.league), whyNots)
-    const held = plotTwistsIn(then ? then.plot_twist_record_2014_26 : data.plot_twist_record_2014_26, match.league)
+    const bets = calls ? judged : chancesOnly(judged)
+    const held = calls && plotTwistsIn(then ? then.plot_twist_record_2014_26 : data.plot_twist_record_2014_26, match.league)
     match.call = stampOf(callOf(bets, held), data.generated_at ?? data.lines_as_of)
     stamped++
   }
