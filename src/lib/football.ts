@@ -351,6 +351,11 @@ export interface MatchdayData {
   scorecards?: Record<string, DayScorecard>
   /** How Kupons made by today's rule did in the replay of every past matchday. */
   kupon_record_2014_26?: KuponReplayRow[]
+  /**
+   * Leagues shown with our chances only, by the league's name as matches carry it: their matches get no Solid, why not,
+   * plot twist or Kupon leg (the Championship since 2026-12-12). Missing from older files: every league gets calls.
+   */
+  no_call_leagues?: string[]
 }
 
 /** Kupons replayed on past matchdays: blind (2021-26) or older (2014-21) seasons. Percent, 0 to 100. */
